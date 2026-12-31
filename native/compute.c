@@ -56,6 +56,11 @@ typedef struct {
     char name[51];
     char *input;
     size_t bytes;
+#if CAP_TASKS
+    struct shard *index;
+    char window[65], *resources;
+    uint64_t cpu_start;
+#endif
     cap_packet result;
     const char *error;
 } job;
@@ -76,6 +81,12 @@ static char *copy(const char *text) {
     return out;
 }
 
+static char *number(uint64_t value);
+static bool checkpoint(void *context, uint64_t work, uint32_t percent);
+#if CAP_TASKS
+#include "tasks.h"
+#endif
+
 static void release_input(job *item) {
     input_bytes -= item->bytes;
     free(item->input);
@@ -84,6 +95,9 @@ static void release_input(job *item) {
 }
 
 static void clear(job *item) {
+#if CAP_TASKS
+    release_task(item);
+#endif
     release_input(item);
     output_bytes -= item->result.size;
     cap_release(&item->result);
@@ -100,6 +114,10 @@ static bool checkpoint(void *context, uint64_t work, uint32_t percent) {
     lock();
     if (!item->error) {
         if (now() >= item->deadline) item->error = TIMEOUT;
+#if CAP_TASKS
+        else if (item->cpu_start == UINT64_MAX || cpu_ms() - item->cpu_start >= CAP_TASK_CPU_MS)
+            item->error = CPU_LIMIT;
+#endif
         else if (work > item->remaining) item->error = ERROR_JSON("work_limit", "Compute work limit exceeded.");
         else if (percent > 100) item->error = INVALID;
         else {
@@ -117,6 +135,11 @@ static job *next_job(void) {
     uint64_t time = now();
     for (job *item = jobs; item < jobs + COUNT; item++) {
         if (item->state != QUEUED) continue;
+#if CAP_TASKS
+        // A shared Blood box can be borrowed by one worker at a time.
+        // Leave other readers queued while unrelated shards run in parallel.
+        if (item->index && item->index->running) continue;
+#endif
         if (time >= item->deadline) {
             release_input(item);
             item->state = DONE;
@@ -127,13 +150,35 @@ static job *next_job(void) {
     return best;
 }
 
+static const char *execute_job(job *item, cap_monitor *monitor, uintptr_t target, cap_packet *result) {
+#if CAP_TASKS
+    if (item->index || !strcmp(item->name, "sumBytes"))
+        return run_task(item, monitor, target, result);
+#else
+    (void)result;
+#endif
+#if !CAP_TASKS || CAP_CUSTOM_COMPUTE
+    bool ok = cap_compute((const uint8_t *)item->name, strlen(item->name),
+                          (const uint8_t *)item->input, item->bytes, (uintptr_t)monitor, target);
+    return blood_last_trap_code() || !ok ? FAILURE : NULL;
+#else
+    return INVALID;
+#endif
+}
+
 static THREAD_ENTRY worker(void *unused) {
     (void)unused;
     lock();
     while (!stopping) {
+#if CAP_TASKS
+        if (collect_index()) continue;
+#endif
         job *item = next_job();
         if (!item) { wait_for_work(); continue; }
         item->state = RUNNING;
+#if CAP_TASKS
+        if (item->index) item->index->running = true;
+#endif
         unlock();
 
         cap_packet result = {0};
@@ -144,16 +189,23 @@ static THREAD_ENTRY worker(void *unused) {
 #else
         uintptr_t target = (uintptr_t)&result;
 #endif
-        bool ok = cap_compute((const uint8_t *)item->name, strlen(item->name),
-                              (const uint8_t *)item->input, item->bytes, (uintptr_t)&monitor, target);
-        int trap = blood_last_trap_code();
+#if CAP_TASKS
+        item->cpu_start = cpu_ms();
+#endif
+        const char *failure = execute_job(item, &monitor, target, &result);
+#if CAP_TASKS
+        checkpoint(item, 0, 100);
+#endif
         lock();
+#if CAP_TASKS
+        if (item->index) { item->index->running = false; wake(); }
+#endif
         release_input(item);
         if (!item->owner || stopping) clear(item);
         else {
             item->state = DONE;
             if (!item->error && now() >= item->deadline) item->error = TIMEOUT;
-            if (!item->error && (trap || !ok || !result.data)) item->error = FAILURE;
+            if (!item->error && (failure || !result.data)) item->error = failure ? failure : FAILURE;
             if (!item->error && result.size > monitor.max_memory_bytes) item->error = MEMORY_LIMIT;
             if (!item->error && result.size > (16u << 20) - output_bytes) item->error = BUSY;
             if (!item->error) {
@@ -195,7 +247,8 @@ static char *number(uint64_t value) {
     return copy(text);
 }
 
-static char *submit(const void *owner, const char *name, const char *input, unsigned priority) {
+static char *submit(const void *owner, const char *name, const char *input, unsigned priority,
+                    const char *window, const char *resources) {
     size_t bytes = strlen(input);
     if (bytes > CAP_COMPUTE_MAX_INPUT) return copy(ERROR_JSON("too_large", "Compute input exceeds its limit."));
     if (bytes > CAP_COMPUTE_MAX_MEMORY) return copy(MEMORY_LIMIT);
@@ -212,6 +265,13 @@ static char *submit(const void *owner, const char *name, const char *input, unsi
                   .priority = priority, .deadline = time + CAP_COMPUTE_TIMEOUT_MS, .remaining = CAP_COMPUTE_MAX_WORK};
     memcpy(slot->name, name, strlen(name) + 1);
     input_bytes += bytes;
+#if CAP_TASKS
+    const char *error = prepare_task(slot, window, resources);
+    if (error) { clear(slot); return copy(error); }
+#else
+    (void)window;
+    (void)resources;
+#endif
     wake();
     return number(slot->id);
 }
@@ -241,19 +301,46 @@ static char *poll_job(const void *owner, const char *json, bool cancel) {
             reply = malloc(capacity);
             if (reply) snprintf(reply, capacity, "{\"ok\":true,\"value\":%s}", item->result.data);
         }
+#if CAP_TASKS
+        if (reply && !item->error && item->index && !strcmp(item->name, "indexFiles"))
+            item->index->owner = owner;
+#endif
         clear(item);
         return reply;
     }
+#if CAP_TASKS
+    // Cancellation may cross the poll reply that transferred index ownership.
+    if (cancel) {
+        for (shard *p = indexes; p < indexes + INDEX_COUNT; ++p) {
+            if (p->id != id || p->owner != owner) continue;
+            p->owner = NULL;
+            wake();
+            return number(0);
+        }
+    }
+#endif
     return copy(ERROR_JSON("unknown_job", "Compute job is unavailable."));
 }
 
 char *cap_compute_request(const void *owner, const char *command, const char *json, bool allowed) {
+    return cap_compute_request_from(owner, command, json, allowed, NULL, NULL);
+}
+
+char *cap_compute_request_from(const void *owner, const char *command, const char *json, bool allowed,
+                               const char *window, const char *resources) {
     const char *name = cap_compute_name(command);
     char *reply;
     lock();
     if (!owner || stopping) reply = copy(ERROR_JSON("closed", "Application closing."));
     else if (name && !allowed) reply = copy(ERROR_JSON("forbidden", "This window cannot run that job."));
-    else if (name) reply = submit(owner, name, json, name[-2] - '0');
+    else if (name) reply = submit(owner, name, json, name[-2] - '0', window, resources);
+#if CAP_TASKS
+    else if (!strcmp(command, PREFIX "close")) {
+        shard *p = lookup_index(owner, json, 0);
+        if (p) { p->owner = NULL; wake(); }
+        reply = number(0);
+    }
+#endif
     else if (!strcmp(command, PREFIX "poll")) reply = poll_job(owner, json, false);
     else if (!strcmp(command, PREFIX "cancel")) reply = poll_job(owner, json, true);
     else reply = copy(INVALID);
@@ -265,6 +352,11 @@ void cap_compute_forget(const void *owner) {
     lock();
     for (job *item = jobs; item < jobs + COUNT; item++)
         if (item->owner == owner) abandon(item);
+#if CAP_TASKS
+    for (shard *p = indexes; p < indexes + INDEX_COUNT; p++)
+        if (p->owner == owner) p->owner = NULL;
+    wake();
+#endif
     unlock();
 }
 
@@ -282,5 +374,11 @@ void cap_compute_shutdown(void) {
 #endif
     }
     started = 0;
+    lock();
     for (job *item = jobs; item < jobs + COUNT; item++) clear(item);
+#if CAP_TASKS
+    for (shard *p = indexes; p < indexes + INDEX_COUNT; p++) p->owner = NULL;
+    while (collect_index()) {}
+#endif
+    unlock();
 }

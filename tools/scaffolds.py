@@ -1,4 +1,5 @@
 """Project choices, main-window grants and offline Vite starters."""
+import json
 from pathlib import Path
 import re
 import shutil
@@ -76,7 +77,7 @@ def prepare(args, templates):
 
     if args.project is None:
         if not args.interactive and not sys.stdin.isatty():
-            raise cli.Problem("Specify a project directory or use capillary new --interactive.")
+            raise cli.Problem(f"Specify a project directory or use capillary {args.command} --interactive.")
         args.interactive = True
         args.project = Path(ask("Project directory", "MyApp")).expanduser()
     if args.template in VITE:
@@ -243,3 +244,20 @@ def frontend(folder, framework, template, name):
     index.write_text(html, encoding="utf-8")
     with (folder / ".gitignore").open("a", encoding="utf-8") as ignore:
         ignore.write("node_modules/\n/web/\n")
+
+
+def development(folder, template, framework, edit):
+    """Only create opts into managed builds and known transferable sessions."""
+    options = {"live": template in (*STARTERS, "pulse"), "vite": framework in VITE}
+    (folder / "capillary.dev.json").write_text(json.dumps(options, indent=2) + "\n", encoding="utf-8")
+    if options["vite"]:
+        edit = ("Edit `ui/` and `src/main.blood`. Dev installs locked dependencies with "
+                "`npm ci --ignore-scripts` and replaces **all of `web/`** on successful Vite builds. "
+                "Commit `ui/`, Vite configuration, npm manifests and `capillary.dev.json`. "
+                "Before packaging, run dev after your last edit or use `npm run build` with Node.js LTS.")
+    if options["live"]:
+        edit += (" Compatible Blood edits preserve state on macOS and Linux. "
+                 "Use `capillary dev --no-live` for restart-based development.")
+    if template != "plain":
+        edit += " Open the inspector with Command+Shift+I on macOS or Control+Shift+I elsewhere."
+    return edit + " Run `capillary dev --profile` to measure one launch before development."

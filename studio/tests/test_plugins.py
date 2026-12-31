@@ -1,4 +1,4 @@
-"""Studio's directory is a projection of bundled metadata, never an installer."""
+"""Studio's directory projects only metadata and rejects renderer-supplied package names."""
 import json
 from pathlib import Path
 import sys

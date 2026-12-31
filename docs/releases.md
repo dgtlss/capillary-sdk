@@ -1,5 +1,13 @@
 # Capillary releases
 
+## 1.3.0
+
+- [Create an app](installation.md) with `capillary create my-app`. Run `capillary dev` inside it to prepare missing tools, rebuild the frontend and reload compatible edits. Windows restarts the process for Blood changes.
+- Add [desktop components](ui.md) with `capillary ui add data-grid command-palette`. Explore the [interactive directory](https://usecapillary.com/ui), [guides](https://usecapillary.com/guides) and [showcase](https://usecapillary.com/showcase).
+- Search the [signed live registry](plugin-registry.md) with `--registry live`. Review a plugin and its dependencies in [Studio](studio.md) before installation. The bundled catalog remains the offline default.
+- Run [background tasks](tasks.md) with explicit window grants, bounded concurrency, cancellation and progress. Existing apps keep their current permissions.
+- Plan [three-platform releases](deploy.md) with `capillary deploy`. Remote publishing requires your own builders, signing credentials and server.
+
 ## 1.2.0
 
 - [Create plugins](plugin-authoring.md) in Blood, JavaScript or native C. Generate typed bridges and compile platform helpers without changing the SDK.

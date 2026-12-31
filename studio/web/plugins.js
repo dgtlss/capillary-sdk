@@ -10,10 +10,14 @@ function plugins(config) {
     </div></div>`;
   if (directory.view==="Built-in services") return header + builtins(config);
   if (directory.view==="Submit a plugin") return header + submitPlugin();
-  if (!state.directory) return header + blank("The bundled plugin catalog could not be read. Check your SDK installation and reopen Studio.");
-  if (!state.directory.length) return header + blank("This SDK has no directory entries.");
+  const source = head(state.live?"Signed live catalog":"Bundled catalog",
+    `<div class="actions">${state.live?button("catalog","Use bundled","","bundled"):""}
+    ${button("catalog",state.live?"Refresh live…":"Load live catalog…","refresh","live")}</div>`);
+  if (!state.directory) return header + source + blank("The bundled catalog could not be read. Check your SDK installation.");
+  if (!state.directory.length) return header + source + blank("This catalog has no active releases.");
   const categories = [...new Set(state.directory.map(plugin=>plugin.category))].sort();
-  return header + `<div class="plugin-tools">
+  if (!categories.includes(directory.category)) directory.category = "";
+  return header + source + `<div class="plugin-tools">
     <input type="search" id="plugin-search" aria-label="Search plugins" placeholder="Search plugins, permissions or platforms" value="${esc(directory.search)}">
     <select id="plugin-category" aria-label="Plugin category"><option value="">All categories</option>${options(categories,directory.category)}</select>
     </div><div id="plugin-results">${pluginResults()}</div>`;
@@ -23,7 +27,7 @@ function pluginResults() {
   const terms = directory.search.trim().toLowerCase().split(/\s+/);
   const matches = state.directory.filter(p=>{
     if (directory.category && p.category!==directory.category) return false;
-    const text = [p.title,p.name,p.description,p.category,...p.types,...p.permissions,...p.platforms].join(" ").toLowerCase();
+    const text = [p.title,p.name,p.description,p.category,p.publisher,...p.types,...p.permissions,...p.platforms].join(" ").toLowerCase();
     return terms.every(term=>text.includes(term));
   });
   if (!matches.length) return blank(`<span role="status">No matching plugins.</span> <button class="link" id="plugin-clear">Clear filters</button>`);
@@ -73,8 +77,9 @@ function pluginCommand(command) {
 
 function pluginDetail(p) {
   const requirement = state.project.config.plugins?.[p.name];
+  const compatible = p.platforms.includes(state.platform) && p.sdkCompatible;
   const dependencies = Object.entries(p.dependencies).map(([name,version])=>name+" "+version);
-  return `<div class="plugin-meta">${p.verified?"Verified publisher":"Unverified publisher"} · ${esc(p.types.join(" + "))}</div>
+  return `<div class="plugin-meta">${p.verified?"Verified publisher":"Unverified publisher"}${p.publisher?" @"+esc(p.publisher):""} · ${esc(p.types.join(" + "))}</div>
     <h2>${esc(p.title)} <small>v${esc(p.version)}</small></h2>
     <code>${esc(p.name)}</code>
     ${requirement?`<span class="plugin-meta"> · In manifest ${esc(requirement)}</span>`:""}
@@ -83,13 +88,17 @@ function pluginDetail(p) {
     ${!p.platforms.includes(state.platform)?`<p class="warn">This version does not support ${esc(platformLabel(state.platform))}.</p>`:""}
     ${!p.sdkCompatible?`<p class="warn">Incompatible with Capillary ${esc(state.sdk)}.</p>`:""}
     ${p.advisories.map(message=>`<p class="warn">Advisory · ${esc(message)}</p>`).join("")}
+    ${pair("Dependencies",dependencies.join(", ") || "None")}
     ${permissionReview(p)}
-    ${dependencies.length?pair("Dependencies",dependencies.join(", ")):""}
+    <div class="install-tools">
+      <button class="primary" id="plugin-install" ${!compatible || state.running?"disabled":""}>${requirement===p.version?"Verify or restore":"Install v"+esc(p.version)}…</button>
+      <button id="plugin-inspect" class="link">Inspect project plugins${icon("next")}</button>
+    </div>
+    <p>Review the source and resolved dependencies before trusting them. Installation pins this version in <strong>${esc(state.project.config.name)}</strong>. Code can run with your app’s access.</p>
     <details><summary>Source and checksum</summary>
-      <code>${esc(p.repository)}</code><br>SDK folder <code>registry/community/${esc(p.name.slice(1))}/${esc(p.version)}</code><br>SHA-256 <code>${esc(p.sha256)}</code></details>
-    ${head("Install from the project folder")}
-    <p>Review the source and dependencies before trusting them. Plugin code can run with your app’s access.</p>
-    ${pluginCommand("capillary add "+p.name+"@"+p.version)}`;
+      <code>${esc(p.repository)}</code><br>${state.live?"":`SDK folder <code>registry/community/${esc(p.name.slice(1))}/${esc(p.version)}</code><br>`}SHA-256 <code>${esc(p.sha256)}</code></details>
+    ${head("CLI command")}
+    ${pluginCommand("capillary add "+p.name+"@"+p.version+(state.live?" --registry live":""))}`;
 }
 
 function submitPlugin() {
@@ -153,6 +162,13 @@ document.addEventListener("click",async event=>{
     detail.innerHTML = pluginDetail(state.directory.find(p=>p.name===directory.name));
     if (detail.getBoundingClientRect().top < $("#scroll").getBoundingClientRect().top)
       detail.scrollIntoView({block:"start"});
+  } else if (button.id==="plugin-install") {
+    const entry = state.directory.findIndex(p=>p.name===directory.name)+1;
+    if (entry) request("install-plugin","",state.selected,0,0,entry);
+  } else if (button.id==="plugin-inspect") {
+    inspection.view = "Plugins";
+    inspection.plugin = directory.name;
+    navigate("Inspector");
   } else if (button.id==="plugin-copy") {
     const note = $("#plugin-note");
     try {

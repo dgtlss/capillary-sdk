@@ -1,0 +1,11 @@
+.cui-inline-form { max-width: 38rem; }
+.cui-inline-form .cui-title { margin: 0; overflow-wrap: anywhere; }
+.cui-inline-form .cui-required, .cui-inline-form .cui-description, .cui-inline-form .cui-status {
+  font-weight: 400; color: var(--cui-muted);
+}
+.cui-inline-form .cui-required { font-size: .93em; }
+.cui-inline-form .cui-actions { align-items: center; gap: 12px; }
+.cui-inline-form .cui-status { overflow-wrap: anywhere; }
+.cui-inline-form [aria-invalid=true] { border-color: var(--cui-danger); }
+.cui-inline-form .cui-label .cui-error { font-weight: 400; }
+.cui-inline-form .cui-label { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }

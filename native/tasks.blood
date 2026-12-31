@@ -1,0 +1,34 @@
+
+// Tokens stay in the native owner table. A webview can only refer to the
+// submission ID which created a shard in its current document.
+@export("cap_task_index")
+pub fn task_index(json: [u8], handle: u64) -> u64 {
+    provide { Monitor, Progress(handle) } {
+        let docs = std.json.decode_bytes<Vec<search.Document>>(json) ?? return 0
+        if docs.len() > 256 { return 0 }
+        let index = search.Index.new()
+        let count = docs.len()
+        let done = 0u64
+        for doc in move docs {
+            if !capillary.Compute.checkpoint(0, (done * 100 / count).to_u32()) { return 0 }
+            let _ = index.index([move doc]) ?? return 0
+            done += 1
+        }
+        let .Ok(token) = std.hot.try_box_new_shared(move index) else { return 0 }
+        token
+    }
+}
+
+@export("cap_task_search")
+pub fn task_search(token: u64, json: [u8], context: u64) -> bool needs { Sink } {
+    let query = std.json.decode_bytes<search.Query>(json) ?? return false
+    let .Some(reply) = std.hot.try_with_box<search.Index, capillary.Reply>(token, { index =>
+        let hits = index.query(query) ?? return capillary.invalid()
+        capillary.ok(hits)
+    }) else { return false }
+    Sink.deliver(context, 0, capillary.reject(reply).bytes)
+    true
+}
+
+@export("cap_task_drop")
+pub fn task_drop(token: u64) -> bool { std.hot.try_box_drop<search.Index>(token) }

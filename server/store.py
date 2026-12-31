@@ -1,5 +1,5 @@
 """Capillary Server 3. One local database and immutable content-addressed files."""
-from contextlib import closing
+from contextlib import closing, contextmanager
 import datetime as dt
 import hashlib
 import json
@@ -37,6 +37,9 @@ CREATE TABLE IF NOT EXISTS builds (
     workflowRun INTEGER PRIMARY KEY, app TEXT NOT NULL, version TEXT NOT NULL,
     channel TEXT NOT NULL, platform TEXT NOT NULL, sourceCommit TEXT NOT NULL,
     feed TEXT NOT NULL, sha256 TEXT NOT NULL, fingerprint TEXT NOT NULL, registered TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS apt_indexes (
+    release TEXT PRIMARY KEY, packages TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS traffic (
     day TEXT, path TEXT, requests INTEGER NOT NULL, bytes INTEGER NOT NULL,
@@ -113,7 +116,7 @@ def initialize(root, *, cloud=False):
             with db:
                 db.execute("BEGIN IMMEDIATE")
                 for row in db.execute("""SELECT path,sha256,size FROM files
-                        WHERE (path GLOB '*.xml' OR path GLOB '*.appinstaller')
+                        WHERE (path GLOB '*.xml' OR path GLOB '*.appinstaller' OR path GLOB '*/InRelease')
                         AND path NOT IN (SELECT path FROM rollouts)"""):
                     verify_feed(root, row["sha256"], row["size"])
                     enroll(db, *row)
@@ -126,6 +129,17 @@ def prune(db):
         db.execute("DELETE FROM traffic WHERE day < ?", (oldest,))
         db.execute("DELETE FROM adoption WHERE day < ?", (oldest,))
         db.execute("DELETE FROM crashes WHERE received < ?", (oldest,))
+
+
+@contextmanager
+def write(db):
+    # Deploy commits all three feed pointers and their build registrations together.
+    if db.in_transaction:
+        yield
+    else:
+        with db:
+            db.execute("BEGIN IMMEDIATE")
+            yield
 
 
 def upload(db, root, path, stream, length, expected, *, rollouts=False, cloud=False):
@@ -145,11 +159,10 @@ def upload(db, root, path, stream, length, expected, *, rollouts=False, cloud=Fa
             output.flush()
             os.fsync(output.fileno())
         digest = checksum.hexdigest()
-        with db:
-            db.execute("BEGIN IMMEDIATE")
+        with write(db):
             current = db.execute("SELECT sha256,size FROM files WHERE path=?", (path,)).fetchone()
             require(expected == (current[0] if current else None), 412, "Publication changed.")
-            feed = path.endswith((".xml", ".appinstaller"))
+            feed = path.endswith((".xml", ".appinstaller", "/InRelease"))
             if cloud:
                 require(feed or expected in (None, digest), 409, "Use a new versioned download URL.")
                 require(not feed or length <= FEED_LIMIT, 413, "Managed feeds must fit in 1 MiB.")
@@ -291,7 +304,7 @@ def overview(db, crashes, licensing, *, config=False, adoption=False, rollouts=F
                         LEFT JOIN rollouts r ON files.path=r.path
                         GROUP BY files.path ORDER BY published DESC, files.path""")
         days = rows("""SELECT day, sum(bytes) AS bytes,
-                       sum(CASE WHEN path LIKE '%.xml' OR path LIKE '%.appinstaller'
+                       sum(CASE WHEN path LIKE '%.xml' OR path LIKE '%.appinstaller' OR path LIKE '%/InRelease'
                            THEN requests ELSE 0 END) AS feeds, sum(requests) AS requests
                        FROM traffic WHERE day>=date('now','-13 days') GROUP BY day ORDER BY day""")
         reports = rows("""SELECT app,platform,day,version,cause,sum(reports) AS reports
@@ -309,7 +322,7 @@ def overview(db, crashes, licensing, *, config=False, adoption=False, rollouts=F
         feeds = rows("""SELECT files.path,files.sha256,files.paused,r.revision,r.status,r.baseline,r.candidate,
                         r.percent,r.threshold,r.failures,r.sequence,r.changed FROM files
                         LEFT JOIN rollouts r ON files.path=r.path
-                        WHERE files.path GLOB '*.xml' OR files.path GLOB '*.appinstaller'
+                        WHERE files.path GLOB '*.xml' OR files.path GLOB '*.appinstaller' OR files.path GLOB '*/InRelease'
                         ORDER BY files.path""") if rollouts else None
         diagnostics = rows("""SELECT app,platform,version,cause,sum(reports) AS reports,
                               min(received) AS firstSeen,max(received) AS lastSeen,
@@ -422,7 +435,7 @@ def enroll(db, path, digest, size):
 def rollout(db, root, data, *, health=False, cloud=False):
     require({"path", "sha256", "revision", "action"} <= data.keys())
     path, action = data["path"], data["action"]
-    require(isinstance(path, str) and path.isascii() and path.endswith((".xml", ".appinstaller")))
+    require(isinstance(path, str) and path.isascii() and path.endswith((".xml", ".appinstaller", "/InRelease")))
     required = {"path", "sha256", "revision", "action"}
     require(action in ("enroll", "set", "rollback", "remove", "probe"))
     if action == "set":
@@ -435,8 +448,7 @@ def rollout(db, root, data, *, health=False, cloud=False):
         required.update(("sequence", "healthy"))
         require(type(data.get("sequence")) is int and type(data.get("healthy")) is bool)
     require(data.keys() == required)
-    with db:
-        db.execute("BEGIN IMMEDIATE")
+    with write(db):
         file = db.execute("SELECT * FROM files WHERE path=?", (path,)).fetchone()
         row = db.execute("SELECT * FROM rollouts WHERE path=?", (path,)).fetchone()
         require(file and file["sha256"] == data["sha256"]
@@ -472,7 +484,7 @@ def rollout(db, root, data, *, health=False, cloud=False):
             return dict(rolledBack=rolled_back, failures=failures, sequence=data["sequence"])
 
 
-def register_build(db, data):
+def register_build(db, data, *, deploy=False):
     """Link one publisher-reported remote run to the current hosted file set."""
     require(data.keys() == {"appId", "version", "platform", "channel", "directory",
                              "sourceCommit", "workflowRun", "sha256"})
@@ -481,7 +493,8 @@ def register_build(db, data):
     run, commit, hashes = data["workflowRun"], data["sourceCommit"], data["sha256"]
     require(type(run) is int and 0 < run < 2**53)
     require(isinstance(commit, str) and re.fullmatch("[a-f0-9]{40}", commit))
-    require(platform in ("macos", "windows") and channel in ("stable", "beta", "nightly"))
+    require((platform in ("macos", "windows") or (deploy and platform == "linux"))
+            and channel in ("stable", "beta", "nightly"))
     require(isinstance(version, str) and re.fullmatch(r"[0-9]{1,6}(?:\.[0-9]{1,6}){2}", version))
     require(isinstance(directory, str) and re.fullmatch(
         r"/releases(?:/[A-Za-z0-9_~-][A-Za-z0-9._~-]{0,99})*", directory))
@@ -490,27 +503,37 @@ def register_build(db, data):
         re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._ -]{0,254}", name)
         and isinstance(value, str) and re.fullmatch("[a-f0-9]{64}", value)
         for name, value in hashes.items()))
-    mac = platform == "macos"
-    feed = app + (".xml" if mac else ".appinstaller")
-    archives = [name for name in hashes if name.endswith(".zip")]
-    require(len(archives) == 1)
-    base = archives[0][:-4]
-    require(base.endswith("-" + version + ("-macos-arm64" if mac else "-windows-x64")))
-    required = {base + ".zip", base + (".dmg" if mac else ".msix"), feed}
-    if mac:
-        required.update(name for name in hashes if re.fullmatch(
-            re.escape(base) + r"-from-[0-9]+\.[0-9]+\.[0-9]+\.delta", name))
+    if platform == "linux":
+        feed = "InRelease"
+        indexes = [name for name in hashes if name == hashes[name] + ".packages"]
+        require(len(indexes) == 1)
+        required = {app.lower() + "_" + version + "_amd64.deb", indexes[0], feed}
+    else:
+        mac = platform == "macos"
+        feed = app + (".xml" if mac else ".appinstaller")
+        archives = [name for name in hashes if name.endswith(".zip")]
+        require(len(archives) == 1)
+        base = archives[0][:-4]
+        require(base.endswith("-" + version + ("-macos-arm64" if mac else "-windows-x64")))
+        required = {base + ".zip", base + (".dmg" if mac else ".msix"), feed}
+        if mac:
+            required.update(name for name in hashes if re.fullmatch(
+                re.escape(base) + r"-from-[0-9]+\.[0-9]+\.[0-9]+\.delta", name))
     require(hashes.keys() == required)
     fingerprint = hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
-    with db:
-        db.execute("BEGIN IMMEDIATE")
+    with write(db):
         existing = db.execute("SELECT fingerprint FROM builds WHERE workflowRun=?", (run,)).fetchone()
         if existing:
             require(existing[0] == fingerprint, 409, "Run already registered with different metadata.")
             return
         for name, digest in hashes.items():
-            row = db.execute("SELECT sha256 FROM files WHERE path=?", (directory + "/" + name,)).fetchone()
-            require(row and row[0] == digest, 409, "Hosted files must match the published receipt.")
+            row = db.execute("SELECT sha256,paused FROM files WHERE path=?", (directory + "/" + name,)).fetchone()
+            require(row and row[0] == digest and not (deploy and row["paused"]), 409,
+                    "Hosted files must match the published receipt.")
+        if platform == "linux":
+            db.execute("INSERT OR IGNORE INTO apt_indexes VALUES(?,?)", (hashes[feed], indexes[0]))
+            stored = db.execute("SELECT packages FROM apt_indexes WHERE release=?", (hashes[feed],)).fetchone()
+            require(stored[0] == indexes[0], 409, "Conflicting APT package index.")
         stamp = now().isoformat()
         db.execute("INSERT INTO builds VALUES(?,?,?,?,?,?,?,?,?,?)",
                    (run, app, version, channel, platform, commit, directory + "/" + feed,

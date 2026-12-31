@@ -10,7 +10,7 @@
 .profile-summary { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); margin:0 0 14px; padding-block:15px }
 .profile-summary div { padding-inline:14px; min-width:0 }
 .profile-summary div+div { border-left:1px solid var(--line) }
-.profile-summary dt,.chart-caption,.phase-key span,.launch-row span { color:var(--sub); font-size:12px }
+.profile-summary dt,.chart-caption,:is(.phase-key,.launch-phases) span,.launch-row span { color:var(--sub); font-size:12px }
 .profile-summary dd { margin:4px 0 0; font-size:clamp(16px,1.78vw,22px); font-weight:600; letter-spacing:-.45px }
 .profile-summary .delta { display:block; font-weight:500; font-size:12px; letter-spacing:0; margin-top:3px; color:var(--sub) }
 .profile-summary .higher { color:var(--alert) }
@@ -19,18 +19,18 @@
 .launch-row strong { text-align:right }
 .launch-row svg { background:linear-gradient(to right,var(--line) 1px,transparent 1px) 0 0/25% 100% }
 .launch-chart .benchmark { stroke:var(--rule); stroke-width:2px; stroke-dasharray:3 2 }
-.launch-chart rect,.phase-key i { fill:var(--phase); background:var(--phase) }
+.launch-chart rect,:is(.phase-key,.launch-phases) i { fill:var(--phase); background:var(--phase) }
 .phase0 { --phase:var(--chart) }
-.launch-chart:has(.phase-key) .phase0 { --phase:light-dark(#548294,#9fc3d8) }
+.launch-chart:has(.phase-key) .phase0,.launch-detail .phase0 { --phase:light-dark(#548294,#9fc3d8) }
 .phase1 { --phase:light-dark(#bf4776,#ff90af) }
 .phase2 { --phase:light-dark(#8354ce,#b090fc) }
 .phase3 { --phase:light-dark(#3565d8,#7097fc) }
 .phase4 { --phase:light-dark(#c5741c,#f2ad5d) }
 .phase5 { --phase:light-dark(#15967e,#50c8ac) }
-.phase-key { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin:15px 0 0; border-top:1px solid var(--faint); padding-top:13px }
-.phase-key span,.chart-caption span { display:flex; gap:6px; align-items:center }
-.phase-key i { width:9px; height:9px; border-radius:2px }
-.phase-key strong { display:block; font-size:13px; margin:3px 0 0 15px }
+:is(.phase-key,.launch-phases) { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin:15px 0 0; border-top:1px solid var(--faint); padding-top:13px }
+:is(.phase-key,.launch-phases) span,.chart-caption span { display:flex; gap:6px; align-items:center }
+:is(.phase-key,.launch-phases) i { width:9px; height:9px; border-radius:2px }
+:is(.phase-key,.launch-phases) strong { display:block; font-size:13px; margin:3px 0 0 15px }
 .chart-caption { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; margin-top:12px }
 .chart-caption span:before { content:""; height:13px; border-left:2px dashed var(--rule) }
 .profile-tips { margin-top:22px; font-size:13px; line-height:1.55; color:var(--sub) }
@@ -49,6 +49,13 @@
   .profile-summary div { padding-inline:7px }
   .profile-summary dd { font-size:15px }
   .profile-summary dt { font-size:11px }
-  .phase-key { grid-template-columns:repeat(3,1fr) }
+  :is(.phase-key,.launch-phases) { grid-template-columns:repeat(3,1fr) }
   .profiler .editor-top select { font-size:12px; padding-inline:6px }
 }
+
+.launch-row { padding:2px 6px; width:100%; background:transparent; border-color:transparent; box-shadow:none }
+.launch-row[aria-pressed=true] { background:var(--active); color:var(--blue) }
+.launch-row[aria-pressed=true] span { color:inherit }
+.launch-detail { margin-top:12px }
+.launch-metrics { display:flex; flex-wrap:wrap; gap:8px 18px; font-size:13px; color:var(--sub) }
+.launch-metrics strong { color:var(--fg); margin-left:4px }

@@ -12,6 +12,7 @@ const paths = {
   Builds: "m3 7 9-5 9 5v10l-9 5-9-5Zm0 0 9 5 9-5m-9 5v10M7.5 4.5l9 5",
   Signing: "M12 16a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm-4-1-1 7 5-3 5 3-1-7M9 9l2 2 4-4",
   Updates: "M4 10V5m0 5h5m11 4v5m0-5h-5M4 10a8.3 8.3 0 0 1 15-3M20 14a8.3 8.3 0 0 1-15 3",
+  Inspector: "M10 18a8 8 0 1 1 0-16 8 8 0 1 1 0 16Zm6-2 6 6M6 7h8M6 11h5",
   Performance: "M2 13h5l3-9 4 16 3-9h5",
   Crashes: "M3 7v10l6 5h7l5-5V7l-5-5H9ZM12 7v6m0 4v-.4",
   folder: "M3 7V5q0-1 2-1h5l2 3h8q1 0 1 2v9q0 2-2 2H5q-2 0-2-2Zm0 3h18",
@@ -28,7 +29,7 @@ const paths = {
   dark: "M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z",
 };
 const groups = {Project:["Overview","Manifest","Designer","Permissions","Plugins","Database","Development"],
-  Distribution:["Releases","Builds","Signing","Updates"], Diagnostics:["Performance","Crashes"]};
+  Distribution:["Releases","Builds","Signing","Updates"], Diagnostics:["Inspector","Performance","Crashes"]};
 const titles = {Designer:"Window designer", Releases:"Release dashboard", Signing:"Certificates & signing", Updates:"Update channels", Crashes:"Crash reports"};
 const pluginList = [
   ["sqlite","SQLite",".SQLite"], ["fs","File system",".FileSystem"], ["secure","Secure storage",".Secure"],
@@ -166,25 +167,34 @@ function distribution(project, c) {
     ${head("Channel history")}${filter.length ? builds(filter) : blank("No local releases for this channel.")}`;
 }
 
+let logFilter = {text:"", level:"All", window:""};
+
 function consoleView() {
   const debug = state.running==="dev" && state.detail==="debug";
   return head("Debug console", debug ? button("stop","Stop Debug","stop") :
     button("debug","Run with console…","play","","primary")) +
     `<p>Capture renderer logs, errors and reloads for this run. Messages may contain sensitive data.
        Use Command or Control + Shift + I in the running app to inspect bridge calls.</p>
+    <div class="editor-top"><span class="plugin-meta" id="log-count"></span>${jump("Inspector","Inspect components")}</div>
     <div class="log-tools">
-      <input type="search" aria-label="Filter console" placeholder="Filter by message or window" id="log-search">
-      <label>Level<select id="log-level">${options(["All","Warnings","Errors","Watcher"],"All")}</select></label>
+      <input type="search" aria-label="Filter console" placeholder="Filter by message or window" id="log-search" value="${esc(logFilter.text)}">
+      ${logFilter.window?`<button id="log-window" aria-label="Clear window filter">${esc(logFilter.window)} ×</button>`:""}
+      <label>Level<select id="log-level">${options(["All","Warnings","Errors","Watcher"],logFilter.level)}</select></label>
       ${button("clear-console","Clear")}
     </div>
     <div id="logs" class="panel" role="region" aria-label="Latest 80 entries, newest first" tabindex="0"></div>`;
 }
 
 function refreshConsole() {
-  const search = $("#log-search").value.toLowerCase();
+  logFilter.text = $("#log-search").value;
+  logFilter.level = $("#log-level").value;
+  const search = logFilter.text.toLowerCase();
   const levels = {Errors:["uncaught","error"],Warnings:["warn"],Watcher:["watch"]}[$("#log-level").value];
-  const matches = state.logs.filter(row=>(!levels || levels.includes(row.level)) &&
+  const matches = state.logs.filter(row=>(!logFilter.window || row.window===logFilter.window) && (!levels || levels.includes(row.level)) &&
     (row.window+" "+row.message).toLowerCase().includes(search));
+  const errors = matches.filter(row=>["error","uncaught"].includes(row.level)).length;
+  const warnings = matches.filter(row=>row.level==="warn").length;
+  $("#log-count").textContent = matches.length+" of "+state.logs.length+" entries · "+errors+" errors · "+warnings+" warnings";
   $("#logs").innerHTML = matches.reverse().map(row=>
     `<div class="log-entry"><time>${new Date(row.time*1000).toLocaleTimeString()}</time>
      <strong class="${["error","warn","uncaught"].includes(row.level)?"warn":""}">${esc(row.level)}</strong>
@@ -227,6 +237,7 @@ function content() {
       <p>Configure <code>~/.config/capillary/release.json</code> with your ${state.platform === "macos" ? "identity and notary profile name" : "certificate thumbprint"}. The SDK validates these settings during signing. Studio only checks for the file and counts identities.</p>
       ${jump("Updates","Review release channels")}</div>`);
     case "Updates": return title + distribution(project,c);
+    case "Inspector": return inspector();
     case "Performance": return performanceView(c);
     case "Crashes": {
       const reports = state.reports.crashes;
@@ -312,6 +323,8 @@ async function read(sequence) {
   document.body.removeAttribute("aria-busy");
   if (changed) {
     channel = "stable";
+    logFilter = {text:"", level:"All", window:""};
+    inspection.window = inspection.plugin = "";
     navigate("Overview");
   } else if (streaming) {
     status(state.watcher);
@@ -332,14 +345,16 @@ function failed(error) {
   } else status(error.message,true);
 }
 
-async function request(kind, value="", project=0, table=0, capture=0) {
+async function request(kind, value="", project=0, table=0, capture=0, entry=0) {
   if (pending || !state || blocked(kind)) return;
   clearTimeout(timer);
   pending = true;
   document.body.setAttribute("aria-busy","true");
-  status(["select","refresh"].includes(kind) ? "Reading project…" : "Waiting for the local SDK…");
+  const feedback = {"install-plugin":"Resolving plugins and checking project files…",
+    "verify-plugins":"Checking managed sources…", catalog:"Reading the plugin directory…"};
+  status(feedback[kind] || (["select","refresh"].includes(kind) ? "Reading project…" : "Waiting for the local SDK…"));
   try {
-    const sequence = await capillary.invoke("studio.request",{kind,value,project,table,capture});
+    const sequence = await capillary.invoke("studio.request",{kind,value,project,table,capture,entry,revision:state.revision});
     await read(sequence);
   } catch (error) { failed(error); }
 }
@@ -359,6 +374,11 @@ $("nav").addEventListener("keydown",event=>{
 });
 document.addEventListener("click",event=>{
   const b = event.target.closest("button");
+  if (b?.id==="log-window") {
+    logFilter.window = "";
+    render();
+    $("#log-search").focus();
+  }
   if (b?.dataset.review) {
     channel = b.dataset.review;
     navigate("Updates");

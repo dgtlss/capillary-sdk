@@ -38,6 +38,13 @@ blood c cjs cmd cpp cc mm bin swift css go h hpp html inl js json jsx m manifest
 py rs sh sql sum svelte toml svg ts tsx txt vue webp yaml yml
 """.split())
 REQUIRED = {
+    "tools/deploy.py", "tools/deploy_linux.py", "tools/deploy-workflow.yml", "server/deployments.py",
+    "tools/onboarding.py", "tools/ui_kit.py", "tools/tasks.py", "renderer/tasks.js", "renderer/tasks.d.ts",
+    "native/tasks.h", "native/tasks.blood", "tools/plugin_live.py", "tools/plugin_scan.py",
+    "registry/retired.json", "registry/publishers.json", "registry/signers.txt",
+    *{f"ui/{component}.{ext}" for component in ("ui", "data-grid", "command-palette", "sidebar",
+      "code-editor", "chart", "file-explorer", "window-chrome", "form") for ext in ("css", "js", "d.ts")},
+    *{f"ui/{framework}.{ext}" for framework in ("react", "vue", "solid", "svelte") for ext in ("js", "d.ts")},
     "tools/plugin_spec.py", "tools/plugin_registry.py", "tools/plugin_build.py", "tools/plugin_install.py",
     "tools/plugin_author.py", "templates/capillary-vite.js", "registry/catalog.json", "registry/advisories.json", "studio/plugin_directory.py",
     "studio/web/plugins.js", "studio/web/plugins.css", "docs/plugin-manager.md", "docs/plugin-authoring.md",

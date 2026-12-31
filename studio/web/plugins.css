@@ -31,3 +31,7 @@
   .plugin-list button { padding:9px 11px }
   .plugin-list { max-height:calc(100vh - 200px) }
 }
+.install-tools { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:16px }
+.install-tools .link { padding-inline:0 }
+.plugin-detail .pair span { flex-shrink:0 }
+.plugin-list button { overflow-wrap:anywhere }

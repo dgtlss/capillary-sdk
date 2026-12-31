@@ -28,6 +28,7 @@ from project import CHANNELS, PLUGINS, inspect
 
 CLI = [sys.executable, "-X", "utf8", str(ROOT / "capillary")]
 JOBS = {
+    "components": "Run the Blood configuration to inspect windows, controls and permissions. Window drafts stay unchanged.",
     "inspect": "Run the Blood configuration and replace Studio’s window drafts with the declared windows. No source files will change.",
     "check": "Check sources and run the Blood configuration.",
     "build": "Compile the app and replace the local release build.",
@@ -63,8 +64,8 @@ def arguments(kind, value, root, session, config=None):
     if value:
         raise ValueError("Unexpected argument.")
     result = [kind, str(root)]
-    if kind == "inspect":
-        result.append("--json")
+    if kind in ("inspect", "components"):
+        result = ["inspect", str(root), "--json"]
     if kind == "crashes":
         result += ["--report", str(session / (kind + ".json"))]
     return result
@@ -160,7 +161,7 @@ class Studio:
         self.state = dict(revision=0, sequence=0, selected=0, sdk=cli.VERSION, platform=cli.SYSTEM,
                           blood=cli.BLOOD_VERSION, arch=platform.machine(), running="", notice="",
                           failed=False, identities=None, reports={}, history=[], logs=[],
-                          directory=plugin_directory.snapshot())
+                          directory=plugin_directory.snapshot(), live=False)
         self.refresh()
 
     @property
@@ -170,6 +171,7 @@ class Studio:
     def refresh(self):
         try:
             project = inspect(self.root)
+            project["plugins"] = plugin_directory.inventory(self.root, project["config"])
         except (cli.Problem, ValueError, OSError, RecursionError) as exc:
             project = dict(path=str(self.root), error=str(exc)[:400])
         previous = self.state.get("project", {}).get("config")
@@ -241,7 +243,7 @@ class Studio:
             self.state["logs"].append(self.console.popleft())
         self.state["logs"] = self.state["logs"][-80:]
 
-    def dispatch(self, kind, value, index, table=0, capture=0):
+    def dispatch(self, kind, value, index, table=0, capture=0, entry=0, revision=0):
         if self.smoke and kind not in ("refresh", "select"):
             raise ValueError("Only inspection is enabled during smoke tests.")
         if kind == "stop" and self.job and self.state["running"] in ("dev", "profile"):
@@ -281,7 +283,19 @@ class Studio:
                 if index != self.state["selected"]:
                     self.browse("db-close", 0)
                     self.state.update(selected=index, reports={}, history=[], logs=[])
+            self.state["reports"].pop("components", None)
             self.refresh()
+            return
+        if kind == "catalog" and value in ("live", "bundled"):
+            live = value == "live"
+            if live and dialog("Fetch the signed live plugin catalog over HTTPS? Installing a live plugin will "
+                               "contact the registry again. Your project files stay local.") != "yes":
+                self.state.update(notice="Cancelled.")
+                return
+            rows = plugin_directory.snapshot(live)
+            if rows is None:
+                raise ValueError("Could not verify or load the plugin catalog. The current directory is unchanged.")
+            self.state.update(directory=rows, live=live, notice="Plugin directory refreshed.")
             return
         if kind == "certificates":
             self.state["identities"] = certificates()
@@ -292,6 +306,27 @@ class Studio:
         config = self.state["project"].get("config")
         if not config:
             raise ValueError("Open a valid project first.")
+        if kind == "install-plugin" and not value:
+            rows = self.state["directory"]
+            if (type(index) is not int or index != self.state["selected"] or type(revision) is not int
+                    or revision <= 0 or revision != self.state["revision"]
+                    or type(entry) is not int or not rows or not 1 <= entry <= len(rows)):
+                raise ValueError("Select a plugin from the current project’s directory.")
+            selected = rows[entry - 1]
+            if plugin_directory.install(self.root, config, selected, self.state["live"], dialog):
+                self.state["history"] = [dict(kind="install", detail=selected["name"], started=int(time.time()),
+                                              status="Completed")] + self.state["history"][:19]
+                self.refresh()
+                self.state.update(notice=f"{selected['name']}@{selected['version']} is installed. "
+                                         "Review window permissions before use.")
+            else:
+                self.state.update(notice="Cancelled.")
+            return
+        if kind == "verify-plugins" and not value:
+            if self.root.resolve() != self.root or cli.config_for(self.root) != config:
+                raise ValueError("The project changed. Refresh and try again.")
+            self.state["project"]["plugins"] = plugin_directory.inventory(self.root, config, verify=True)
+            return
         args = arguments(kind, value, self.root, self.session, config)
         if kind == "release" and not self.state["defaults"]:
             raise ValueError("Configure local release defaults before signing.")
@@ -311,7 +346,7 @@ class Studio:
             (self.session / (kind + ".json")).unlink(missing_ok=True)
             self.state["reports"].pop(kind, None)
         # Keep inspector JSON separate from compiler diagnostics and watcher logs.
-        report = (self.session / "windows.json").open("wb") if kind == "inspect" else None
+        report = (self.session / "windows.json").open("wb") if kind in ("inspect", "components") else None
         try:
             self.job = subprocess.Popen(CLI + args, cwd=ROOT, stdin=subprocess.DEVNULL,
                                         stdout=report or (subprocess.PIPE if kind == "dev" else subprocess.DEVNULL),
@@ -362,15 +397,23 @@ class Studio:
             history.appendleft(run)
             self.show_profiles(config)
             self.state["notice"] = f"Profile #{self.capture_number} · {len(run['samples'])} launches completed"
-        if kind == "inspect" and not failed:
+        if kind in ("inspect", "components"):
             path = self.session / "windows.json"
             try:
-                if path.stat().st_size > 128 * 1024:
+                if failed:
+                    self.state["notice"] = "Inspection failed. Run capillary inspect in the project folder for details."
+                    return
+                if config != self.state["project"].get("config"):
+                    raise ValueError("Project changed during inspection. Inspect again.")
+                if cli.linked(path) or not path.is_file() or path.stat().st_size > 128 * 1024:
                     raise ValueError("Window declarations exceed 128 KiB.")
-                windows = json.loads(path.read_text(encoding="utf-8"))["windows"]
+                report = json.loads(path.read_text(encoding="utf-8"))
+                windows = report["windows"]
                 if not isinstance(windows, list) or not 1 <= len(windows) <= 32:
                     raise ValueError("No readable window declarations.")
-                self.state["windows"] = windows
+                self.state["reports"]["components"] = components(report)
+                if kind == "inspect":
+                    self.state["windows"] = windows
             finally:
                 path.unlink(missing_ok=True)
         if kind == "crashes":
@@ -382,6 +425,7 @@ class Studio:
 
     def tick(self):
         request = self.session / "request.json"
+        operation = None
         try:
             if self.job and self.job.poll() is not None:
                 self.complete()
@@ -390,8 +434,10 @@ class Studio:
                 request.unlink()
                 self.state.update(sequence=packet["sequence"], notice="", failed=False)
                 action = packet["action"]
-                self.dispatch(action["kind"], action["value"], action["project"],
-                              action.get("table", 0), action.get("capture", 0))
+                operation = action["kind"]
+                self.dispatch(operation, action["value"], action["project"],
+                              action.get("table", 0), action.get("capture", 0),
+                              action.get("entry", 0), action.get("revision", 0))
             elif self.state["running"] == "dev" and (self.events or self.console):
                 if self.events:
                     self.state.update(watcher=self.events.popleft())
@@ -399,9 +445,35 @@ class Studio:
             else:
                 return
         except (cli.Problem, ValueError, OSError, subprocess.SubprocessError, KeyError, TypeError, RecursionError) as exc:
-            self.state.update(failed=True, notice=str(exc)[:400])
+            # Catalog, lock and source validation failures can include untrusted text.
+            if operation == "install-plugin":
+                notice = ("Installation failed. Refresh the project and directory, then check the selected "
+                          "release and local edits. Run the displayed CLI command with --dry-run for details.")
+            else:
+                notice = str(exc)[:400]
+            self.state.update(failed=True, notice=notice)
         self.write()
         self.state.pop("windows", None)
+
+
+def components(report):
+    """Exclude control values, choices, extra fields and any program output."""
+    def fields(row, keys):
+        if not isinstance(row, dict):
+            raise ValueError("Invalid declaration.")
+        return {k: row[k] for k in keys if k in row and type(row[k]) in (str, int, bool)}
+
+    windows = []
+    for window in report["windows"]:
+        item = fields(window, ("id", "title", "page", "width", "height", "visible"))
+        for key in ("commands", "permissions", "states", "compute"):
+            item[key] = [s for s in window.get(key, []) if isinstance(s, str)]
+        for key in ("controls", "toolbar", "sidebar", "settings"):
+            item[key] = [fields(control, ("id", "kind", "label", "enabled", "state", "row", "submit"))
+                         for control in window.get(key, [])]
+        windows.append(item)
+    menu = [fields(row, ("id", "menu", "label", "key", "shift")) for row in report.get("menu", [])]
+    return dict(windows=windows, menu=menu, time=int(time.time()))
 
 
 def summarize(kind, data):

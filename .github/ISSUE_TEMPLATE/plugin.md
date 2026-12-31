@@ -4,13 +4,15 @@ about: Request review of a new package or version for the public Capillary direc
 title: "[Plugin] "
 ---
 
+Use the title `[Plugin] @scope/name@1.0.0` with your own name and version. Submit from the GitHub account that owns the source repository and matches your scope.
+
 ## Package
 
 Include the scoped package name, version, licence, compatible platforms and SDK range.
 
 ## Source
 
-Link a public repository at an immutable commit. Include the package SHA-256 printed by `capillary plugin check`, maintainer details and evidence that you control the requested scope.
+Paste the full commit URL in the form `https://github.com/login/repo/commit/<40-hex-digits>`. Include the package SHA-256 printed by `capillary plugin check`, maintainer details and evidence that you control the requested scope.
 
 ## Review
 

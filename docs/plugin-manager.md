@@ -69,7 +69,7 @@ Remove imports and unused grants in your app separately. Removal works offline a
 
 ## Catalogs and auditing
 
-By default the CLI uses the SDK's bundled catalog. To select another catalog, pass the same registry options to search, add, install, outdated, update and audit. Local registries are directories containing `catalog.json`. HTTPS registries require a SHA-256 pin for the **catalog bytes** obtained through a trusted channel.
+By default the CLI uses the SDK's bundled catalog. Select the [signed public feed](plugin-registry.md#live-registry) with `--registry live` for the latest reviewed versions and advisories. To select another catalog, pass the same registry options to search, add, install, outdated, update and audit. Local registries are directories containing `catalog.json`. HTTPS registries require a SHA-256 pin for the **catalog bytes** obtained through a trusted channel.
 
 ```sh
 ./capillary search --registry ./team-registry

@@ -29,7 +29,7 @@ void Window::message(const Json& envelope) {
         const char *key = cap_compute_name(name.c_str());
         bool allowed = false;
         for (const auto& grant : spec.at("compute")) if (key && grant == key) allowed = true;
-        char *result = cap_compute_request(this, name.c_str(), payload.c_str(), allowed);
+        char *result = cap_compute_request_from(this, name.c_str(), payload.c_str(), allowed, id.c_str(), nullptr);
         respond(request, result ? std::string(result) : error("runtime", "Compute unavailable.").dump());
         free(result);
         return;

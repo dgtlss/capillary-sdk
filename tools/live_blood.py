@@ -24,11 +24,12 @@ def publish(work, live_dir):
 
     library = work / ("live.dylib" if cli.SYSTEM == "macos" else "live.so")
     try:
-        cli.run(cli.blood(), "build", "bridge", "--emit", "cdylib", "--emit-header",
+        offline = ["--offline"] if (work / "plugin0").is_dir() else []
+        cli.run(cli.blood(), "build", "bridge", *offline, "--emit", "cdylib", "--emit-header",
                 "Capillary.h", "--opt", "1", "-o", library, cwd=work)
     except subprocess.CalledProcessError as error:
         raise ValueError("Live Blood build failed. Check the compiler output and make sure "
-                         "app.State implements std.Json.") from error
+                         "app.State implements std.Json, or use capillary dev --no-live.") from error
 
     # Bind every generation to the C declarations used to compile this host.
     header = (work / "Capillary.h").read_bytes()

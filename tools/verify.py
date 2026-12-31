@@ -111,6 +111,7 @@ def verify_core():
         run(ROOT / "tests/services-mac.sh")
     run(sys.executable, "tests/dev.py")
     run(sys.executable, "tests/live_blood.py")
+    run(sys.executable, "tests/create_dev.py")
     run(sys.executable, "tests/buffer_live.py")
     run(sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "*_test.py")
     run(sys.executable, "-m", "unittest", "discover", "-s", "studio/tests")
@@ -132,6 +133,7 @@ def verify_core():
 
 
 def verify_desktop():
+    run(sys.executable, "tests/tasks_smoke.py")
     run(*CLI, "smoke", "examples/native", "--timeout", "60")
     if cli.SYSTEM == "macos":
         for example in ("editor", "database"):

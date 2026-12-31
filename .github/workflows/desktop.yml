@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  issues: read
 
 jobs:
   sdk:
@@ -40,6 +41,11 @@ jobs:
           echo "${{ matrix.sha256 }}  blood.tar.gz" | shasum -a 256 -c -
           tar xzf blood.tar.gz
           echo "$PWD" >> "$GITHUB_PATH"
+      - name: Verify reviewed GitHub publisher evidence
+        if: github.event_name == 'push' && runner.os == 'Linux'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/plugin_scan.py --github
       - name: Test framework, documentation and portable SDK
         run: |
           ./capillary doctor
@@ -53,6 +59,10 @@ jobs:
           python3 tools/plugin_registry.py --check
           python3 -m unittest discover -s tests -p 'plugin*_test.py'
           if [ "$GITHUB_EVENT_NAME" = push ]; then python3 tests/plugin_official.py; fi
+          python3 tests/onboarding_test.py
+          python3 tests/deploy_test.py
+          python3 tests/ui_kit_test.py
+          python3 tests/tasks_test.py
           python3 tests/scaffolds_test.py
           python3 -m unittest discover -s studio/tests
           python3 -m unittest discover -s server -p 'test_*.py'
@@ -62,6 +72,14 @@ jobs:
           node --test tests/*.test.mjs
           ./capillary sdk package
           ./capillary sdk verify "build/sdk/capillary-sdk-$(cat VERSION).zip"
+      - name: Exercise task grants and the project development loop
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            dbus-run-session -- xvfb-run -a python3 tests/tasks_smoke.py
+          else
+            python3 tests/tasks_smoke.py
+            python3 tests/create_dev.py
+          fi
       - name: Run a new project from the extracted release
         shell: bash
         run: |

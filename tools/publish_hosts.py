@@ -14,7 +14,8 @@ import uuid
 
 TYPES = {".xml": "application/rss+xml", ".appinstaller": "application/appinstaller",
          ".msix": "application/msix", ".zip": "application/zip", ".dmg": "application/x-apple-diskimage",
-         ".delta": "application/octet-stream"}
+         ".delta": "application/octet-stream", ".deb": "application/vnd.debian.binary-package",
+         ".packages": "text/plain; charset=utf-8"}
 
 
 def digest(stream):

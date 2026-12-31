@@ -4,18 +4,17 @@ Choose React, Vue, Svelte, Solid or vanilla JavaScript with Vite when you create
 
 ## Generated projects
 
-Run `capillary new --interactive` or provide the [project choices](ecosystem.md#start-a-project) as flags. The default Counter increments and decrements. Tally tracks progress to twelve and supports undo. Both include Blood tests, a webview smoke test and `capillary.d.ts`.
+Run `capillary create --interactive` or provide the [project choices](ecosystem.md#start-a-project) as flags. The default Counter increments and decrements. Tally tracks progress to twelve and supports undo. Both include Blood tests, a webview smoke test and `capillary.d.ts`.
 
 ```sh
-capillary new Score --framework solid --template tally
+capillary create Score --framework solid --template tally
 cd Score
-npm ci --ignore-scripts
-npm run build
-capillary smoke --minimum --appearance dark
 capillary dev
 ```
 
-Use a current Node.js LTS with npm. Review the pinned dependencies before installing. Before the first build, `capillary smoke` exercises an offline JavaScript preview. After `npm run build`, the same command tests the compiled components, including menu events and button clicks.
+Review the dependencies and Vite configuration before starting a project. For managed Vite starters, `dev` uses Node.js 22.12+ with npm on PATH, or downloads a private Node.js 24.24.0 toolchain and checks the archive’s pinned SHA-256. It runs `npm ci --ignore-scripts` on the first run and after changes to either npm manifest. Automatic installation requires SHA-512 integrity entries and registry.npmjs.org package URLs in the lockfile. To manage dependencies yourself, install them first and use `capillary dev --no-install`.
+
+The same command watches `ui/`, Vite configuration, npm manifests and Blood code. A successful Vite build publishes local assets through the desktop host. Failed builds leave the last usable frontend running. Edits that only change the emitted stylesheet preserve the page. Changes to bundled JavaScript generally reload the page, so restore component state from Blood on mount. No browser server or second terminal is required.
 
 | Framework flag | Counter source | Tally source |
 | --- | --- | --- |
@@ -25,9 +24,9 @@ Use a current Node.js LTS with npm. Review the pinned dependencies before instal
 | `--framework solid` | [ui/main.jsx](../templates/counter-ui/solid/main.jsx) | [ui/main.jsx](../templates/solid/ui/main.jsx) |
 | `--framework vanilla` | [ui/main.js](../templates/basic/web/main.js) | [ui/main.js](../templates/vanilla/ui/main.js) |
 
-**Vite replaces all of `web/` on every build.** Edit the components and stylesheet in `ui/`. Commit that folder, the Vite configuration and both npm manifests. Generated projects ignore `web/` and `node_modules/`. Repeat the install and build after cloning, and rebuild before `capillary package`. The packaged app needs no Node runtime.
+**Vite replaces all of `web/` on every build.** Edit the components and stylesheet in `ui/`. Commit that folder, the Vite configuration, `capillary.dev.json` and both npm manifests. Generated projects ignore `web/` and `node_modules/`. Before packaging, run dev after the last edit or use `npm run build` with Node.js and npm installed. Test the compiled components with `capillary smoke --minimum --appearance dark`. Before the first build the starter includes an offline JavaScript preview. The packaged app needs no Node runtime.
 
-During development run `npm run watch` in one terminal and `capillary dev` in another. Vite writes local assets and Capillary reloads them in the desktop host. A standalone browser lacks the native bridge. For a project without a build step, select `--framework html` and edit `web/` directly.
+For the manual workflow use `capillary new` instead of `create`, or start with `--no-vite` on dev. Run `npm ci --ignore-scripts`, then `npm run watch` in one terminal and `capillary dev --no-vite` in another. Vite writes local assets and Capillary reloads them in the desktop host. A standalone browser lacks the native bridge. For a project without a build step, select `--framework html` and edit `web/` directly.
 
 ## Vite example
 

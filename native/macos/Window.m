@@ -255,7 +255,12 @@
     if ([name hasPrefix:@"cap.compute."]) {
         const char *key = cap_compute_name(name.UTF8String);
         BOOL allowed = key && [self.computeNames containsObject:@(key)];
-        char *result = cap_compute_request((__bridge void *)self, name.UTF8String, json.UTF8String, allowed);
+        const char *resources = NULL;
+#if CAP_TASKS && CAP_BUFFERS
+        if (allowed && !strcmp(key, "sumBytes")) resources = NSBundle.mainBundle.resourcePath.fileSystemRepresentation;
+#endif
+        char *result = cap_compute_request_from((__bridge void *)self, name.UTF8String, json.UTF8String,
+                                                allowed, self.identifier.UTF8String, resources);
         reply(result ? @(result) : CapError(@"runtime", @"Compute unavailable."), nil);
         free(result);
         return;

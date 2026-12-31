@@ -1,0 +1,20 @@
+.cui-explorer { font-size: .95em; }
+.cui-explorer .cui-file {
+  position: relative; padding-inline: 23px 6px; overflow: hidden; text-overflow: ellipsis;
+}
+.cui-explorer .cui-file::before, .cui-explorer .cui-file::after {
+  content: ""; position: absolute; border: 1px solid var(--cui-muted);
+  inset-inline-start: 1px; top: 50%; width: 10px; height: 13px; border-radius: 2px; transform: translateY(-50%);
+}
+.cui-explorer .cui-file::after {
+  inset-inline-start: 4px; width: 6px; height: 3px; border-inline: 0; border-radius: 0;
+}
+.cui-explorer .cui-folder::before {
+  inset-inline-start: 0; width: 14px; height: 9px; margin-top: 1px;
+  border-color: var(--cui-accent); background: var(--cui-selection);
+}
+.cui-explorer .cui-folder::after {
+  inset-inline-start: 0; margin-top: -6px; height: 2px;
+  border: 1px solid var(--cui-accent); border-bottom: 0; border-radius: 2px 2px 0 0;
+}
+.cui-explorer [aria-expanded=true] .cui-folder::before { background: var(--cui-accent); }

@@ -19,6 +19,7 @@ import time
 from pathlib import Path
 
 import compute
+import tasks
 import scalars
 import plain
 import database
@@ -82,6 +83,9 @@ def blood():
     else:
         fallback = Path.home() / ".blood/bin/blood"
     path = os.environ.get("BLOOD") or shutil.which("blood") or fallback
+    if path == fallback and not fallback.is_file():
+        import onboarding
+        path = onboarding.cached_blood()
     if not Path(path).is_file() or not os.access(path, os.X_OK):
         raise Problem(f"Install Blood {BLOOD_VERSION} from https://github.com/anomalyco/blood/releases"
                       f"/tag/v{BLOOD_VERSION} or set BLOOD to its executable.")
@@ -197,6 +201,7 @@ def validate(config):
         updates.validate(config["updates"])
     features.validate(config)
     compute.validate(config)
+    tasks.validate(config)
     if "scalarReads" in config:
         scalars.validate(config["scalarReads"])
     if "buffers" in config:
@@ -212,14 +217,14 @@ def validate(config):
     if config.get("renderer", "web") not in ("native", "web"):
         raise Problem("renderer must be native or web.")
     if config.get("renderer") == "native":
-        conflicts = config.keys() & {"desktop", "services", "updates", "buffers", "compute", "frontend", "modules"}
+        conflicts = config.keys() & {"desktop", "services", "updates", "buffers", "compute", "tasks", "frontend", "modules"}
         if conflicts:
             raise Problem("Native-only mode does not support " + ", ".join(sorted(conflicts)))
     if "trace" in config and type(config["trace"]) is not bool:
         raise Problem("trace must be a boolean.")
     optimization(config)
     allowed = {"name", "id", "version", "profile", "frontend", "icon", "packages", "plugins", "updates",
-                               "desktop", "services", "compute", "buffers", "engines", "renderer", "trace", "scalarReads", "modules"}
+                               "desktop", "services", "compute", "tasks", "buffers", "engines", "renderer", "trace", "scalarReads", "modules"}
     unknown = config.keys() - allowed
     if unknown:
         from difflib import get_close_matches
@@ -266,6 +271,7 @@ def scaffold(args):
     original = config_for(template)
     config = validate({**original, "name": name, "id": args.id or f"local.capillary.{slug}", "version": "0.1.0"})
     framework = getattr(args, "framework", None)
+    managed = getattr(args, "command", None) == "create"
     if hasattr(args, "capabilities"):
         scaffolds.configure(args, config, template)
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -305,11 +311,15 @@ def scaffold(args):
         repo = "https://github.com/dgtlss/capillary-sdk"
         example = TEMPLATES[framework] if args.template == "tally" and framework in scaffolds.VITE else template
         guide = f"{repo}/tree/main/{example.relative_to(ROOT).as_posix()}"
+        commands = f"{doctor_command}\ncapillary inspect\n{setup}capillary dev"
+        if managed:
+            commands = "capillary dev"
+            edit = scaffolds.development(folder, args.template, framework, edit)
         (folder / "README.md").write_text(
             f"# {name}\n\nBuilt with [Capillary {VERSION}]({repo}) and Blood {BLOOD_VERSION}. "
             f"Start with the [{original['name']} example]({guide}).\n\n"
             "With the Capillary SDK on your PATH, run these commands from this directory.\n\n"
-            f"```sh\n{doctor_command}\ncapillary inspect\n{setup}capillary dev\n```\n\n"
+            f"```sh\n{commands}\n```\n\n"
             f"{edit} Run `capillary test` for Blood tests.\n\n"
             "Then run `capillary package` and look in `.capillary/release/` for the app and its archive.\n",
             encoding="utf-8",
@@ -324,6 +334,14 @@ def scaffold(args):
     else:
         change_dir, command = f"cd {shlex.quote(str(dest))}", shlex.quote(str(ROOT / "capillary"))
     print(f"Created {dest}")
+    if managed:
+        launcher = shutil.which("capillary")
+        if launcher and Path(launcher).resolve().parent == ROOT:
+            command = "capillary"
+        if framework in scaffolds.VITE:
+            print("Edit ui/. Dev installs locked dependencies and replaces web/ with Vite output.")
+        print(f"  {change_dir}\n  {command} dev")
+        return
     if framework in scaffolds.VITE:
         print(f"Offline preview ready. Build {framework} from ui/ with Node.js LTS. Vite replaces web/.")
     print(f"  {change_dir}")
@@ -436,7 +454,7 @@ def stage_sources(project, output, config, *, installed=None):
         temp = Path(staging)
         sources = [(ROOT / "core", "core"), (ROOT / "bridge", "bridge"),
                    (ROOT / "tools/inspect", "inspect"), (project / "src", "app")]
-        for engine in config.get("engines", []):
+        for engine in tasks.engines(config):
             sources.append((ROOT / "engine" / engine, engine))
         for index, path in enumerate(config.get("packages", [])):
             sources.append((local(project, path), f"lib{index}"))
@@ -470,6 +488,7 @@ def declarations(work):
 
 def check_declarations(config, spec):
     features.check_declarations(config, spec)
+    tasks.check_declarations(config, spec)
     for name in config.get("scalarReads", {}):
         if not any(name in w["commands"] for w in spec["windows"]):
             raise Problem(f"scalarReads.{name} needs a matching Window.commands grant.")
@@ -477,8 +496,8 @@ def check_declarations(config, spec):
         plain.validate(spec, Problem)
     elif any(w.get("controls") for w in spec["windows"]):
         raise Problem("Window.controls requires the native renderer.")
-    if any(w.get("compute") for w in spec["windows"]) and "compute" not in config:
-        raise Problem("Window.compute requires a compute configuration.")
+    if any(w.get("compute") for w in spec["windows"]) and not config.keys() & {"compute", "tasks"}:
+        raise Problem("Window.compute requires a compute or tasks configuration.")
     if "buffers" in config:
         import buffers
         buffers.check_declarations(config, spec)
@@ -650,13 +669,14 @@ def validate_pages(root, spec):
 def install_bridge(resources, mode, windows=(), config=None):
     config = config or {}
     bridge = ROOT / "renderer/bridge.js"
-    if mode == "release" and SYSTEM != "windows" and not config.get("engines") and "compute" not in config:
+    if mode == "release" and SYSTEM != "windows" and not config.get("engines") and not config.keys() & {"compute", "tasks"}:
         shutil.copyfile(bridge, resources / "bridge.js")
         return
     installer = bridge.read_text(encoding="utf-8")
-    if "compute" in config:
+    if config.keys() & {"compute", "tasks"}:
         code = (ROOT / "renderer/compute.js").read_text(encoding="utf-8")
         installer = installer.replace("/* CAP_COMPUTE */", code)
+        installer = tasks.install_bridge(installer, config)
     for engine in config.get("engines", []):
         extension = (ROOT / "renderer" / (engine + ".js")).read_text(encoding="utf-8")
         installer = "((metadata) => {\n" + extension + "\n(metadata);\n" + installer + "\n(metadata);\n})"
@@ -683,7 +703,7 @@ def build(project, mode="release", *, profile=None, archive=False, dev_output=No
     blood_opt, host_opt = optimization(config, mode, profile)
     native = config.get("renderer") == "native"
     verify_platform(native=native)
-    if live_dir and (native or "compute" in config):
+    if live_dir and (native or config.keys() & {"compute", "tasks"}):
         raise Problem("Use plain dev for native or compute projects.")
     channel = getattr(release, "channel", "stable")
     if release and "updates" in config:
@@ -757,7 +777,7 @@ def build(project, mode="release", *, profile=None, archive=False, dev_output=No
             native_options = {k: True for k in ("desktop", "services") if config.get(k)}
             if "scalarReads" in info:
                 native_options["scalars_enabled"] = True
-            if "compute" in config:
+            if config.keys() & {"compute", "tasks"}:
                 native_options["compute_flags"] = compute.flags(config)
             if "buffers" in config:
                 native_options["buffers"] = True
@@ -1003,7 +1023,17 @@ def live_environment(live_dir):
     return dict(os.environ, CAP_LIVE_DIR=str(live_dir)) if live_dir else None
 
 
-def develop(project, swap=False):
+def develop(project, swap=None, *, vite=True, auto_install=True, profile=False):
+    import onboarding
+
+    config = config_for(project)
+    options = onboarding.settings(project)
+    vite = vite and options.get("vite", False)
+    if swap is None:
+        swap = (options.get("live", False) and config.get("renderer") != "native"
+                and not config.keys() & {"compute", "tasks"})
+    frontend_attempt = None
+    frontend_ready = False
     if swap and SYSTEM == "windows":
         print("Live Blood reload uses process restarts on Windows.")
         swap = False
@@ -1023,10 +1053,27 @@ def develop(project, swap=False):
                 try:
                     config = config_for(project)
                     web = local(project, config.get("frontend", "web"))
+                    if vite:
+                        sources = onboarding.frontend_inputs(project)
+                        if sources != frontend_attempt:
+                            frontend_attempt = sources
+                            frontend_ready = False
+                            onboarding.build_frontend(project, web, auto_install)
+                            frontend_ready = True
+                            # An edit can restore the exact previous output after a failed build.
+                            if child and last_error:
+                                attempted = None
+                        if not frontend_ready:
+                            continue
+                    if profile:
+                        print("Profiling one smoke launch before dev…", flush=True)
+                        if main(["profile", str(project), "--repeat", "1"]):
+                            return 1
+                        profile = False
                     inputs = [project / "capillary.json", ROOT / "core", ROOT / "bridge", ROOT / "renderer", NATIVE]
                     if config.get("plugins"):
                         inputs.extend((project / "capillary.lock", project / "capillary_plugins"))
-                    inputs.extend(ROOT / "engine" / e for e in config.get("engines", []))
+                    inputs.extend(ROOT / "engine" / e for e in tasks.engines(config))
                     inputs.extend(local(project, b["file"]) for b in config.get("buffers", {}).values() if "file" in b)
                     if "icon" in config:
                         inputs.append(local(project, config["icon"]))
@@ -1050,8 +1097,12 @@ def develop(project, swap=False):
                     if child and native == active:
                         refresh(web, live, spec, config, plugin_build.installed(project, config))
                         sequence += 1
-                        send_update(child, live, sequence, files=web_changes(web, previous, current[1]))
-                        print("Reloaded web assets. Blood state preserved.", flush=True)
+                        changed = web_changes(web, previous, current[1])
+                        if changed:
+                            send_update(child, live, sequence, files=changed)
+                            print("Reloaded web assets. Blood state preserved.", flush=True)
+                        else:
+                            send_update(child, live, sequence, blood=True)
                     else:
                         candidate = Path(tempfile.mkdtemp(dir=tmp)) if swap else None
                         _, exe = build(project, "dev", dev_output=slots[0], live_dir=candidate)
@@ -1065,6 +1116,11 @@ def develop(project, swap=False):
                         slots.reverse()
                         active = native
                         sequence = 0
+                        if not no_web:
+                            shortcut = "Command" if SYSTEM == "macos" else "Control"
+                            mode = "live" if swap else "restart"
+                            print(f"Watching {'ui/ (Vite)' if vite else web.name + '/'} · Blood {mode} · "
+                                  f"Inspector {shortcut}+Shift+I · capillary dev --profile")
                         print("Watching for edits. Quit the app or press Control-C to stop.", flush=True)
                     previous = current[1]
                     last_error = None
@@ -1119,11 +1175,13 @@ def main(argv=None):
     multibuild.arguments(release)
     publishing.arguments(release)
     commands.add_parser("server", help="serve the optional local release and telemetry dashboard")
-    ui = commands.add_parser("ui", help="copy Capillary UI into the frontend")
-    ui.add_argument("project", type=Path, nargs="?", default=Path.cwd())
+    import ui_kit
+    ui = commands.add_parser("ui", help="copy Capillary UI or add individual components")
+    ui_kit.arguments(ui, tuple(argv[:2]) == ("ui", "add"))
     modules = commands.add_parser("modules", help="copy grid, restoration, routing, services and Cloud modules")
     modules.add_argument("project", type=Path, nargs="?", default=Path.cwd())
-    import installers, migrate, network, servicekit, sdk, plugin_author, plugin_install
+    import installers, migrate, network, servicekit, sdk, plugin_author, plugin_install, deploy
+    deploy.register(commands)
     for module in (multibuild, publishing, typescript, diagnostics, plugins, plugin_author, plugin_install,
                    database, registry, installers, migrate, network, servicekit, sdk):
         module.commands(commands)
@@ -1153,7 +1211,9 @@ def main(argv=None):
     disk.set_defaults(machine_store=False, timestamp_url=None)
     verify = commands.add_parser("verify-signature", help="check a signed Mac .app or Windows app folder")
     verify.add_argument("bundle", type=Path)
-    new = commands.add_parser("new", help="create a standalone app from a template")
+    create = commands.add_parser("create", help="scaffold an app with managed development defaults")
+    scaffolds.arguments(create, TEMPLATES)
+    new = commands.add_parser("new", help="scaffold an app with manual frontend builds")
     scaffolds.arguments(new, TEMPLATES)
     info = commands.add_parser("inspect", help="print declared windows, permissions, commands and menus")
     info.add_argument("project", type=Path, nargs="?", default=Path.cwd())
@@ -1169,7 +1229,11 @@ def main(argv=None):
         if cmd in ("run", "dev", "smoke"):
             sub.add_argument("--log", "--input", type=Path, help="open a local file in Trace or Torrent")
         if cmd == "dev":
-            sub.add_argument("--live", action="store_true", help="reload JSON-compatible Blood state in place on macOS and Linux")
+            sub.add_argument("--live", action=argparse.BooleanOptionalAction,
+                             help="reload JSON-compatible Blood state in place on macOS and Linux")
+            sub.add_argument("--no-vite", action="store_true", help="skip the managed Vite build")
+            sub.add_argument("--no-install", action="store_true", help="require existing Blood, Node and npm dependencies")
+            sub.add_argument("--profile", action="store_true", help="measure size and one smoke launch before development")
         if cmd in ("build", "package"):
             sub.add_argument("--profile", choices=tuple(PROFILES),
                              help="override the release optimization profile in capillary.json for this build")
@@ -1185,9 +1249,12 @@ def main(argv=None):
     args = parser.parse_args(argv)
     previous_log = os.environ.get("CAP_TRACE_LOG")
     try:
-        for action in ("migrate_action", "network_action", "servicekit_action", "sdk_action", "installer_action", "registry_action", "database_action", "multi_action", "publish_action", "types_action", "diagnostics_action", "plugin_action"):
+        for action in ("deploy_action", "migrate_action", "network_action", "servicekit_action", "sdk_action", "installer_action", "registry_action", "database_action", "multi_action", "publish_action", "types_action", "diagnostics_action", "plugin_action"):
             if hasattr(args, action):
                 return getattr(args, action)(args) or 0
+        if args.command == "ui" and hasattr(args, "components"):
+            ui_kit.add(args)
+            return 0
         if args.command in ("ui", "modules"):
             install_ui(args.project.resolve(), args.command == "modules")
             return 0
@@ -1223,7 +1290,7 @@ def main(argv=None):
         elif args.command == "verify-signature":
             signing.verify(run, SYSTEM, args.bundle.resolve())
             print("Signature verification passed.")
-        elif args.command == "new":
+        elif args.command in ("new", "create"):
             scaffolds.prepare(args, TEMPLATES)
             scaffold(args)
         else:
@@ -1246,7 +1313,11 @@ def main(argv=None):
                     raise Problem("--repeat and --timeout must be positive.")
                 smoke(project, args)
             elif args.command == "dev":
-                return develop(project, args.live)
+                import onboarding
+                verify_platform(native=config_for(project).get("renderer") == "native")
+                onboarding.compiler(not args.no_install)
+                return develop(project, args.live, vite=not args.no_vite, auto_install=not args.no_install,
+                               profile=args.profile)
     except KeyboardInterrupt:
         return 130
     except (Problem, OSError, ValueError, subprocess.SubprocessError) as error:

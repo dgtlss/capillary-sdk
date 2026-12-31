@@ -107,9 +107,8 @@ def main():
             deadline = time.monotonic() + 10
             while time.monotonic() < deadline and child.poll() is None:
                 output = errors.read_text()
-                # The first module edit needs a loaded page. Linux reloads
-                # the full page for edits delivered before load-finished.
-                if "[main] info " + marker in output and (sys.platform != "linux" or "Capillary ready: main" in output):
+                # WebKit reloads the full page for edits delivered before navigation finishes.
+                if "[main] info " + marker in output and (sys.platform not in ("linux", "darwin") or "Capillary ready: main" in output):
                     return
                 time.sleep(0.002)
             raise RuntimeError(f"Missing {marker} from the webview\n" + errors.read_text())

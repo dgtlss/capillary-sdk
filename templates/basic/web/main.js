@@ -20,7 +20,12 @@ async function run(name, value) {
   }
 }
 
-capillary.on("changed", render);
+const unsubscribe = capillary.on("changed", render);
+// A successful import has installed the replacement listeners and buttons.
+const stop = capillary.hot?.accept("./main.js", () => {
+  unsubscribe();
+  stop();
+});
 less.onclick = () => run("change", -1);
 more.onclick = () => run("change", 1);
 reset.onclick = () => run("reset");

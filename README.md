@@ -1,4 +1,4 @@
-# Capillary 1.2.0
+# Capillary 1.3.0
 
 [Website](https://usecapillary.com/) · [Documentation](https://usecapillary.com/docs) · [Download SDK](https://github.com/dgtlss/capillary-sdk/releases/latest) · [MIT licence](LICENSE)
 
@@ -7,6 +7,16 @@ Build desktop apps for macOS, Windows and Linux with a **Blood core**. Use [nati
 ## Start a project
 
 See the [one-command installers](docs/installation.md) for macOS, Windows and Linux, or [try the playground](https://usecapillary.com/playground). With the SDK on PATH, run `capillary new --interactive` to choose a renderer, template and permissions. Bring React, Vue, Svelte or Solid, or start with a [native Blood app](examples/native/README.md).
+
+With the [platform build tools](docs/cli.md#requirements) installed, start a desktop app in a writable folder.
+
+```sh
+capillary create my-app
+cd my-app
+capillary dev
+```
+
+The development command can fetch a checksum-pinned Blood compiler. Use `--no-install` for a prepared offline setup. [Try the UI components](https://usecapillary.com/ui), [run a background index](docs/tasks.md) or [plan a deployment](docs/deploy.md).
 
 ### From a source checkout
 
@@ -32,7 +42,7 @@ capillary add @capillary/csv
 capillary audit
 ```
 
-Run `capillary plugin new my-plugin` to create a standalone project. Learn how to [manage dependencies](docs/plugin-manager.md), [build a plugin](docs/plugin-authoring.md) and [submit it for review](docs/plugin-registry.md).
+Add `--registry live` to search, add and audit against the [signed public registry](docs/plugin-registry.md). Run `capillary plugin new my-plugin` to create a standalone project. Learn how to [manage dependencies](docs/plugin-manager.md), [build a plugin](docs/plugin-authoring.md) and [submit it for review](docs/plugin-registry.md).
 
 ## See it in action
 

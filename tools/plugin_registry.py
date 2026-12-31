@@ -52,10 +52,10 @@ class _NoRedirect(HTTPRedirectHandler):
         raise ValueError("Registry redirects are disabled. Pin the final HTTPS URL.")
 
 
-def _download(url):
+def _download(url, *, public=False):
     creds = _token_file(url)
-    token = os.environ.get("CAPILLARY_PLUGIN_TOKEN") if os.environ.get("CAPILLARY_PLUGIN_REGISTRY") == url else None
-    if not token and os.name != "nt" and creds.exists():
+    token = os.environ.get("CAPILLARY_PLUGIN_TOKEN") if not public and os.environ.get("CAPILLARY_PLUGIN_REGISTRY") == url else None
+    if not public and not token and os.name != "nt" and creds.exists():
         if creds.is_symlink() or creds.stat().st_mode & 0o077:
             raise ValueError("Check private registry credential file permissions.")
         token = creds.read_text(encoding="ascii")
@@ -66,23 +66,23 @@ def _download(url):
         return response.read(LIMIT + 1)
 
 
-def _signed(item, key):
+def _signed(item, key, namespace=NAMESPACE):
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "digest"
         path.write_text(item["sha256"], encoding="ascii")
-        subprocess.run(["ssh-keygen", "-Y", "sign", "-n", NAMESPACE, "-f", str(Path(key).resolve()), str(path)],
+        subprocess.run(["ssh-keygen", "-Y", "sign", "-n", namespace, "-f", str(Path(key).resolve()), str(path)],
                        check=True, stdout=subprocess.DEVNULL)
         return path.with_suffix(".sig").read_text(encoding="ascii")
 
 
-def _verify(item, signers):
+def _verify(item, signers, namespace=NAMESPACE):
     signature = item.get("signature")
     if not isinstance(signature, str) or len(signature) > 8192:
         raise ValueError(f"Expected a signed plugin for {item['name']}.")
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "package.sig"
         path.write_text(signature, encoding="ascii")
-        result = subprocess.run(["ssh-keygen", "-Y", "verify", "-n", NAMESPACE,
+        result = subprocess.run(["ssh-keygen", "-Y", "verify", "-n", namespace,
                                  "-f", str(Path(signers).resolve()), "-I", item["name"], "-s", str(path)],
                                 input=item["sha256"].encode("ascii"), capture_output=True)
         if result.returncode:
@@ -126,6 +126,9 @@ def _decode(raw, bundled=False):
 def catalog(source=None, pin=None):
     if pin is not None and not re.fullmatch("[0-9a-fA-F]{64}", pin):
         raise ValueError("Expected a catalog SHA-256 pin.")
+    if source == "live":
+        import plugin_live
+        return plugin_live.catalog(pin)
     if source and "://" in str(source):
         if not pin:
             raise ValueError("Supply a trusted --sha256 pin for the HTTPS catalog.")
@@ -137,7 +140,18 @@ def catalog(source=None, pin=None):
             raw = f.read(LIMIT + 1)
     if pin and hashlib.sha256(raw).hexdigest() != pin.lower():
         raise ValueError("Catalog SHA-256 mismatch.")
-    return _decode(raw, bundled=source is None)
+    data = _decode(raw, bundled=source is None)
+    if source is None:
+        retired = spec.parse((ROOT / "retired.json").read_bytes())
+        _decode(_encode(dict(schema=1, plugins=[], advisories=retired)), bundled=True)
+        reasons = {(r["name"], r["version"]): r["message"] for r in retired}
+        for entry in data["plugins"]:
+            reason = reasons.pop((entry["name"], entry["version"]), None)
+            if reason:
+                entry["retired"] = reason
+        if reasons or len(retired) != sum("retired" in entry for entry in data["plugins"]):
+            raise ValueError("Expected one retirement reason per known retired plugin version.")
+    return data
 
 
 def _encode(data):

@@ -25,6 +25,9 @@ for (const [index, test] of ["startup","test","startup"].entries()) {
   await wait(()=>$("#profile-history")?.value===String(index+1));
   check(document.querySelectorAll(".launch-row").length===3,"Missing launch samples");
   check(document.querySelectorAll(".profile-summary dd").length===5,"Missing metrics");
+  $("#launch-2").click();
+  check($("#launch-2").getAttribute("aria-pressed")==="true" && $(".launch-detail h2").textContent==="Launch 3"
+    && document.querySelectorAll(".launch-metrics strong").length===4, "Missing individual launch measurements");
   check($(".profile-tips strong"),"No performance guidance");
   check($("#scroll").scrollWidth<=$("#scroll").clientWidth+1,"Chart overflow");
   if (index===1) check($("#profile-base").disabled,"Mixed workload comparison");

@@ -1,0 +1,18 @@
+.cui-sidebar > .cui-sidebar-rail {
+  display: flex; align-items: center; flex-direction: column; gap: 3px;
+  box-sizing: border-box; flex: 0 0 36px; padding-block: 6px;
+  border-inline-end: 1px solid var(--cui-border); background: var(--cui-panel);
+}
+.cui-sidebar > .cui-sidebar-rail + * { flex: none; overflow: auto; }
+.cui-sidebar > :is(.cui-divider, .cui-sidebar-rail + *)[hidden] { display: none; }
+.cui-sidebar-rail button {
+  flex: none; height: 28px; width: 28px; padding: 0; font: 18px/1 system-ui;
+  background: transparent; border: 0; border-radius: var(--cui-radius); color: var(--cui-muted); cursor: pointer;
+}
+.cui-sidebar-rail button:is(:hover, :focus-visible) { background: var(--cui-selection); color: var(--cui-fg); }
+.cui-sidebar-rail button:first-child { margin-bottom: auto; }
+.cui-sidebar-rail button:first-child::before {
+  content: ""; display: block; margin: auto; width: 11px; height: 11px;
+  border: 1.5px solid currentColor; border-inline-start-width: 5px; border-radius: 3px;
+}
+.cui-sidebar-rail button[aria-expanded=false]::before { border-inline-start-width: 1.5px; }

@@ -14,6 +14,7 @@ import sys
 import threading
 from urllib.parse import unquote
 
+import deployments
 import meter
 import store
 from store import Problem, publish_hosts, require
@@ -36,9 +37,12 @@ def unique_fields(pairs):
 
 def release_path(raw):
     path = unquote(raw)
+    # A flat Debian source may include its literal ./ suite in index requests.
+    path = re.sub(r"/\./(?=InRelease$|Packages$|by-hash/SHA256/)", "/", path, count=1)
     require(len(path) <= 512 and re.fullmatch(
         r"/releases/(?:[A-Za-z0-9_~-][A-Za-z0-9._~-]{0,99}/)*[A-Za-z0-9][A-Za-z0-9._ -]{0,254}", path)
-        and Path(path).suffix in publish_hosts.TYPES and not re.search("%2f", raw, re.I),
+        and (Path(path).suffix in publish_hosts.TYPES or path.endswith(("/InRelease", "/Packages"))
+             or re.search(r"/by-hash/SHA256/[a-f0-9]{64}$", path)) and not re.search("%2f", raw, re.I),
         404, "Unknown release path.")
     return path
 
@@ -142,12 +146,22 @@ class Handler(BaseHTTPRequestHandler):
         if cohort is not None:
             require(re.fullmatch(r"(?:0|[1-9][0-9]?)", cohort), 400, "Expected a cohort from 0 to 99.")
             cohort = int(cohort)
+        # APT can pin its index by digest across a feed change. The unversioned
+        # fallback must select the same baseline or candidate as InRelease.
+        alias = path.endswith("/Packages")
+        if alias:
+            release, _, _ = store.delivery(db, path.removesuffix("Packages") + "InRelease", publisher, cohort)
+            index = db.execute("SELECT packages FROM apt_indexes WHERE release=?", (release,)).fetchone()
+            require(index, 404, "Missing APT index.")
+            path = path.removesuffix("Packages") + index[0]
+        elif re.search(r"/by-hash/SHA256/[a-f0-9]{64}$", path):
+            path = path.rsplit("/by-hash/", 1)[0] + "/" + path[-64:] + ".packages"
         digest, size, managed = store.delivery(db, path, publisher, cohort)
         etag = f'"{digest}"'
         file = Path(path)
         headers = {"ETag": etag, "Accept-Ranges": "bytes",
                    "Cache-Control": "private, no-store" if publisher else publish_hosts.cache(file)}
-        if managed:
+        if managed or alias:
             headers.update({"Cache-Control": "private, no-store", "Vary": "Authorization, X-Capillary-Cohort"})
         condition = self.field("If-None-Match")
         if condition and any(tag.strip().removeprefix("W/") in ("*", etag) for tag in condition.split(",")):
@@ -160,7 +174,7 @@ class Handler(BaseHTTPRequestHandler):
             status, length = 206, end - start + 1
         with (self.server.root / "blobs" / digest).open("rb") as blob:
             require(os.fstat(blob.fileno()).st_size == size, 503, "Release storage unavailable.")
-            self.begin(status, length, publish_hosts.TYPES[file.suffix], **headers)
+            self.begin(status, length, publish_hosts.TYPES.get(file.suffix, "text/plain"), **headers)
             if self.command == "HEAD":
                 return
             blob.seek(start)
@@ -190,10 +204,17 @@ class Handler(BaseHTTPRequestHandler):
             if path.startswith("/releases/"):
                 name = release_path(path)
                 if method == "PUT":
+                    require(Path(name).suffix in publish_hosts.TYPES, 405, "Use Deploy to publish APT metadata.")
                     return self.put(db, name)
                 if method in ("GET", "HEAD"):
                     return self.get(db, name)
                 raise Problem(405, "Unsupported method.", Allow="GET, HEAD, PUT")
+            if server.cloud and method == "POST" and path in ("/v1/deploy", "/v1/deploy/preflight"):
+                self.authorize(server.publish)
+                data = self.payload()
+                if path.endswith("/preflight"):
+                    return self.respond(200, deployments.preflight(db, data))
+                return self.respond(200, deployments.publish(db, server.root, data))
             if path.startswith("/v1/admin/"):
                 self.authorize(server.admin)
                 if method == "GET" and path == "/v1/admin/overview":
@@ -201,6 +222,10 @@ class Handler(BaseHTTPRequestHandler):
                         db, server.crashes, server.licensing, config=server.config, adoption=server.adoption,
                         rollouts=server.rollouts, health=bool(server.health), rates=server.rates))
                 if method == "POST":
+                    if server.cloud and path == "/v1/admin/deploy/health":
+                        return self.respond(200, deployments.health(db, self.payload(), server))
+                    if server.cloud and path == "/v1/admin/deploy/rollout":
+                        return self.respond(200, deployments.adjust(db, server.root, self.payload(), bool(server.health)))
                     if server.config and path == "/v1/admin/config":
                         store.configure(db, self.payload())
                         return self.respond(204)

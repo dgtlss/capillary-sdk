@@ -1,0 +1,24 @@
+.cui-chrome {
+  display: flex; align-items: center; background: var(--cui-panel); color: var(--cui-fg);
+  border-block-end: 1px solid var(--cui-border); user-select: none; -webkit-user-select: none;
+}
+.cui-chrome strong {
+  flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 8px 12px;
+  font-size: .94em; font-weight: 600;
+}
+.cui-chrome [role=group] { align-self: stretch; display: flex; }
+.cui-chrome button {
+  display: grid; place-items: center; width: 40px; min-height: 32px; color: inherit;
+  background: transparent; border: none; padding: 0; cursor: pointer;
+}
+.cui-chrome button:disabled { opacity: .4; cursor: default; }
+.cui-chrome button:enabled:hover { background: var(--cui-border); }
+.cui-chrome .cui-window-close:enabled:hover { background: #bf302e; color: white; }
+.cui .cui-chrome button:focus-visible { outline-offset: -3px; }
+.cui-chrome button::before, .cui-chrome .cui-window-close::after {
+  content: ""; grid-area: 1/1; width: 11px; border-top: 1px solid;
+}
+.cui-chrome .cui-window-zoom::before { width: 9px; height: 9px; border: 1px solid; }
+.cui-chrome .cui-window-close::before { transform: rotate(45deg); width: 14px; }
+.cui-chrome .cui-window-close::after { transform: rotate(-45deg); width: 14px; }
+.cui[data-platform=macos] .cui-chrome button { width: 30px; }

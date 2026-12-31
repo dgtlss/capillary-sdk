@@ -126,7 +126,7 @@ Use Node.js 22 or later and run these commands from the SDK checkout. Packaging 
 ```sh
 cd vscode
 npm run package
-code --install-extension capillary-1.2.0.vsix
+code --install-extension capillary-1.3.0.vsix
 ```
 
 You can also select **Extensions: Install from VSIX** and choose the package. Open the Meter project folder in a trusted workspace. Run **Capillary: Generate TypeScript Declarations** from the Command Palette and type `capillary.invoke("` in a JavaScript or TypeScript file. The extension suggests names and signatures from the generated file. It also completes events for `on` and `once`.

@@ -14,7 +14,7 @@ MAX_LOCK_BYTES = 4 * 1024 * 1024
 
 
 def source_options(parser):
-    parser.add_argument("--registry", help="local registry directory or HTTPS catalog.json URL")
+    parser.add_argument("--registry", help="live for the signed public registry, local directory or pinned HTTPS URL")
     parser.add_argument("--sha256", help="catalog SHA-256 pin (required for HTTPS)")
 
 
@@ -58,6 +58,8 @@ def search(args):
     """Search registry plugins by name, description or category."""
     results = []
     for item in _catalog(args)["plugins"]:
+        if item.get("retired"):
+            continue
         fields = " ".join(item[key] for key in ("name", "title", "description", "category")).casefold()
         if (args.query.casefold() not in fields or (args.platform and args.platform not in item["platforms"])
                 or (args.category and args.category.casefold() != item["category"].casefold())
@@ -207,8 +209,8 @@ def _present(project, records, allow_missing=False):
     return present
 
 
-def _compatible(item):
-    return cli.SYSTEM in item["platforms"] and spec.matches(cli.VERSION, item["sdk"])
+def _compatible(item, system=None):
+    return (system or cli.SYSTEM) in item["platforms"] and spec.matches(cli.VERSION, item["sdk"])
 
 
 def _verified(project, config):
@@ -231,17 +233,20 @@ def installed(project, config):
             for name in _order(roots, records)]
 
 
-def _resolve(roots, old, catalog, refresh):
+def _resolve(roots, old, catalog, refresh, system=None):
     """Backtrack when another root constrains an already selected dependency."""
     choices = {}
+    retired = set()
     for item in catalog["plugins"]:
         previous = old.get(item["name"])
         if previous and previous["version"] == item["version"] and previous["sha256"] != item["sha256"]:
             raise ValueError(f"Registry SHA-256 changed for {item['name']}@{item['version']}. Check the registry.")
-        if _compatible(item):
+        if item.get("retired"):
+            retired.add((item["name"], item["version"]))
+        elif _compatible(item, system):
             choices.setdefault(item["name"], {})[item["version"]] = item
     for name, record in old.items():
-        if _compatible(record):
+        if _compatible(record, system) and (name, record["version"]) not in retired:
             choices.setdefault(name, {})[record["version"]] = record
 
     attempts = 0
@@ -286,8 +291,9 @@ def _resolve(roots, old, catalog, refresh):
     except RecursionError:
         raise ValueError("Plugin dependency graph too deep.") from None
     if conflict:
-        raise ValueError(f"Cannot resolve plugins for {cli.SYSTEM} with SDK {cli.VERSION}: {conflict}.")
-    return {key: _record(item["files"]) if "files" in item else item for key, item in selected.items()}
+        raise ValueError(f"Cannot resolve plugins for {system or cli.SYSTEM} with SDK {cli.VERSION}: {conflict}.")
+    fields = spec.REQUIRED | spec.OPTIONAL | {"sha256"}
+    return {key: {k: v for k, v in item.items() if k in fields} for key, item in selected.items()}
 
 
 def _json_bytes(data, sort_keys=False):
@@ -363,10 +369,12 @@ def _review(old, records, present, catalog):
         entry = lookup.get((name, version))
         if not entry:
             raise ValueError(f"Cannot restore {name}@{version} from this registry. Check --registry.")
-        if (_record(entry["files"]) != item or entry["sha256"] != item["sha256"]
+        if entry.get("retired"):
+            raise ValueError(f"Retired plugin {name}@{version}. {entry['retired']}")
+        if (("files" in entry and _record(entry["files"]) != item) or entry["sha256"] != item["sha256"]
                 or (previous and previous["version"] == version and item != previous)):
             raise ValueError(f"SHA-256 or metadata mismatch for {name}@{version} against capillary.lock.")
-        sources[name] = entry["files"]
+        sources[name] = entry.get("files")
         before = previous["version"] + " → " if previous and previous != item else ""
         verb = "Update" if before else "Restore" if previous else "Install"
         print(f"{verb} {name} {before}{version} ({_publisher(entry)}, {entry['size']} bytes)")
@@ -509,7 +517,15 @@ def _change(args, action, target):
         if args.dry_run:
             return
         if action != "remove":
-            _approve(args)
+            if getattr(args, "review", None):
+                args.review(project, config, roots, old, records, present, catalog)
+            else:
+                _approve(args)
+            # Only fetch live sources for an approved plan. Revalidate before writing any files.
+            for name, files in sources.items():
+                if files is None:
+                    import plugin_live
+                    sources[name] = plugin_live.fetch(records[name])
 
         def check():
             # Recheck after registry I/O, interactive review and staging.
@@ -531,7 +547,7 @@ def outdated(args):
     proposed = _resolve(roots, old, catalog, set(old))
     results = []
     for name, item in sorted(old.items()):
-        versions = [e["version"] for e in catalog["plugins"] if e["name"] == name]
+        versions = [e["version"] for e in catalog["plugins"] if e["name"] == name and not e.get("retired")]
         current = item["version"]
         latest = max(versions + [current], key=spec.version)
         wanted = proposed.get(name, {}).get("version")
@@ -577,6 +593,8 @@ def audit(args):
                 issues.append(f"{name}@{version} is missing from the registry.")
             elif entry["sha256"] != old[name]["sha256"]:
                 issues.append(f"{name}@{version} SHA-256 differs from the registry.")
+            elif entry.get("retired"):
+                issues.append(f"{name}@{version} retired. {entry['retired']}")
             elif args.strict and not entry["verified"]:
                 issues.append(f"{name}@{version} has an unverified publisher.")
             for warning in catalog.get("advisories", []):

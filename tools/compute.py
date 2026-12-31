@@ -26,21 +26,35 @@ def validate(config):
 
 
 def flags(config):
-    if "compute" not in config:
+    if "compute" not in config and "tasks" not in config:
         return []
     validate(config)
-    return ["-DCAP_COMPUTE=1"] + [
-        f"-DCAP_COMPUTE_{suffix}={config['compute'].get(key, default)}"
+    spec = config.get("compute", {})
+    extra = []
+    if "tasks" in config:
+        import tasks
+        spec = tasks.limits(config)
+        extra = ["-DCAP_TASKS=1", f"-DCAP_CUSTOM_COMPUTE={int('compute' in config)}",
+                 f"-DCAP_TASK_CPU_MS={spec['cpuMs']}"]
+    return ["-DCAP_COMPUTE=1", *extra] + [
+        f"-DCAP_COMPUTE_{suffix}={spec.get(key, default)}"
         for key, (suffix, default, _) in LIMITS.items()
     ]
 
 
 def stage(work, config):
-    if "compute" not in config:
+    if "compute" not in config and "tasks" not in config:
         return
     bridge = work / "bridge"
+    source = (NATIVE / "compute.blood").read_bytes()
+    if "compute" not in config:
+        # Tasks need the same progress monitor without referencing app.compute.
+        source = source[:source.index(b'@export("cap_compute")')]
     with (bridge / "abi.blood").open("ab") as output:
-        output.write((NATIVE / "compute.blood").read_bytes())
+        output.write(source)
+    if "tasks" in config:
+        import tasks
+        tasks.stage(bridge)
     # Shared builds resolve foreign callbacks inside the Blood library.
     shutil.copyfile(NATIVE / "compute_callback.h", bridge / "compute_callback.h")
     with (bridge / "deliver.c").open("ab") as output:

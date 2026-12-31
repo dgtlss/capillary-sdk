@@ -1,0 +1,10 @@
+.cui-launcher {
+  display: inline-flex; gap: 10px; align-items: center; justify-content: start;
+  font-weight: 400; border-color: var(--cui-border); max-width: 100%;
+}
+.cui-launcher .cui-hint {
+  margin-inline-start: auto; font-size: .85em; padding: 1px 5px;
+  background: var(--cui-panel); border-radius: 4px; white-space: nowrap;
+}
+.cui-command .cui-option { overflow-wrap: anywhere; }
+.cui-command .cui-hint { white-space: nowrap; }

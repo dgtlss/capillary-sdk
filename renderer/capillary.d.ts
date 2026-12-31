@@ -3,6 +3,7 @@
 /// <reference path="dataset.d.ts" />
 /// <reference path="scene.d.ts" />
 /// <reference path="search.d.ts" />
+/// <reference path="tasks.d.ts" />
 /** Ambient declarations for local pages. The runtime installs this API at document start. */
 interface CapillaryError extends Error {
   readonly code: string;

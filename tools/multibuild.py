@@ -122,7 +122,7 @@ def record_source(folder, commit, run_id=None):
     receipt.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
 
-def worker(args):
+def worker(args, *, linux_builder=None):
     """Invoked only by the protected workflow. Inputs are data, never shell source."""
     import cli
     env = os.environ
@@ -140,6 +140,10 @@ def worker(args):
     out.mkdir()
     with tempfile.TemporaryDirectory() as tmp:
         project = snapshot(Path.cwd(), path, commit, Path(tmp))
+        if linux_builder is not None:
+            linux_builder(project, out, options["channel"])
+            record_source(out, commit, int(env["GITHUB_RUN_ID"]))
+            return
         argv = ["release", str(project), "--platform", "host", "--output-dir", str(out),
                 "--channel", options["channel"]]
         if options.get("rollout_hours") is not None:
@@ -163,10 +167,10 @@ def api(repo, endpoint="", *, body=None, output=None, timeout=60):
         return json.loads(result.stdout or b"{}")
 
 
-def remote(repo, branch, commit, target, options, folder, timeout):
+def remote(repo, branch, commit, target, options, folder, timeout, *, workflow=WORKFLOW):
     dispatch = {"ref": branch, "return_run_details": True, "inputs": {
         "commit": commit, "target": target, "options": json.dumps(options)}}
-    run_id = api(repo, f"/actions/workflows/{Path(WORKFLOW).name}/dispatches", body=dispatch).get("workflow_run_id")
+    run_id = api(repo, f"/actions/workflows/{Path(workflow).name}/dispatches", body=dispatch).get("workflow_run_id")
     if type(run_id) is not int or run_id < 1:
         raise ValueError("GitHub did not return a run ID. Check Actions before retrying.")
     url = f"https://github.com/{repo}/actions/runs/{run_id}"
@@ -178,7 +182,7 @@ def remote(repo, branch, commit, target, options, folder, timeout):
         if remaining <= 0:
             raise ValueError(f"Timed out. Check the job before retrying: {url}")
         run = api(repo, run_path, timeout=min(60, remaining))
-        expected = dict(id=run_id, head_sha=commit, event="workflow_dispatch", path=WORKFLOW,
+        expected = dict(id=run_id, head_sha=commit, event="workflow_dispatch", path=workflow,
                         head_branch=branch, run_attempt=1, display_title=f"Capillary {target} {commit}")
         if any(run.get(k) != v for k, v in expected.items()):
             raise ValueError(f"Unexpected workflow, commit or attempt at {url}")

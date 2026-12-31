@@ -59,7 +59,15 @@ static gboolean message(WebKitUserContentManager *manager, JSCValue *value,
         gboolean allowed = FALSE;
         for (guint i = 0; key && names && i < json_array_get_length(names); i++)
             if (g_str_equal(key, json_array_get_string_element(names, i))) allowed = TRUE;
-        char *result = cap_compute_request(window, name, divider + 1, allowed);
+        g_autofree char *resources = NULL;
+#if CAP_TASKS && CAP_BUFFERS
+        if (allowed && g_str_equal(key, "sumBytes")) {
+            g_autofree char *exe = g_file_read_link("/proc/self/exe", NULL);
+            g_autofree char *base = exe ? g_path_get_dirname(exe) : NULL;
+            if (base) resources = g_build_filename(base, "resources", NULL);
+        }
+#endif
+        char *result = cap_compute_request_from(window, name, divider + 1, allowed, window->id, resources);
         refuse(reply, value, result ? result : JSON_ERROR("runtime", "Compute unavailable."));
         free(result);
         return TRUE;

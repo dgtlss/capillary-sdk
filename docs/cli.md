@@ -1,6 +1,18 @@
 # Projects and the CLI
 
-For SDK 1.2, [browse plugins](https://usecapillary.com/plugins), [install a scoped package](plugin-manager.md), [create a plugin](plugin-authoring.md) or [submit one for review](plugin-registry.md). Studio shows package details and requested permissions before you install from the CLI. The earlier built-in and registry commands remain available.
+With the [SDK installed](installation.md) and your platform’s native tools ready, open a terminal in the parent folder for your new app.
+
+```sh
+capillary create my-app
+cd my-app
+capillary dev
+```
+
+Click **+** a few times, then change the button colour in `web/style.css`. The window keeps its count. On macOS and Linux, try [editing the handler](live-blood.md) while the app runs. Quit the app or press Control+C to end the session.
+
+`create` works offline. Choose `--interactive` for the full set of options or add `--framework react` for a [managed Vite frontend](frontends.md). The default HTML starter needs no Node runtime. Only start development in trusted projects. Vite configuration, plugins and app code run with your user privileges.
+
+[Browse plugins](https://usecapillary.com/plugins), [install a scoped package](plugin-manager.md), [create a plugin](plugin-authoring.md) or [submit one for review](plugin-registry.md). Studio shows package details and requested permissions before you install from the CLI. The earlier built-in and registry commands remain available.
 
 Use `./capillary` from the SDK checkout or `.\capillary.cmd` on Windows. Alternatively put that directory on your PATH and run `capillary` from an application directory. Commands accept a project path and default to the current directory. Only build projects whose source you trust. Packaging compiles and executes the app’s configuration and startup code.
 
@@ -14,7 +26,11 @@ capillary doctor
 
 ## Requirements
 
-Install Python 3.9+ and Blood 0.0.26. macOS builds need Apple Silicon, macOS 15+ and Xcode Command Line Tools. The CLI checks PATH and `~/.blood/bin/blood`. Set `BLOOD` to an absolute executable path to override discovery. A packaged Mac app only needs macOS.
+Install Python 3.9+ and the native dependencies below. On first use, `dev` installs missing Blood 0.0.26 from the upstream GitHub release on Apple Silicon, Linux x86-64 and arm64, and Windows x64. It verifies the archive against the SDK’s pinned SHA-256 before extracting it. Existing compilers must report the expected version. Use `capillary dev --no-install` to require preinstalled Blood and frontend dependencies. Windows host builds can still fetch the [pinned native dependencies](windows.md).
+
+The managed tools live under `~/.cache/capillary/toolchains` on macOS and Linux or `%LOCALAPPDATA%\Capillary\Cache\toolchains` on Windows. Set `CAPILLARY_CACHE` to change the cache root. Other SDK commands can reuse the managed Blood installation. No system packages or shell profiles are modified.
+
+macOS builds need Apple Silicon, macOS 15+ and Xcode Command Line Tools. The CLI checks PATH and `~/.blood/bin/blood`. Set `BLOOD` to an absolute executable path to override discovery. A packaged Mac app only needs macOS.
 
 On Windows x64 use the [Windows setup guide](windows.md). The native build needs Visual Studio 2022 C++ tools, a Windows SDK and LLVM. Packaged applications use WebView2 Evergreen and the Visual C++ v14 x64 Redistributable.
 
@@ -125,6 +141,7 @@ Use `namespace reading` in the library and call its public functions from `app`.
 | Command | Result |
 | --- | --- |
 | `capillary doctor` | Show host tools and requirements |
+| `capillary create my-app` | Scaffold an offline project with managed [development settings](#development-loop) |
 | `capillary new --interactive` | [Choose a project, template, name and app ID](ecosystem.md). Try `--template ledger` for a hybrid app |
 | `capillary ui` | Install [Capillary UI](ui.md) in a new frontend subdirectory |
 | `capillary registry list` | Browse and [pin a reviewed Blood package](ecosystem.md) |
@@ -189,13 +206,21 @@ assert set(contrast["commands"]) == {"contrast.read", "contrast.set"}
 
 ## Development loop
 
-`capillary dev` watches the configured front-end directory, Blood sources, local packages, app manifest, icon and SDK. It skips hidden files and directories, including tool caches and Git metadata. Each window can swap linked stylesheets and [explicitly accepted ES modules](hot.md) while preserving its page. HTML, unhandled assets and unmatched modules trigger a full page reload and reset JavaScript variables. Blood state and window instances survive. Re-subscribe to events on page load and fetch current state with a read command, as in the counter. Edits to Blood, the manifest or native sources trigger a full rebuild and relaunch.
+`create` writes `capillary.dev.json` with two boolean settings. Commit the file and restart dev after changing it. Existing projects and `capillary new` default to both settings off.
+
+- `live` enables [Blood session transfers](live-blood.md) for Counter, Tally and Pulse on macOS and Linux. Override with `--live` or `--no-live`. Windows uses restarts. Native, compute and task projects require restarts.
+- `vite` enables the [managed frontend build](frontends.md) for Vite starters. It replaces the generated `web/` directory. Use `--no-vite` to serve existing files and run your own build.
+- Open the [inspector](developer-tools.md#inspect-a-running-app) with Command+Shift+I on macOS or Control+Shift+I elsewhere. Run `capillary dev --profile` to measure release size and one isolated smoke launch before opening your development session. Use [profile](diagnostics.md) for repeated measurements and workloads.
+
+`capillary dev` watches the configured front-end directory, Blood sources, local packages, app manifest, icon and SDK. It skips hidden files and directories, including tool caches and Git metadata. Each window can swap linked stylesheets and [explicitly accepted ES modules](hot.md) while preserving its page. HTML, unhandled assets and unmatched modules trigger a full page reload and reset JavaScript variables. Blood state and window instances survive. Re-subscribe to events on page load and fetch current state with a read command, as in the counter. The manifest and native host sources trigger a full rebuild and relaunch. Blood edits relaunch the app when live mode is disabled.
 
 Development assets are staged outside the signed bundle. A missing entry page, rejected symlink or failed build leaves the last good app running. A [development overlay](hot.md) shows renderer and rebuild errors. The CLI communicates with its own child over a private pipe. It opens no listening socket. Only development builds accept the asset override and reload signal. Release and smoke builds use packaged resources.
 
 In `dev` and `smoke`, the terminal shows console output with the window id. For example, `console.info("Loaded", 5)` in the inspector prints `[contrast] info Loaded 5`. Messages are truncated after 4,000 JavaScript code units and control characters become spaces. Avoid logging private data. Inspect complex objects in Web Inspector.
 
 Uncaught exceptions, unhandled promise rejections and failures to load scripts or stylesheets are reported even during page startup. The development app stays open so a source edit can fix the problem. The smoke process fails if any window reports one of these errors while the test is running. A deliberate `console.error()` just logs a message. Use `throw` to fail an assertion. Release packages omit both the terminal hooks and the diagnostics script.
+
+From the SDK checkout on macOS or Linux with a display, run `python3 tests/create_dev.py` to time project creation through the first completed webview navigation. Supply a trusted, locally built SDK ZIP as the only argument to include the local installer. The timer excludes archive creation, SDK download and display presentation. The test also verifies that the same window retains JavaScript and Blood state across edits.
 
 Run `python3 tests/dev.py` from the SDK checkout to test the watch cycle with a disposable app. This exercises a failed update, a successful web reload that retains Blood state and a native edit that replaces the process.
 

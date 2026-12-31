@@ -1,0 +1,1 @@
+registry@usecapillary.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPWU0DV1J1sVAVkYt5vvxgI0i23bTe9oz0Q3nUUL113C

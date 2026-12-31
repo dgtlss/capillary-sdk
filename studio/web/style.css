@@ -247,3 +247,4 @@ input[type=checkbox] { width:16px; height:16px; accent-color:#3565df; margin:0; 
   .editor-top h1 { font-size:20px }
   .builder .workbench { padding:10px }
 }
+#log-window { max-width:25%; white-space:normal; overflow-wrap:anywhere }

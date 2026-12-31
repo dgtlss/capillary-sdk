@@ -1,0 +1,8 @@
+.cui-stream { display: flex; flex-direction: column; gap: 8px; min-height: 112px; }
+.cui-stream-head { display: flex; align-items: center; gap: 10px; font-size: .93em; }
+.cui-stream-head strong, .cui-stream-head span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cui-stream-head strong { font-weight: 600; }
+.cui-stream-head span { margin-inline-start: auto; font-variant-numeric: tabular-nums; color: var(--cui-accent); }
+.cui-stream-head button { min-height: 26px; padding: 2px 8px; font-size: .93em; border-color: var(--cui-border); }
+.cui-stream-plot { flex: 1 1 112px; min-height: 0; }
+.cui-stream-plot .cui-readout { font-variant-numeric: tabular-nums; }

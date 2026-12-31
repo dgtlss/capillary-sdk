@@ -16,17 +16,19 @@ ROOT = SITE.parent
 REPO = "https://github.com/dgtlss/capillary-sdk"
 GROUPS = {
     "Get started": "index installation sdk releases cli studio ecosystem registry migrate electron",
-    "Plugin SDK": "plugin-manager plugin-authoring plugin-build plugin-registry",
+    "Plugin SDK": "plugin-manager plugin-authoring plugin-build plugin-registry plugin-review",
     "Example apps": "example-editor example-database example-native example-torrent example-ink example-ledger example-pace example-pulse example-plain example-buffers example-compute example-dataset example-search example-scene example-trace example-servicekit example-jobs",
-    "Data and compute": "buffers compute dataset grid search scene trace servicekit jobs",
-    "Build an app": "blood renderer state hybrid ui frontends hot live-blood plugins database network desktop-background",
+    "Data and compute": "buffers compute tasks dataset grid search scene trace servicekit jobs",
+    "Build an app": "blood renderer state hybrid ui ui-data frontends hot live-blood plugins database network desktop-background",
     "Platforms": "plain windows hybrid-mac hybrid-windows hybrid-linux desktop-mac desktop-windows services-mac services-windows",
     "Test and debug": "developer-tools diagnostics startup performance performance-comparison ledger-benchmark",
-    "Distribution": "installers signing updates publishing multibuild cloud server",
+    "Distribution": "installers signing updates publishing multibuild deploy cloud server",
     "Reference": "architecture",
     "Development archive": "comparison-5 comparison-4-1 comparison-4 comparison roadmap-5 roadmap-4-1 roadmap-4 roadmap-3 roadmap-2 roadmap",
 }
 LABELS = {
+    "plugin-review": "Publisher and security checks", "ui-data": "Data grid and code editor",
+    "deploy": "Capillary Deploy", "tasks": "Background tasks",
     "plugin-manager": "Find and install", "plugin-authoring": "Create a plugin",
     "plugin-build": "Build and permissions", "plugin-registry": "Publish and review",
     "installation": "Quick installation", "registry": "Plugins and templates",

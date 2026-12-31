@@ -16,6 +16,7 @@ const startupPhases = {
   navigation: ["Navigation", "Check blocking scripts and stylesheets. Defer assets that the first screen can do without."]
 };
 
+let selectedLaunch = 0;
 let profileCount = "3", profileTest = false, selectedRun, baselineRun, chartMetric = "startupMs";
 
 function syncProfiler(next, changed) {
@@ -25,6 +26,7 @@ function syncProfiler(next, changed) {
     chartMetric = "startupMs";
   }
   if (changed || next.profiles[0]?.number !== state?.profiles[0]?.number) {
+    selectedLaunch = 0;
     selectedRun = next.profiles[0]?.number;
     baselineRun = undefined;
   }
@@ -66,9 +68,10 @@ function launchChart(run, base) {
       return bar;
     }).join("");
     const label = keys.map(k=>phases ? startupPhases[k][0]+" "+format(s.phasesMs[k]) : format(s[key])).join(", ");
-    return `<div class="launch-row"><span>Launch ${index+1}</span>
+    return `<button class="launch-row" id="launch-${index}" data-launch="${index}" aria-pressed="${selectedLaunch===index}"
+      aria-label="Inspect launch ${index+1} · ${label}"><span>Launch ${index+1}</span>
       <svg role="img" aria-label="${label}" width="100%" height="22">${bars}${comparator}</svg>
-      <strong>${format(s[key])}</strong></div>`;
+      <strong>${format(s[key])}</strong></button>`;
   }).join("");
   const legend = phases ? `<div class="phase-key">${keys.map((k,i)=>
     `<div><span><i class="phase${i}"></i>${startupPhases[k][0]}</span>
@@ -81,6 +84,18 @@ function launchChart(run, base) {
     ${phases?"Median time per phase":key==="startupMs"?"Phase timing unavailable on this host":"Per launch · includes startup and exit"}
     ${base?`<span>Baseline · ${profileMetrics[key][0].toLowerCase()} ${format(base.metrics[key])}</span>`:""}
     </div></section>`;
+}
+
+function launchDetail(run) {
+  const sample = run.samples[selectedLaunch];
+  const metrics = Object.keys(profileMetrics).filter(k=>k!=="installedBytes").map(k=>
+    `<span>${profileMetrics[k][1]} <strong>${esc(profileValue(k,sample[k]))}</strong></span>`);
+  const phases = sample.phasesMs ? Object.entries(startupPhases).map(([k,[label]],i)=>
+    `<div><span><i class="phase${i}"></i>${label}</span><strong>${esc(profileValue("startupMs",sample.phasesMs[k]))}</strong></div>`).join("") : "";
+  return `<section class="panel launch-detail" aria-live="polite">
+    ${head("Launch "+(selectedLaunch+1),jump("Inspector","Inspect project"))}
+    <div class="launch-metrics">${metrics.join("")}</div>
+    ${phases?`<div class="launch-phases">${phases}</div>`:""}</section>`;
 }
 
 function findings(run, base) {
@@ -134,7 +149,7 @@ function profileReport() {
   const samples = run.samples.map((s,i)=>[i+1,...["startupMs","cpuMs","elapsedMs","peakMemoryBytes"]
     .map(key=>esc(profileValue(key,s[key])))]);
   const metadata = `#${run.number} · v${esc(run.version)} · ${esc(date(run.started))} · ${esc(run.platform)} ${esc(run.architecture)} · ${esc(run.renderer)} · ${esc(run.releaseProfile)}`;
-  return header+profileSummary(run,base)+launchChart(run,base)+findings(run,base)+
+  return header+profileSummary(run,base)+launchChart(run,base)+launchDetail(run)+findings(run,base)+
     head("Launch samples",`<span>${metadata}</span>`)+table(["Launch","Startup","Host CPU","Elapsed","Peak RAM"],samples)+
     `<p>Startup ends at ${run.renderer==="native"?"widget readiness":"navigation completion, which may precede first paint"}.
       CPU and memory cover the host process only. Elapsed time includes the workload and exit.
@@ -168,10 +183,20 @@ document.addEventListener("change",event=>{
   if (id==="profile-count") profileCount = value;
   else if (id==="profile-test") profileTest = value==="test";
   else if (id==="profile-history") {
+    selectedLaunch = 0;
     selectedRun = Number(value);
     baselineRun = undefined;
   } else if (id==="profile-base") baselineRun = Number(value);
   else if (id==="chart-metric") chartMetric = value;
   else return;
   render();
+});
+
+
+document.addEventListener("click",event=>{
+  const row = event.target.closest("[data-launch]");
+  if (!row) return;
+  selectedLaunch = Number(row.dataset.launch);
+  render();
+  $("#"+row.id).focus({preventScroll:true});
 });

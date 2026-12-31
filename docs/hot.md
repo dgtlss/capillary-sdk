@@ -2,9 +2,11 @@
 
 Run `capillary dev` in an app directory. Edit a linked stylesheet and the window keeps its DOM, form values, scroll position and JavaScript state. The old sheet stays in place until its replacement loads. Edits to HTML and ordinary scripts reload the page, preserving the running Blood process and its state.
 
-Each window handles the same change independently. A window reloads if any file in a batch has no matching stylesheet or registered module handler. This includes stylesheets used only through CSS `@import`, images and other assets. Editing Blood code or the manifest rebuilds and restarts the app.
+Each window handles the same change independently. A window reloads if any file in a batch has no matching stylesheet or registered module handler. This includes stylesheets used only through CSS `@import`, images and other assets. Manifest edits restart the app. Compatible [live Blood edits](live-blood.md) keep the current session on macOS and Linux. Other Blood edits use restarts.
 
 ## Keep JavaScript state during an edit
+
+Try the default Counter from `capillary create my-app`. Its `web/main.js` accepts updates to itself. Each successful import installs the new handlers, reads the existing Blood count and unsubscribes the previous event listener. Change the text displayed by `render` to try it without a page reload.
 
 Use a stable entry module to own the state, event listeners and DOM. Put the function you want to edit in a separate ES module. For example, create a page with these two elements inside the body.
 

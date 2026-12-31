@@ -1,5 +1,6 @@
 #include "buffer.h"
 #include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
 
 #ifdef _WIN32
@@ -195,3 +196,13 @@ cap_buffer *cap_buffer_open(const char *resources, const char *window, const cha
     reader->view.size = length;
     return &reader->view;
 }
+
+#if CAP_TASKS
+cap_buffer *cap_buffer_named(const char *resources, const char *window, const char *name) {
+    Slot *slot = find(name, strlen(name));
+    if (!slot) return NULL;
+    char path[128];
+    snprintf(path, sizeof path, CAP_BUFFER_PREFIX "%s/0/%zu", name, slot->size);
+    return cap_buffer_open(resources, window, path);
+}
+#endif

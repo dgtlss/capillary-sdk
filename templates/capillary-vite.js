@@ -11,6 +11,12 @@ export function capillaryPlugins(project = process.cwd()) {
     name: "capillary-plugins",
     enforce: "pre",
     apply: "build",
+    config() {
+      // Stable CSS links let the host replace just a changed stylesheet.
+      if (process.env.CAPILLARY_VITE_DEV === "1") {
+        return { build: { rolldownOptions: { output: { assetFileNames: "assets/[name][extname]" } } } };
+      }
+    },
     buildStart() {
       entries.clear();
       this.addWatchFile(manifest);
