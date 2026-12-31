@@ -1,5 +1,12 @@
 # Capillary releases
 
+## 1.5.0
+
+- Check release inputs, compare changes in permissions and generate a CI policy with [Warden](warden.md). Track test evidence and expiry with [OWASP Advisor](advisor.md). Both work offline.
+- Review findings, window access and plugin health in Studio's [Security Centre](security-centre.md). Window inspection requires explicit approval.
+- Export a CycloneDX 1.6 source inventory and choose from [11 new security plugins](security.md). Learn how to integrate [browser sign-in and passkeys](security-auth.md).
+- Opt individual web windows into [Touch ID or Windows Hello](user-presence.md) with `.UserPresence`. Existing projects retain their grants and app versions. Rebuild with the new SDK to use these APIs.
+
 ## 1.4.0
 
 - Build interfaces with 94 [Capillary UI controls](ui.md) across nine collections. Add one control, a collection or individual SVG icons. Existing applications keep their own sources, versions and permissions.

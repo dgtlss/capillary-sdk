@@ -18,6 +18,7 @@ pub enum Permission {
     Process
     Notifications
     Updates
+    UserPresence
 }
 
 @derive(std.Json)

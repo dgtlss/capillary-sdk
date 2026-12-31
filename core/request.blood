@@ -59,6 +59,7 @@ pub struct StoreWrite { key: str, value: str }
 
 priv fn native_grant(name: str) -> Option<Permission> {
     match name {
+        "cap.presence.available" | "cap.presence.verify" => .Some(.UserPresence)
         "cap.updates.check" => .Some(.Updates)
         "cap.notifications.show" => .Some(.Notifications)
         "cap.sqlite.query" => .Some(.SQLite)

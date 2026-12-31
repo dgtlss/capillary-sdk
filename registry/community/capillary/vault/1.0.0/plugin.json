@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "name": "@capillary/vault",
+  "version": "1.0.0",
+  "title": "Vault",
+  "description": "Encrypt app-local JSON documents and bytes with Web Crypto AES-GCM and keys in the OS secure store.",
+  "license": "MIT",
+  "repository": "https://github.com/dgtlss/capillary-sdk",
+  "category": "Security",
+  "platforms": ["macos", "windows"],
+  "sdk": "^1.5.0",
+  "permissions": ["Secure", "FileSystem"],
+  "dependencies": {},
+  "renderer": "renderer/index.js"
+}

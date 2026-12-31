@@ -64,6 +64,10 @@ priv fn native_route(req: Request) -> Route fails { std.json.Bad } {
                 return .Reject(invalid())
             }
         }
+        "cap.presence.verify" => {
+            op.text = req.decode<str>()?
+            if !label(op.text) { return .Reject(invalid()) }
+        }
         "cap.dialog.saveText" => {
             let doc = req.decode<SaveText>()?
             if !label(doc.name) || !asset_path(doc.name) || doc.name.contains("/") || doc.text.contains("\u{0}") {

@@ -1,0 +1,49 @@
+.security { --positive:light-dark(#06735a,#65dcb7); --caution:light-dark(#925308,#f7c278) }
+.security p { font-size:13px; margin:10px 0 14px }
+.security .positive { color:var(--positive) }
+.security .caution { color:var(--caution) }
+.security-intro,.security-overview { margin-top:20px }
+.security-intro .section:not(:first-child) { margin-top:22px }
+.security-intro p { max-width:72ch }
+.security-intro .pair:last-child { border-bottom:0; padding-bottom:0 }
+.security-overview .section { margin:0; flex-wrap:wrap; gap:2px }
+.security-overview h2 span { color:var(--sub); font:inherit }
+.security-overview h2 .warn { color:var(--alert) }
+.security-overview h2 .positive { color:var(--positive) }
+.security-overview p { margin:3px 0 7px; color:var(--fg) }
+.security-meta,.security .security-delta { color:var(--sub); font-size:12px }
+.security-sections { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-top:16px }
+.security-sections button { align-items:start; flex-direction:column; gap:3px; padding:10px 12px; text-align:left; white-space:normal }
+.security-sections button span { color:var(--sub); font-weight:400; font-size:12px }
+.security-sections button[aria-pressed=true] { background:var(--active); color:var(--blue); border-color:var(--blue) }
+.security-sections button[aria-pressed=true] span { color:inherit }
+.security .security-delta { margin:-6px 0 12px }
+.security-list details + details { border-top:1px solid var(--line) }
+.security-list summary { display:grid; grid-template-columns:95px minmax(0,1fr) 17px; gap:10px; padding:14px 17px; align-items:center; cursor:pointer; list-style:none }
+.security-list summary::-webkit-details-marker { display:none }
+.security-list summary:hover { background:var(--rail) }
+.security-list summary:focus-visible { outline:2px solid var(--blue); outline-offset:-3px }
+.security-list summary .symbol { color:var(--sub); width:14px }
+.security-list details[open] .symbol { transform:rotate(90deg) }
+.security-list summary code { display:block; font-size:12px; color:var(--sub); margin-top:2px }
+.security-new { font-size:12px; color:var(--blue); margin-left:8px; font-weight:600 }
+.security-level { color:var(--sub); font-size:12px; font-weight:600; display:flex; align-items:center; gap:7px }
+.security-level.warn { color:var(--alert) }
+.security-level::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor }
+.security-body { padding:0 42px 16px 122px; font-size:13px }
+.security-body p { margin:0 0 9px }
+.security-body p:last-child { margin:3px 0 0; color:var(--fg) }
+.security table { table-layout:fixed }
+.security td { vertical-align:top }
+@media(max-width:960px) {
+  .security-sections button { padding:8px }
+  .security .editor-top label,.security .editor-top select { font-size:12px }
+  .security .editor-top select { padding-inline:4px }
+  .security-overview .section .link { padding-inline:0 }
+}
+@media(max-width:820px) {
+  .security .editor-top h1 { flex-basis:100%; margin-bottom:6px }
+  .security .editor-top label { margin-right:auto }
+  .security-list summary { padding:12px; grid-template-columns:88px minmax(0,1fr) 16px }
+  .security-body { padding-left:12px; padding-right:12px }
+}

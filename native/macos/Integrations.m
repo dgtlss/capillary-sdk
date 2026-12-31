@@ -307,6 +307,13 @@ static OSStatus pressed(EventHandlerCallRef next, EventRef event, void *context)
         return;
     }
     NSString *name = [note.name isEqual:NSWorkspaceWillSleepNotification] ? @"suspend" : @"resume";
+#if CAP_PRESENCE
+    for (CapWindow *window in self.app.windows.allValues) {
+        if (!window.presenceGranted) continue;
+        [window cancelVerification];
+        [window receive:@"cap.presence.power" json:CapJSON(name)];
+    }
+#endif
     [self activate:name data:nil from:nil];
 }
 

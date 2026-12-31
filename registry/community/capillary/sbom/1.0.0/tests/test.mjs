@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import { createBom, compare } from "../renderer/index.js";
+const app = {name: "Notes", version: "1.0.0"};
+const item = {name: "csv", version: "1.0.1"};
+const before = createBom(app, [item]);
+assert.equal(before.metadata.component.type, "application");
+assert.deepEqual(compare(before, before), {added: [], removed: []});
+const after = createBom(app, [{ ...item, hashes: [{alg: "SHA-256", content: "1".repeat(64)}] }]);
+assert.deepEqual(compare(before, after), {added: after.components, removed: before.components});
+assert.throws(() => createBom(app, [item, item]));
+assert.throws(() => createBom(app, [{ ...item, hashes: [{alg: "SHA-256", content: "bad"}] }]));
+assert.throws(() => compare({}, after));

@@ -1,4 +1,4 @@
-# Capillary 1.4.0
+# Capillary 1.5.0
 
 [Website](https://usecapillary.com/) · [Documentation](https://usecapillary.com/docs) · [Download SDK](https://github.com/dgtlss/capillary-sdk/releases/latest) · [MIT licence](LICENSE)
 
@@ -31,6 +31,10 @@ cd capillary-sdk
 ```
 
 Edit the interface in `../MyApp/web/` and the application logic in `../MyApp/src/main.blood`. Run `./capillary package ../MyApp` to create a distributable build.
+
+## Review a release
+
+Run `capillary warden audit --profile production` in your app directory, then open [Security Centre](docs/security-centre.md) in Studio. Track manual reviews with [OWASP Advisor](docs/advisor.md), export a CycloneDX inventory and choose from [11 new security plugins](docs/security.md). Existing apps keep their permissions.
 
 ## Build a desktop interface
 

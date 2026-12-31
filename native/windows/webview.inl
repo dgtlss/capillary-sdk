@@ -149,6 +149,9 @@ void Window::attach(ICoreWebView2Controller* control) {
             Text uri;
             if (sender != view.Get() || FAILED(args->get_Uri(&uri.value)) || !trusted(uri.str()))
                 return args->put_Cancel(TRUE);
+#if CAP_PRESENCE
+            if (app.presence.owner == hwnd) app.presence.cancel();
+#endif
             if (picker.joinable()) cancelPicker = true;
             if (messagePanel) PostMessageW(messagePanel, WM_CLOSE, 0, 0);
 #if CAP_COMPUTE

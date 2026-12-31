@@ -16,6 +16,9 @@
 #include <mutex>
 #include <thread>
 #include "files.hpp"
+#if CAP_PRESENCE
+#include "presence.hpp"
+#endif
 #if CAP_HYBRID
 #include "hybrid.hpp"
 #endif
@@ -106,6 +109,9 @@ struct Desktop {
 #if CAP_SERVICES
     Queue background;
     std::thread ioWorker;
+#endif
+#if CAP_PRESENCE
+    Presence presence;
 #endif
     cap_budget budget{};
     bool stopping = false, quitting = false;
@@ -219,6 +225,12 @@ LRESULT CALLBACK dispatch(HWND hwnd, UINT message, WPARAM w, LPARAM l) {
     try {
 #if CAP_DESKTOP
         if (auto result = desktop_message(*app, message, w, l)) return *result;
+#endif
+#if CAP_PRESENCE
+        if (message == Presence::completed) {
+            app->presence.finish();
+            return 0;
+        }
 #endif
         if (message == WM_APP + 1) {
             if (!app->stopping) {
@@ -454,7 +466,13 @@ int main(int argc, char** argv) {
 #else
     if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) return 1;
 #endif
+#if CAP_PRESENCE
+    HRESULT runtime = RoInitialize(RO_INIT_SINGLETHREADED);
+#endif
     int result = cap::run(argc == 2 && !strcmp(argv[1], "--capillary-describe"));
+#if CAP_PRESENCE
+    if (SUCCEEDED(runtime)) RoUninitialize();
+#endif
 #if CAP_DESKTOP
     OleUninitialize();
 #else

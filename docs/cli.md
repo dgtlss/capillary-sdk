@@ -12,6 +12,8 @@ Click **+** a few times, then change the button colour in `web/style.css`. The w
 
 `create` works offline. Choose `--interactive` for the full set of options or add `--framework react` for a [managed Vite frontend](frontends.md). The default HTML starter needs no Node runtime. Only start development in trusted projects. Vite configuration, plugins and app code run with your user privileges.
 
+Run [local security checks](security.md) with `capillary warden audit`, record evidence with `capillary owasp review` and export a source inventory with `capillary sbom`. Only use `--inspect` on trusted code.
+
 [Browse plugins](https://usecapillary.com/plugins), [install a scoped package](plugin-manager.md), [create a plugin](plugin-authoring.md) or [submit one for review](plugin-registry.md). Studio shows package details and requested permissions before you install from the CLI. The earlier built-in and registry commands remain available.
 
 Use `./capillary` from the SDK checkout or `.\capillary.cmd` on Windows. Alternatively put that directory on your PATH and run `capillary` from an application directory. Commands accept a project path and default to the current directory. Only build projects whose source you trust. Packaging compiles and executes the app’s configuration and startup code.

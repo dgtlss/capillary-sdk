@@ -42,6 +42,7 @@ py rs sh sql sum svelte toml svg ts tsx txt vue webp yaml yml
 # The public 1.3.1 ZIP predates the expanded UI kit. Keep its complete
 # verification baseline while requiring every advertised component in new builds.
 REQUIRED_1_3_1 = {
+    "docs/ui.md",
     "tools/deploy.py", "tools/deploy_linux.py", "tools/deploy-workflow.yml", "server/deployments.py",
     "tools/onboarding.py", "tools/ui_kit.py", "tools/tasks.py", "renderer/tasks.js", "renderer/tasks.d.ts",
     "native/tasks.h", "native/tasks.blood", "tools/plugin_live.py", "tools/plugin_scan.py",
@@ -74,12 +75,26 @@ REQUIRED_1_3_1 = {
     "tools/live_blood.py", "examples/pulse/capillary.json", "examples/pulse/src/main.blood",
 }
 
-REQUIRED = REQUIRED_1_3_1 | {
-    "ui/design.js", "ui/design.d.ts", "docs/ui.md", "docs/ui-components.md",
+REQUIRED_1_4 = REQUIRED_1_3_1 | {
+    "ui/design.js", "ui/design.d.ts", "docs/ui-components.md",
     *{f"ui/{name}.{ext}" for name in ("field", *ui_kit.COMPONENTS) for ext in ("css", "js", "d.ts")},
     *{f"ui/examples/{name}.json" for name in ("layout", "overlays", "desktop", "values", "native",
                                              "data", "navigation", "feedback", "entry", "utilities", "terminal")},
     *{"ui/" + path for path in ui_kit.icons().values()},
+}
+
+
+REQUIRED = REQUIRED_1_4 | {
+    "tools/security.py", "tools/security_report.py", "tools/security-workflow.yml",
+    "registry/community/capillary/oauth/1.0.0/renderer/flow.js", "examples/security-auth/opener/main.go",
+    "examples/security-auth/server/broker.mjs", "examples/security-auth/README.md",
+    "tools/warden.py", "tools/advisor.py", "tools/sbom.py", "studio/security_centre.py",
+    "studio/web/security.js", "studio/web/security.css", "renderer/presence.js", "native/windows/presence.hpp",
+    *{f"docs/{name}.md" for name in ("security", "warden", "advisor", "security-centre", "user-presence", "security-auth")},
+    *{f"registry/community/capillary/{name}/1.0.0/{file}"
+      for name in ("app-lock", "audit-log", "biometrics", "oauth", "passkeys", "permissions", "privacy",
+                   "redact", "sbom", "secure-clipboard", "vault")
+      for file in ("plugin.json", "renderer/index.js", "renderer/index.d.ts", "README.md", "LICENSE")},
 }
 
 
@@ -129,7 +144,8 @@ def source_path(name):
     if name in FILES:
         return True
     parts = name.split("/")
-    return (parts[0] in DIRECTORIES and Path(name).suffix[1:] in EXTENSIONS
+    license_file = (len(parts) == 6 and parts[:2] == ["registry", "community"] and parts[-1] == "LICENSE")
+    return (parts[0] in DIRECTORIES and (Path(name).suffix[1:] in EXTENSIONS or license_file)
             and not name.startswith("benchmarks/tauri/src-tauri/gen/")
             and all(re.fullmatch(r"[a-zA-Z0-9_@+-][a-zA-Z0-9_.@+-]*", part)
                     and not part.endswith(".") and part not in ("node_modules", "__pycache__", "build", "target", "dist")
@@ -185,8 +201,12 @@ def validate(path, version, *, building=False):
                     raise ValueError("The SDK launcher must be executable.")
                 seen.add(name.lower())
             files = {entry[len(prefix):] for entry in archive.namelist()}
-            legacy = version == "1.3.1" and not building and files.isdisjoint(REQUIRED - REQUIRED_1_3_1)
-            missing = (REQUIRED_1_3_1 if legacy else REQUIRED) - files
+            required = REQUIRED
+            if not building:
+                previous = {"1.3.1": REQUIRED_1_3_1, "1.4.0": REQUIRED_1_4}.get(version)
+                if previous and files.isdisjoint(REQUIRED - previous):
+                    required = previous
+            missing = required - files
             if missing:
                 raise ValueError("Missing SDK sources: " + ", ".join(sorted(missing)))
             if archive.testzip():

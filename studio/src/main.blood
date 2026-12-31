@@ -40,6 +40,7 @@ priv fn allowed(action: Action) -> bool {
         "open" | "select" | "refresh" | "check" | "dev" | "stop" | "build" | "package"
         | "inspect" | "components" | "verify-plugins" | "debug" | "clear-console" | "db-open" | "db-close" | "db-table" | "db-next" | "db-back"
         | "certificates" | "crashes" | "types" => action.value.is_empty()
+        "security" | "security-inspect" => action.revision > 0 && action.value is "desktop" | "connected" | "sensitive"
         "catalog" => action.value is "live" | "bundled"
         "install-plugin" => action.value.is_empty() && action.entry > 0 && action.revision > 0
         "profile" => action.value is "" | "5" | "10" | "test-3" | "test-5" | "test-10"
@@ -105,6 +106,10 @@ test "only predefined actions and channel names reach the SDK" {
     assert !allowed(Action { kind: "components", value: "../other" })
     assert !allowed(Action { kind: "create", value: "../other" })
     assert !allowed(Action { kind: "debug", value: "--publish" })
+    assert allowed(Action { kind: "security", value: "desktop", revision: 1 })
+    assert allowed(Action { kind: "security-inspect", value: "sensitive", revision: 1 })
+    assert !allowed(Action { kind: "security", value: "--inspect", revision: 1 })
+    assert !allowed(Action { kind: "security-inspect", value: "connected" })
     assert allowed(Action { kind: "debug" })
     assert allowed(Action { kind: "profile", value: "test-3" })
     assert !allowed(Action { kind: "profile", value: "--script" })

@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "name": "@capillary/audit-log",
+  "version": "1.0.0",
+  "title": "Audit Log",
+  "description": "Record fixed event names and outcomes with age and count limits, app-managed snapshots and JSON Lines export.",
+  "license": "MIT",
+  "repository": "https://github.com/dgtlss/capillary-sdk",
+  "category": "Security",
+  "platforms": ["macos", "windows", "linux"],
+  "sdk": "^1.5.0",
+  "permissions": [],
+  "dependencies": {},
+  "renderer": "renderer/index.js"
+}

@@ -1,0 +1,23 @@
+namespace app
+
+@derive(Copy)
+pub struct State {}
+pub fn start() -> State { State {} }
+
+pub fn configure() -> capillary.App {
+    capillary.App {
+        windows: [capillary.Window {
+            title: "Desktop sign-in", width: 520, height: 380
+            permissions: [.HTTP, .Process]
+        }]
+    }
+}
+
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply fails { std.json.Bad } {
+    if req.kind == .Activated && req.name == "url" {
+        // Only the waiting window may receive this untrusted activation.
+        let link = req.decode<str>()?
+        ui.emit("main", "auth.return", link)
+    }
+    capillary.empty()
+}

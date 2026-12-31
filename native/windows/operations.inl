@@ -183,6 +183,15 @@ void Window::native(const Json& op, const Json& request) {
 #if CAP_DESKTOP
     else if (method == "cap.notifications.show") result = desktop_notify(app, op);
 #endif
+#if CAP_PRESENCE
+    else if (method == "cap.presence.available" || method == "cap.presence.verify") {
+        app.presence.start(app.events, hwnd, method == "cap.presence.verify", op.at("text").get<std::string>(),
+            [this, current = generation, request](bool accepted) {
+                if (!app.quitting && hwnd && current == generation) respond(request, ok(accepted).dump());
+            });
+        return;
+    }
+#endif
     else if (method == "cap.updates.check" && app.metadata.contains("installerUrl")) {
         const auto url = wide(app.metadata.at("installerUrl").get<std::string>());
         if (url.find(L"https://") != 0 ||

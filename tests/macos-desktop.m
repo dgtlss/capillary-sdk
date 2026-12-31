@@ -29,6 +29,17 @@
 }
 @end
 
+@interface RecordingWindow : CapWindow
+@property (copy) NSString *power;
+@end
+
+@implementation RecordingWindow
+- (void)receive:(NSString *)event json:(NSString *)json {
+    assert([event isEqual:@"cap.presence.power"]);
+    self.power = json;
+}
+@end
+
 @interface TestDrag : NSObject
 @property (strong) NSPasteboard *draggingPasteboard;
 @end
@@ -90,15 +101,22 @@ static void testLifecycle(void) {
     assert(!app.opened && ([app.events.lastObject isEqual:@[@(CAP_ACTIVATED), @"", @"shortcut", @"refresh"]]));
     [app.desktop notificationClicked];
     assert([app.opened isEqual:@"main"]);
-    app.windows[@"main"] = [CapWindow new];
+    RecordingWindow *main = [RecordingWindow new], *panel = [RecordingWindow new];
+    main.presenceGranted = YES;
+    app.windows[@"main"] = main;
+    app.windows[@"panel"] = panel;
     [timer fire];
     assert([app.events.lastObject[3][@"windowsOpen"] boolValue]);
     app.pendingTick(CapOK(nil));
     app.pendingTick = nil;
     NSNotificationCenter *center = NSWorkspace.sharedWorkspace.notificationCenter;
+    main.verification = [LAContext new]; // Never evaluate or request credentials.
     [center postNotificationName:NSWorkspaceWillSleepNotification object:nil];
+    assert(!main.verification && [main.power isEqual:CapJSON(@"suspend")] && !panel.power);
     assert(([app.events.lastObject isEqual:@[@(CAP_ACTIVATED), @"", @"suspend", NSNull.null]]));
+    main.verification = [LAContext new];
     [center postNotificationName:NSWorkspaceDidWakeNotification object:nil];
+    assert(!main.verification && [main.power isEqual:CapJSON(@"resume")] && !panel.power);
     assert(([app.events.lastObject isEqual:@[@(CAP_ACTIVATED), @"", @"resume", NSNull.null]]));
     NSUInteger count = app.events.count;
     [app.desktop stop];

@@ -14,8 +14,12 @@ from urllib.parse import quote, unquote, urlsplit
 SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
 REPO = "https://github.com/dgtlss/capillary-sdk"
+SECURITY_PLUGINS = ("redact", "audit-log", "permissions", "privacy", "sbom", "secure-clipboard",
+                    "vault", "biometrics", "app-lock", "oauth", "passkeys")
 GROUPS = {
     "Get started": "index installation sdk releases cli studio ecosystem registry migrate electron",
+    "Security": "security warden advisor security-centre user-presence security-auth example-security-auth",
+    "Security plugins": " ".join("plugin-" + name for name in SECURITY_PLUGINS),
     "Plugin SDK": "plugin-manager plugin-authoring plugin-build plugin-registry plugin-review",
     "Example apps": "example-editor example-database example-native example-torrent example-ink example-ledger example-pace example-pulse example-plain example-buffers example-compute example-dataset example-search example-scene example-trace example-servicekit example-jobs",
     "Data and compute": "buffers compute tasks dataset grid search scene trace servicekit jobs",
@@ -58,6 +62,8 @@ def pages():
     sources = [("index", ROOT / "README.md")]
     sources.extend((p.stem, p) for p in sorted((ROOT / "docs").glob("*.md")))
     sources.extend(("example-" + p.parent.name, p) for p in sorted((ROOT / "examples").glob("*/README.md")))
+    sources.extend(("plugin-" + name, ROOT / "registry/community/capillary" / name / "1.0.0/README.md")
+                   for name in SECURITY_PLUGINS)
     paths = dict(sources)
     if len({key.lower() for key, _ in sources}) != len(sources):
         raise ValueError("Duplicate page name")

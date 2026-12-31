@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "name": "@capillary/redact",
+  "version": "1.0.0",
+  "title": "Redact",
+  "description": "Select bounded diagnostic fields and summarize renderer errors without copying free text.",
+  "license": "MIT",
+  "repository": "https://github.com/dgtlss/capillary-sdk",
+  "category": "Security",
+  "platforms": ["macos", "windows", "linux"],
+  "sdk": "^1.5.0",
+  "permissions": [],
+  "dependencies": {},
+  "renderer": "renderer/index.js"
+}

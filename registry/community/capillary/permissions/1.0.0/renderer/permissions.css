@@ -1,0 +1,89 @@
+.cap-permissions {
+    color-scheme: light dark;
+    --cap-surface: #fff;
+    --cap-ink: #172330;
+    --cap-muted: #4b5e70;
+    --cap-divider: #d6dfe7;
+    --cap-border: #708191;
+    --cap-accent: #1557a5;
+    --cap-hover: #edf5fe;
+    --cap-allowed: #086448;
+    --cap-error: #a22c1d;
+    background: var(--cap-surface);
+    color: var(--cap-ink);
+    border: 1px solid var(--cap-divider);
+    border-radius: 14px;
+    padding: 1.25rem;
+    font: 1rem/1.5 system-ui, sans-serif;
+    overflow-wrap: anywhere;
+}
+@media (prefers-color-scheme: dark) {
+    .cap-permissions {
+        --cap-surface: #18212a;
+        --cap-ink: #f3f7fb;
+        --cap-muted: #bbc9d6;
+        --cap-divider: #394956;
+        --cap-border: #8ca0b2;
+        --cap-accent: #90c6ff;
+        --cap-hover: #263c51;
+        --cap-allowed: #7bddb8;
+        --cap-error: #ffa695;
+    }
+}
+.cap-permissions-header, .cap-permissions-row, .cap-permissions-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: .75rem 1rem;
+}
+.cap-permissions-title, .cap-permissions-label, .cap-permissions-list,
+.cap-permissions-intro, .cap-permissions-purpose {
+    margin: 0;
+    padding: 0;
+}
+.cap-permissions-title { font-size: 1.25rem; letter-spacing: -.02em; }
+.cap-permissions-label { font-size: 1rem; font-weight: 650; }
+.cap-permissions-intro, .cap-permissions-purpose, .cap-permissions-readonly {
+    color: var(--cap-muted);
+    font-size: .9375rem;
+}
+.cap-permissions-intro { margin: .5rem 0 1.25rem; }
+.cap-permissions-purpose { margin-top: .2rem; max-width: 60ch; }
+.cap-permissions-list { list-style: none; }
+.cap-permissions-row { border-top: 1px solid var(--cap-divider); padding: 1rem 0; }
+.cap-permissions-row:last-child { padding-bottom: 0; }
+.cap-permissions-info { flex: 1 1 18rem; }
+.cap-permissions-controls { flex: 1 0 auto; max-width: 100%; justify-content: flex-end; }
+.cap-permissions-status { font-size: .9375rem; font-weight: 600; max-width: 22ch; }
+.cap-permissions-message[data-status="allowed"] { color: var(--cap-allowed); }
+.cap-permissions-message[data-status="error"] { color: var(--cap-error); }
+.cap-permissions-readonly { text-align: center; min-width: 6rem; }
+.cap-permissions-button {
+    min-width: 6rem;
+    min-height: 44px;
+    padding: .5rem .875rem;
+    border: 1px solid var(--cap-border);
+    border-radius: .5rem;
+    font: inherit;
+    font-size: .9375rem;
+    font-weight: 600;
+    color: var(--cap-accent);
+    background: var(--cap-surface);
+    cursor: pointer;
+}
+.cap-permissions-button[aria-disabled="true"] {
+    color: var(--cap-muted);
+    border-color: var(--cap-divider);
+    cursor: default;
+}
+.cap-permissions-button[aria-disabled="false"]:hover { background: var(--cap-hover); }
+.cap-permissions-button:focus-visible { outline: 3px solid var(--cap-accent); outline-offset: 3px; }
+.cap-permissions-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+}

@@ -22,12 +22,16 @@ import cli
 import builder
 import profiler
 import plugin_directory
+import security
+import security_centre
 from dialogs import choose_database, dialog
 from sqlite_browser import Browser, PAGE_SIZE
 from project import CHANNELS, PLUGINS, inspect
 
 CLI = [sys.executable, "-X", "utf8", str(ROOT / "capillary")]
+INSPECTIONS = ("inspect", "components", "security-inspect")
 JOBS = {
+    "security-inspect": "Run this project’s Blood configuration to include window permissions and commands in a local security scan. Window drafts stay unchanged.",
     "components": "Run the Blood configuration to inspect windows, controls and permissions. Window drafts stay unchanged.",
     "inspect": "Run the Blood configuration and replace Studio’s window drafts with the declared windows. No source files will change.",
     "check": "Check sources and run the Blood configuration.",
@@ -61,10 +65,13 @@ def arguments(kind, value, root, session, config=None):
         return [kind, value, str(root)]
     if kind == "profile":
         return profiler.arguments(root, session, value, config or cli.config_for(root))
-    if value:
+    if kind == "security-inspect":
+        if value not in security.PROFILES:
+            raise ValueError("Unknown review profile.")
+    elif value:
         raise ValueError("Unexpected argument.")
     result = [kind, str(root)]
-    if kind in ("inspect", "components"):
+    if kind in INSPECTIONS:
         result = ["inspect", str(root), "--json"]
     if kind == "crashes":
         result += ["--report", str(session / (kind + ".json"))]
@@ -85,6 +92,10 @@ def confirmation(kind, value, root, config):
     if kind not in ("add", "remove", "version", "crashes"):
         detail += " Continue only if you trust this project's code."
     action = (kind.title() + " " + value).strip()
+    if kind == "security-inspect":
+        if not str(root).isprintable() or not config["name"].isprintable():
+            raise ValueError("The project name or path cannot be displayed safely in the confirmation.")
+        action = f"Inspect windows · {value.title()} review"
     return f"{action} · {config['name']} {config['version']}\n{root}\n\n{detail}"
 
 
@@ -156,6 +167,7 @@ class Studio:
         self.job = None
         self.browser = None
         self.profiles = {}
+        self.security_baselines = {}
         self.capture_number = 0
         self.console = deque(maxlen=80)
         self.state = dict(revision=0, sequence=0, selected=0, sdk=cli.VERSION, platform=cli.SYSTEM,
@@ -175,6 +187,9 @@ class Studio:
         except (cli.Problem, ValueError, OSError, RecursionError) as exc:
             project = dict(path=str(self.root), error=str(exc)[:400])
         previous = self.state.get("project", {}).get("config")
+        self.state["reports"].pop("security", None)
+        if previous and previous["id"] != project.get("config", {}).get("id"):
+            self.security_baselines.clear()
         if previous and previous != project.get("config"):
             self.state["reports"] = {}
         self.show_profiles(project.get("config", {}))
@@ -282,6 +297,7 @@ class Studio:
                     raise ValueError("Unknown project.")
                 if index != self.state["selected"]:
                     self.browse("db-close", 0)
+                    self.security_baselines.clear()
                     self.state.update(selected=index, reports={}, history=[], logs=[])
             self.state["reports"].pop("components", None)
             self.refresh()
@@ -306,6 +322,14 @@ class Studio:
         config = self.state["project"].get("config")
         if not config:
             raise ValueError("Open a valid project first.")
+        if kind in ("security", "security-inspect"):
+            if (value not in security.PROFILES or type(index) is not int or index != self.state["selected"]
+                    or type(revision) is not int or revision <= 0 or revision != self.state["revision"]):
+                raise ValueError("Choose a review profile for the current project.")
+            if kind == "security":
+                self.state["reports"].pop("security", None)
+                self.scan_security(value)
+                return
         if kind == "install-plugin" and not value:
             rows = self.state["directory"]
             if (type(index) is not int or index != self.state["selected"] or type(revision) is not int
@@ -342,11 +366,13 @@ class Studio:
         if kind == "profile" and value.startswith("test-"):
             # Recheck the fixed workload path after the native prompt.
             args = profiler.arguments(self.root, self.session, value, config)
+        if kind == "security-inspect":
+            self.state["reports"].pop("security", None)
         if kind in ("profile", "crashes"):
             (self.session / (kind + ".json")).unlink(missing_ok=True)
             self.state["reports"].pop(kind, None)
         # Keep inspector JSON separate from compiler diagnostics and watcher logs.
-        report = (self.session / "windows.json").open("wb") if kind in ("inspect", "components") else None
+        report = (self.session / "windows.json").open("wb") if kind in INSPECTIONS else None
         try:
             self.job = subprocess.Popen(CLI + args, cwd=ROOT, stdin=subprocess.DEVNULL,
                                         stdout=report or (subprocess.PIPE if kind == "dev" else subprocess.DEVNULL),
@@ -363,6 +389,13 @@ class Studio:
             self.reader = threading.Thread(target=watch, args=(self.job.stdout, self.events,
                                            self.console if debug else None), daemon=True)
             self.reader.start()
+
+    def scan_security(self, profile, spec=None):
+        report = security_centre.scan(self.root, self.state["project"]["config"], profile,
+                                      self.security_baselines, spec)
+        self.state["reports"]["security"] = report
+        count = len(report["findings"])
+        self.state["notice"] = f"Security scan complete · {count} Warden finding" + ("" if count == 1 else "s")
 
     def complete(self, stopped=False):
         kind = self.state["running"]
@@ -397,7 +430,7 @@ class Studio:
             history.appendleft(run)
             self.show_profiles(config)
             self.state["notice"] = f"Profile #{self.capture_number} · {len(run['samples'])} launches completed"
-        if kind in ("inspect", "components"):
+        if kind in INSPECTIONS:
             path = self.session / "windows.json"
             try:
                 if failed:
@@ -411,6 +444,9 @@ class Studio:
                 windows = report["windows"]
                 if not isinstance(windows, list) or not 1 <= len(windows) <= 32:
                     raise ValueError("No readable window declarations.")
+                if kind == "security-inspect":
+                    self.scan_security(self.state["detail"], report)
+                    return
                 self.state["reports"]["components"] = components(report)
                 if kind == "inspect":
                     self.state["windows"] = windows
@@ -428,6 +464,7 @@ class Studio:
         operation = None
         try:
             if self.job and self.job.poll() is not None:
+                operation = self.state["running"]
                 self.complete()
             elif request.exists():
                 packet = json.loads(request.read_text(encoding="utf-8"))
@@ -446,7 +483,10 @@ class Studio:
                 return
         except (cli.Problem, ValueError, OSError, subprocess.SubprocessError, KeyError, TypeError, RecursionError) as exc:
             # Catalog, lock and source validation failures can include untrusted text.
-            if operation == "install-plugin":
+            if operation in ("security", "security-inspect"):
+                notice = ("Security scan failed. Refresh the project and retry. For details, run "
+                          "capillary warden audit --profile production and capillary owasp audit in the project folder.")
+            elif operation == "install-plugin":
                 notice = ("Installation failed. Refresh the project and directory, then check the selected "
                           "release and local edits. Run the displayed CLI command with --dry-run for details.")
             else:

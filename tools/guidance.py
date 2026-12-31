@@ -1,6 +1,9 @@
 """Attach a recovery step and a stable reference to a CLI error."""
 
 GUIDES = {
+    "warden": ("warden", "Check the audit profile and Warden input files."),
+    "owasp": ("advisor", "Check the assessment profile, review ID and evidence."),
+    "sbom": ("security", "Review the project manifest, locked sources and package-lock.json."),
     "plugin": ("plugin-authoring", "Check the source folder and run capillary plugin check."),
     **{key: ("plugin-manager", "Review the plugin requirements and capillary.lock.")
        for key in ("search", "install", "update", "audit", "outdated")},

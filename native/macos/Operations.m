@@ -109,9 +109,48 @@ static NSPasteboard *CapClipboard(void) {
     }];
 }
 
+#if CAP_PRESENCE
+- (void)checkPresence:(NSDictionary *)op reply:(CapReply)reply {
+#if CAP_TEST
+    reply(CapOK(@NO));
+#else
+    // A new biometric-only context for each request. Never reuse device unlock.
+    LAContext *context = [LAContext new];
+    context.localizedFallbackTitle = @"";
+    context.touchIDAuthenticationAllowableReuseDuration = 0;
+    LAPolicy policy = LAPolicyDeviceOwnerAuthenticationWithBiometrics;
+    BOOL available = [context canEvaluatePolicy:policy error:nil] && context.biometryType == LABiometryTypeTouchID;
+    if (!available || [op[@"method"] isEqual:@"cap.presence.available"]) {
+        reply(CapOK(@(available)));
+        return;
+    }
+    if (!self.window.isKeyWindow || self.verification) {
+        reply(CapOK(@NO));
+        return;
+    }
+    self.verification = context;
+    NSUInteger generation = self.generation;
+    [context evaluatePolicy:policy localizedReason:op[@"text"] reply:^(BOOL success, NSError *error) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            BOOL current = self.verification == context && generation == self.generation &&
+                !self.app.terminating && self.app.windows[self.identifier] == self;
+            if (self.verification == context) self.verification = nil;
+            reply(CapOK(@(current && success && !error)));
+        });
+    }];
+#endif
+}
+#endif
+
 - (void)performNative:(NSDictionary *)op reply:(CapReply)reply {
     NSString *method = op[@"method"];
     if ([method isEqual:@"cap.window.title"]) self.window.title = op[@"text"];
+#if CAP_PRESENCE
+    else if ([method isEqual:@"cap.presence.available"] || [method isEqual:@"cap.presence.verify"]) {
+        [self checkPresence:op reply:reply];
+        return;
+    }
+#endif
 #if CAP_SPARKLE
     else if ([method isEqual:@"cap.updates.check"]) { [self.app checkForAppUpdate:reply]; return; }
 #endif

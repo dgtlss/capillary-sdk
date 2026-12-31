@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "name": "@capillary/sbom",
+  "title": "Software bill of materials",
+  "version": "1.0.0",
+  "description": "Create a CycloneDX component inventory or compare two Capillary bills of materials offline.",
+  "license": "MIT",
+  "repository": "https://github.com/dgtlss/capillary-sdk",
+  "category": "Security",
+  "platforms": ["macos", "windows", "linux"],
+  "sdk": "^1.5.0",
+  "permissions": [],
+  "dependencies": {},
+  "renderer": "renderer/index.js"
+}

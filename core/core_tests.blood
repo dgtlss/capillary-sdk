@@ -80,6 +80,29 @@ test "file imports require a dedicated picker grant and no renderer path" {
     assert config.route(invoke("inspector", "cap.dialog.importFile", "null")) is .Reject(_)
 }
 
+test "only a granted window may check presence or request a bounded verification prompt" {
+    let config = fixture()
+    config.windows[0].permissions.push(.Secure)
+    let check = invoke("main", "cap.presence.available", "null")
+    let verify = invoke("main", "cap.presence.verify", r#""Open vault""#)
+    assert config.route(check) is .Reject(_)
+    assert config.route(verify) is .Reject(_)
+    config.windows[0].permissions.push(.UserPresence)
+    assert config.route(check) is .Native(_)
+    assert config.route(verify) is .Native(_)
+    assert config.route(invoke("inspector", "cap.presence.available", "null")) is .Reject(_)
+    assert config.route(invoke("inspector", "cap.presence.verify", r#""Open vault""#)) is .Reject(_)
+    assert config.route(invoke("main", "cap.presence.available", "{}")) is .Reject(_)
+    for data in ["null", "true", "{}", r#"" ""#, r#""bad\nlabel""#, r#""bad\u0000label""#] {
+        assert config.route(invoke("main", "cap.presence.verify", data)) is .Reject(_)
+    }
+    let reason = "a"
+    for _ in 0..8 { reason.push(reason.clone()) }
+    assert config.route(invoke("main", "cap.presence.verify", std.json.encode(reason))) is .Native(_)
+    reason.push("b")
+    assert config.route(invoke("main", "cap.presence.verify", std.json.encode(reason))) is .Reject(_)
+}
+
 test "native requests validate paths, text, storage keys and JSON" {
     let config = fixture()
     for key in ["../bad", "a/b", "a b", "", ".hidden", "a\u{0}"] {

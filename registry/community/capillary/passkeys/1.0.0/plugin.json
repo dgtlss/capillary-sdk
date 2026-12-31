@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "name": "@capillary/passkeys",
+  "version": "1.0.0",
+  "title": "Passkeys",
+  "description": "Register and use discoverable WebAuthn credentials at an HTTPS relying party through the system browser.",
+  "license": "MIT",
+  "repository": "https://github.com/dgtlss/capillary-sdk",
+  "category": "Security",
+  "platforms": ["macos", "windows"],
+  "sdk": "^1.5.0",
+  "permissions": ["HTTP", "Process"],
+  "dependencies": { "@capillary/oauth": "1.0.0" },
+  "renderer": "renderer/index.js"
+}

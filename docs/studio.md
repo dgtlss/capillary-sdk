@@ -1,6 +1,6 @@
 # Capillary Studio
 
-In Capillary 1.3, [install a scoped plugin](#install-a-scoped-plugin) into the selected project, [inspect components and plugins](#inspect-components-and-plugins), follow a window’s debug output and compare individual profile samples. You can also [browse plugins online](https://usecapillary.com/plugins), [create a plugin](plugin-authoring.md) or [submit one for review](plugin-registry.md).
+Open [Security Centre](security-centre.md) to review a release. You can also [install a scoped plugin](#install-a-scoped-plugin) into the selected project, [inspect components and plugins](#inspect-components-and-plugins), follow a window’s debug output and compare individual profile samples. You can also [browse plugins online](https://usecapillary.com/plugins), [create a plugin](plugin-authoring.md) or [submit one for review](plugin-registry.md).
 
 Studio is a desktop control panel built with [Blood](../studio/src/main.blood) and the Capillary webview. Run it from a configured [SDK checkout](cli.md#requirements) with a desktop session.
 
@@ -18,6 +18,7 @@ On Windows use `capillary.cmd studio` in the developer shell. Linux needs Zenity
 Open a project folder with the folder button or Command-O. The project selector keeps folders opened in this session alongside Ink, Pace, Counter and [Ledger](../examples/ledger/README.md). Command-R refreshes files, Command-D starts or stops development, and Command-B requests a build. Use Control on Windows and Linux. With the sidebar focused, use Up, Down, Home and End to change views. Choose System, Light or Dark in native Settings, or cycle through the same choices with the footer button.
 
 - **Overview** shows the project identity, source sizes and most recent outputs. Source sizes cover visible files under the Blood source, package and frontend directories. Check project runs the SDK checker, which executes project code.
+- **Security Centre** compares Warden scans and shows window grants, plugin health and OWASP review coverage. A static scan runs no project code. Approve inspection only for a trusted project.
 - **Manifest** shows the validated configuration. Generate TypeScript declarations or increment a major, minor or patch version. The SDK rewrites the manifest on a version change.
 - **Plugins → Directory** installs scoped packages. **Built-in services** enables and disables SQLite, file system access, secure storage, notifications and single instance mode. Grant required permissions separately in the Blood window declaration. Manage HTTP hosts, bundled helpers and local packages with the CLI.
 - **Development** shows the SDK watcher, optional [debug console](#debug-a-running-app) and recent tasks for the current selection. Stylesheets and accepted [module edits](hot.md) can update the current page. Other web edits reload it. Blood edits rebuild the app. Stop the session before changing projects. Closing Studio interrupts the active SDK task.

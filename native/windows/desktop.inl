@@ -328,8 +328,19 @@ std::optional<LRESULT> desktop_message(Desktop& app, UINT msg, WPARAM w, LPARAM 
     if (app.quitting || app.stopping || CAP_TEST) return {};
     if (msg == WM_POWERBROADCAST && app.integrationsReady && app.desktop.value("powerEvents", false)) {
         // Windows also broadcasts PBT_APMRESUMESUSPEND on user-initiated wakes.
-        if (w == PBT_APMSUSPEND || w == PBT_APMRESUMEAUTOMATIC)
-            send_activation(app, nullptr, w == PBT_APMSUSPEND ? "suspend" : "resume", "null");
+        if (w == PBT_APMSUSPEND || w == PBT_APMRESUMEAUTOMATIC) {
+            const char* name = w == PBT_APMSUSPEND ? "suspend" : "resume";
+#if CAP_PRESENCE
+            app.presence.cancel();
+            for (auto& pair : app.windows) {
+                Window& window = *pair.second;
+                const auto& grants = window.spec.at("permissions");
+                if (window.loaded && std::find(grants.begin(), grants.end(), "UserPresence") != grants.end())
+                    window.post({{"event", "cap.presence.power"}, {"json", Json(name).dump()}});
+            }
+#endif
+            send_activation(app, nullptr, name, "null");
+        }
         return TRUE;
     }
     if (msg == WM_COPYDATA) {

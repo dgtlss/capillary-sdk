@@ -11,7 +11,7 @@ VITE = ("vanilla", "react", "vue", "svelte", "solid")
 FRAMEWORKS = ("html", *VITE)
 STARTERS = ("counter", "tally")
 PERMISSIONS = ("Window", "ClipboardRead", "ClipboardWrite", "OpenText", "ImportFile",
-               "SaveText", "Message", "Storage")
+               "SaveText", "Message", "Storage", "UserPresence")
 PLUGIN_GRANTS = {grant[1:]: name for name, (_, _, grant) in plugins.BUILTINS.items() if grant}
 
 

@@ -101,7 +101,7 @@ def host_objects(run, native, work, cache, flags):
 
 
 def compile_host(run, native, work, exe, mode, *, host_opt, desktop=False, services=False, hybrid=False,
-                 compute_flags=(), buffers=False):
+                 compute_flags=(), buffers=False, presence=False):
     from windows_deps import dependencies
 
     sdk, json_dir = dependencies()
@@ -111,6 +111,8 @@ def compile_host(run, native, work, exe, mode, *, host_opt, desktop=False, servi
              "/D_CRT_SECURE_NO_WARNINGS", f"/DCAP_DEV={int(mode == 'dev')}",
              f"/DCAP_TEST={int(mode == 'smoke')}", "/I", native, "/I", work,
              "/I", webview / "include", "/I", json_dir]
+    if presence:
+        flags.append("/DCAP_PRESENCE=1")
     if hybrid:
         flags.append("/DCAP_HYBRID=1")
     if desktop:
@@ -135,6 +137,8 @@ def compile_host(run, native, work, exe, mode, *, host_opt, desktop=False, servi
         objects.append(icon)
     libs = ("kernel32 user32 ole32 oleaut32 shell32 shlwapi version advapi32 bcrypt uuid comdlg32 "
             "comctl32 gdi32 dwmapi userenv ws2_32 ntdll runtimeobject").split()
+    if presence:
+        libs.append("windowsapp")
     run("lld-link.exe", "/MACHINE:X64", "/SUBSYSTEM:WINDOWS", "/ENTRY:mainCRTStartup",
         "/OPT:REF", "/OPT:ICF", "/MANIFEST:EMBED", f"/MANIFESTINPUT:{host / 'app.manifest'}",
         f"/OUT:{exe}", *objects, "Capillary.lib", webview / "x64/WebView2LoaderStatic.lib",

@@ -17,7 +17,7 @@ Use `brew upgrade capillary` to update and `brew uninstall capillary` to remove 
 Install Python 3.9+ and curl, then run this in a regular user shell.
 
 ```sh
-curl -fsSL https://github.com/dgtlss/capillary-sdk/releases/download/v1.4.0/install.sh | sh
+curl -fsSL https://github.com/dgtlss/capillary-sdk/releases/download/v1.5.0/install.sh | sh
 ```
 
 The script verifies the pinned SHA-256 before extracting the SDK into `~/.local/lib/capillary-sdk` and linking `~/.local/bin/capillary`. If needed, add `export PATH="$HOME/.local/bin:$PATH"` to your shell profile and open a new terminal. The installer leaves your shell files alone. This method also works on macOS.
@@ -25,17 +25,17 @@ The script verifies the pinned SHA-256 before extracting the SDK into `~/.local/
 Run the installer from a newer release to replace the managed SDK directory. To remove that directory and the launcher, run the following command.
 
 ```sh
-curl -fsSL https://github.com/dgtlss/capillary-sdk/releases/download/v1.4.0/install.sh | sh -s -- --uninstall
+curl -fsSL https://github.com/dgtlss/capillary-sdk/releases/download/v1.5.0/install.sh | sh -s -- --uninstall
 ```
 
-For an offline install, save the release script and ZIP together and run `sh install.sh --archive capillary-sdk-1.4.0.zip`. Use `--prefix "$HOME/tools"` on both install and uninstall to choose a different location.
+For an offline install, save the release script and ZIP together and run `sh install.sh --archive capillary-sdk-1.5.0.zip`. Use `--prefix "$HOME/tools"` on both install and uninstall to choose a different location.
 
 ## Windows x64
 
 Run this command in PowerShell as your regular user. It verifies the per-user setup executable and uses WinGet to install Python 3.13 if a suitable 64-bit Python is missing.
 
 ```powershell
-irm https://github.com/dgtlss/capillary-sdk/releases/download/v1.4.0/install.ps1 | iex
+irm https://github.com/dgtlss/capillary-sdk/releases/download/v1.5.0/install.ps1 | iex
 ```
 
 Setup installs under `%LOCALAPPDATA%\Programs\CapillarySDK` and adds its `sdk` directory to the user PATH. Reopen existing terminals. Use [the Windows developer shell](windows.md#prepare-a-development-machine) for native builds. To remove the SDK or replace a direct installation, uninstall **Capillary SDK** in Windows Settings under **Apps**. Python stays installed.
@@ -59,9 +59,9 @@ cd my-app
 capillary dev
 ```
 
-Version 1.4.0 prints `Capillary 1.4.0`. Quit the app or press Control-C to stop the development session. Run `capillary doctor` to check the development tools separately.
+Version 1.5.0 prints `Capillary 1.5.0`. Quit the app or press Control-C to stop the development session. Run `capillary doctor` to check the development tools separately.
 
-Piping a script into your shell executes code from the release. To review it first, download the script from [GitHub Releases](https://github.com/dgtlss/capillary-sdk/releases/tag/v1.4.0) and inspect it locally. Compare its digest with a trusted copy of `SHA256SUMS`. Anyone who can replace both the script and checksum can change both. You can also [verify and extract the source ZIP yourself](sdk.md#verify-the-download).
+Piping a script into your shell executes code from the release. To review it first, download the script from [GitHub Releases](https://github.com/dgtlss/capillary-sdk/releases/tag/v1.5.0) and inspect it locally. Compare its digest with a trusted copy of `SHA256SUMS`. Anyone who can replace both the script and checksum can change both. You can also [verify and extract the source ZIP yourself](sdk.md#verify-the-download).
 
 ## Build the installers for a release
 
@@ -77,4 +77,4 @@ Use `--directory PATH` to point at a different SDK ZIP directory and `--makensis
 
 1. Upload the matching source ZIP, its `.zip.sha256` and every file in `build/sdk/installers/assets/` to the same SDK release tag. Keep the filenames intact. The setup executable is unsigned. Replacing any asset after hashing invalidates the corresponding checks.
 2. Copy `build/sdk/installers/Formula/capillary.rb` to `Formula/capillary.rb` in `dgtlss/homebrew-tap`. Test with `brew test dgtlss/tap/capillary` after installation.
-3. On Windows unpack `capillary-winget-1.4.0.zip` or use the generated `manifests` tree. Run `winget validate --manifest .\manifests\d\Dgtlss\Capillary\1.4.0`. On a test machine with local manifests enabled, run `winget install --manifest .\manifests\d\Dgtlss\Capillary\1.4.0 --scope user` and check the CLI and uninstall. Submit that version directory to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs).
+3. On Windows unpack `capillary-winget-1.5.0.zip` or use the generated `manifests` tree. Run `winget validate --manifest .\manifests\d\Dgtlss\Capillary\1.5.0`. On a test machine with local manifests enabled, run `winget install --manifest .\manifests\d\Dgtlss\Capillary\1.5.0 --scope user` and check the CLI and uninstall. Submit that version directory to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs).

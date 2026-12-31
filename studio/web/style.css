@@ -194,6 +194,9 @@ input[type=checkbox] { width:16px; height:16px; accent-color:#3565df; margin:0; 
   .draft-bar select { max-width:110px }
   .draft-bar button { padding-inline:8px }
 }
+@media(max-height:770px) {
+  nav button { padding-block:5px }
+}
 @media(max-height:710px) {
   .brand { height:49px }
   .category,.category:first-child { padding:7px 9px 3px }

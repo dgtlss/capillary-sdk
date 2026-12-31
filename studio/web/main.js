@@ -3,6 +3,7 @@ const $ = selector => document.querySelector(selector);
 const paths = {
   Overview: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   Designer: "M3 4h18v16H3zM3 9h18M9 9v11M6 6.5h.1M9 6.5h.1",
+  Security: "M5 4h14v16H5zM9 9l1.5 1.5L15 6M9 14h6m-6 3h4",
   Permissions: "M12 2 3 6v5q0 7 9 11 9-4 9-11V6ZM8 12l3 3 5-6",
   Database: "M3 6a9 4 0 1 0 18 0 9 4 0 1 0-18 0v12a9 4 0 1 0 18 0V6M3 12a9 4 0 1 0 18 0",
   Releases: "M12 15V2m-5 5 5-5 5 5M4 13v7h16v-7",
@@ -28,9 +29,9 @@ const paths = {
   light: "M17 12a5 5 0 1 0-10 0 5 5 0 0 0 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1",
   dark: "M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z",
 };
-const groups = {Project:["Overview","Manifest","Designer","Permissions","Plugins","Database","Development"],
+const groups = {Project:["Overview","Manifest","Designer","Permissions","Plugins","Security","Database","Development"],
   Distribution:["Releases","Builds","Signing","Updates"], Diagnostics:["Inspector","Performance","Crashes"]};
-const titles = {Designer:"Window designer", Releases:"Release dashboard", Signing:"Certificates & signing", Updates:"Update channels", Crashes:"Crash reports"};
+const titles = {Security:"Security Centre", Designer:"Window designer", Releases:"Release dashboard", Signing:"Certificates & signing", Updates:"Update channels", Crashes:"Crash reports"};
 const pluginList = [
   ["sqlite","SQLite",".SQLite"], ["fs","File system",".FileSystem"], ["secure","Secure storage",".Secure"],
   ["notifications","Notifications",".Notifications"], ["single-instance","Single instance","App-wide"],
@@ -88,6 +89,7 @@ function overview(project, c) {
     <section class="panel workspace">${head("Workspace")}
       ${item("Manifest","Manifest","capillary.json")}
       ${item("Plugins","Plugins",c.plugins ? Object.keys(c.plugins).length+" declared" : Object.values(services(c)).filter(enabled).length+" enabled")}
+      ${item("Security","Security",securityReadiness(state.reports.security))}
       ${item("Development","Dev session",state.running === "dev" ? "Active" : "Idle")}
       ${item("Signing","Release defaults",signedPlatform() ? state.defaults ? "Found":"Missing" : "Unavailable")}
       ${item("Updates","Updates",c.updates ? "Configured":"Off")}
@@ -119,6 +121,7 @@ function releases(project, c) {
   return head(esc(c.name)+" · v"+esc(c.version),`<span>${esc(platform)} · ${esc(state.arch)}</span>`)+
     `<section class="panel release-status">
     ${link("Project version",c.version,"Manifest")}
+    ${link("Security Centre",securityReadiness(state.reports.security),"Security")}
     ${link("Signing defaults",signedPlatform()?state.defaults?"File found":"Missing":"Unsupported","Signing")}
     ${link("Signing identities",signedPlatform()?state.identities??"Not checked":"Unavailable","Signing")}
     ${link("Automatic updates",c.updates?"Configured":"Off","Updates")}
@@ -217,6 +220,7 @@ function content() {
       head("Increment version",`<div class="actions">${["patch","minor","major"].map(part=>
         button("version",part[0].toUpperCase()+part.slice(1)+"…","",part)).join("")}</div>`);
     case "Designer": return designer();
+    case "Security": return securityView();
     case "Permissions": return permissions(c);
     case "Database": return databaseView(c);
     case "Releases": return title + releases(project,c);
@@ -283,11 +287,12 @@ function render() {
     const replacement = focus.id ? document.getElementById(focus.id) :
       focus.dataset.grant ? $(`[data-grant="${focus.dataset.grant}"]`) :
       focus.dataset.action ? $(`[data-action="${focus.dataset.action}"][data-value="${focus.dataset.value}"]`) : null;
-    replacement?.focus({preventScroll:true});
+    if (running==="security-inspect" && replacement?.disabled) $("#scroll").focus({preventScroll:true});
+    else replacement?.focus({preventScroll:true});
     if (replacement && focus.selectionStart!=null)
       replacement.setSelectionRange(focus.selectionStart,focus.selectionEnd);
   }
-  const task = running==="profile" ? "Profiling "+name : `Running capillary ${running} ${state.detail}`;
+  const task = running==="security-inspect" ? "Inspecting windows and scanning "+name : running==="profile" ? "Profiling "+name : `Running capillary ${running} ${state.detail}`;
   status(active ? state.watcher : running ? `${task} · Started ${date(state.started)}` : state.notice,state.failed);
   document.body.dataset.page = page;
 }
@@ -322,6 +327,7 @@ async function read(sequence) {
   pending = false;
   document.body.removeAttribute("aria-busy");
   if (changed) {
+    resetSecurity();
     channel = "stable";
     logFilter = {text:"", level:"All", window:""};
     inspection.window = inspection.plugin = "";
@@ -350,7 +356,8 @@ async function request(kind, value="", project=0, table=0, capture=0, entry=0) {
   clearTimeout(timer);
   pending = true;
   document.body.setAttribute("aria-busy","true");
-  const feedback = {"install-plugin":"Resolving plugins and checking project files…",
+  const feedback = {security:"Scanning local files…", "security-inspect":"Waiting for approval to inspect windows…",
+    "install-plugin":"Resolving plugins and checking project files…",
     "verify-plugins":"Checking managed sources…", catalog:"Reading the plugin directory…"};
   status(feedback[kind] || (["select","refresh"].includes(kind) ? "Reading project…" : "Waiting for the local SDK…"));
   try {
@@ -388,7 +395,7 @@ document.addEventListener("click",event=>{
     navigate(b.dataset.page);
     if (!b.isConnected) $('nav [aria-current="page"]').focus();
   }
-  if (b?.dataset.action) request(b.dataset.action,b.dataset.value,0,0,Number(b.dataset.capture || 0));
+  if (b?.dataset.action) request(b.dataset.action,b.dataset.value,state.selected,0,Number(b.dataset.capture || 0));
 });
 document.addEventListener("change",event=>{
   const {id,value} = event.target;

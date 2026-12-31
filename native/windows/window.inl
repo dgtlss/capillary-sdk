@@ -196,6 +196,9 @@ void Window::close() {
 #if CAP_DEV
     pendingUpdate.clear();
 #endif
+#if CAP_PRESENCE
+    if (app.presence.owner == hwnd) app.presence.cancel();
+#endif
     auto previous = hwnd;
     hwnd = nullptr;
 #if CAP_COMPUTE

@@ -21,6 +21,9 @@
 #endif
     _app = app;
     _identifier = definition[@"id"];
+#if CAP_PRESENCE
+    _presenceGranted = [definition[@"permissions"] containsObject:@"UserPresence"];
+#endif
     _page = definition[@"page"];
 #if CAP_COMPUTE
     _computeNames = [definition[@"compute"] copy];
@@ -133,7 +136,17 @@
     decision(WKPermissionDecisionDeny);
 }
 
+#if CAP_PRESENCE
+- (void)cancelVerification {
+    [self.verification invalidate];
+    self.verification = nil;
+}
+#endif
+
 - (void)webView:(WKWebView *)view didStartProvisionalNavigation:(WKNavigation *)navigation {
+#if CAP_PRESENCE
+    [self cancelVerification];
+#endif
 #if CAP_COMPUTE
     cap_compute_forget((__bridge void *)self);
 #endif
@@ -294,6 +307,9 @@
     [self.app send:CAP_BLURRED from:self name:@"" json:@"null" reply:nil];
 }
 - (void)windowWillClose:(NSNotification *)note {
+#if CAP_PRESENCE
+    [self cancelVerification];
+#endif
 #if CAP_COMPUTE
     cap_compute_forget((__bridge void *)self);
 #endif

@@ -62,6 +62,10 @@ jobs:
           python3 tests/onboarding_test.py
           python3 tests/deploy_test.py
           python3 tests/ui_kit_test.py
+          python3 tests/warden_test.py
+          python3 tests/advisor_test.py
+          python3 tests/security_test.py
+          python3 tests/user_presence_test.py
           python3 tests/tasks_test.py
           python3 tests/scaffolds_test.py
           python3 -m unittest discover -s studio/tests
@@ -78,6 +82,7 @@ jobs:
             dbus-run-session -- xvfb-run -a python3 tests/tasks_smoke.py
           else
             python3 tests/tasks_smoke.py
+            CAPILLARY_TEST_PRESENCE=1 python3 tests/user_presence_test.py
             python3 tests/create_dev.py
           fi
       - name: Run a new project from the extracted release

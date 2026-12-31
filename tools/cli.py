@@ -503,11 +503,18 @@ def check_declarations(config, spec):
         buffers.check_declarations(config, spec)
 
 
-def inspect(project, as_json):
-    config = config_for(project)
+def inspect_config(project, config=None):
+    if config is None:
+        config = config_for(project)
     with locked(project) as output:
         spec = declarations(stage_sources(project, output, config))
     check_declarations(config, spec)
+    return spec
+
+
+def inspect(project, as_json):
+    config = config_for(project)
+    spec = inspect_config(project, config)
     if as_json:
         print(json.dumps(spec, indent=2, ensure_ascii=False))
         return
@@ -598,14 +605,16 @@ def hybrid(spec):
 
 
 def compile_native(work, exe, mode, *, host_opt, sparkle_sdk=None, desktop=False, services=False, hybrid=False,
-                   shared_bridge=None, live=False, compute_flags=(), buffers=False, scalars_enabled=False):
+                   shared_bridge=None, live=False, compute_flags=(), buffers=False, scalars_enabled=False, presence=False):
     if SYSTEM == "windows":
         windows.compile_host(run, NATIVE, work, exe, mode, host_opt=host_opt, desktop=desktop, services=services,
-                             hybrid=hybrid, compute_flags=compute_flags, buffers=buffers)
+                             hybrid=hybrid, compute_flags=compute_flags, buffers=buffers, presence=presence)
         return
     inputs = [NATIVE / "runtime.c", NATIVE / "files.c"]
     flags = [host_opt, "-Wall", "-Werror", "-I", NATIVE, "-I", work,
              f"-DCAP_DEV={int(mode == 'dev')}", f"-DCAP_TEST={int(mode == 'smoke')}"]
+    if presence:
+        flags.append("-DCAP_PRESENCE=1")
     if scalars_enabled:
         flags.append("-DCAP_SCALARS=1")
     if compute_flags:
@@ -635,6 +644,8 @@ def compile_native(work, exe, mode, *, host_opt, sparkle_sdk=None, desktop=False
         if desktop:
             flags += ["-DCAP_DESKTOP=1", "-framework", "Quartz", "-framework", "Carbon",
                       "-framework", "ServiceManagement", "-framework", "UserNotifications"]
+        if presence:
+            flags += ["-framework", "LocalAuthentication"]
         if services:
             flags += ["-DCAP_SERVICES=1", "-framework", "Security", "-lsqlite3"]
         if sparkle_sdk is not None:
@@ -666,13 +677,17 @@ def validate_pages(root, spec):
             raise Problem(f"Missing entry page for {window['id']}: {window['page']}")
 
 
-def install_bridge(resources, mode, windows=(), config=None):
+def install_bridge(resources, mode, windows=(), config=None, *, presence=False):
     config = config or {}
     bridge = ROOT / "renderer/bridge.js"
-    if mode == "release" and SYSTEM != "windows" and not config.get("engines") and not config.keys() & {"compute", "tasks"}:
+    if (mode == "release" and SYSTEM != "windows" and not presence
+            and not config.get("engines") and not config.keys() & {"compute", "tasks"}):
         shutil.copyfile(bridge, resources / "bridge.js")
         return
     installer = bridge.read_text(encoding="utf-8")
+    if presence:
+        code = (ROOT / "renderer/presence.js").read_text(encoding="utf-8")
+        installer = installer.replace("/* CAP_PRESENCE */", code)
     if config.keys() & {"compute", "tasks"}:
         code = (ROOT / "renderer/compute.js").read_text(encoding="utf-8")
         installer = installer.replace("/* CAP_COMPUTE */", code)
@@ -769,12 +784,15 @@ def build(project, mode="release", *, profile=None, archive=False, dev_output=No
             (resources / "app.json").write_text(json.dumps(dict(info, platform=SYSTEM)))
             if declared is None:
                 declared = declarations(work)
+            presence = not native and any("UserPresence" in w.get("permissions", []) for w in declared["windows"])
             if not native:
-                install_bridge(resources, mode, declared["windows"] if mode == "dev" else (), config)
+                install_bridge(resources, mode, declared["windows"] if mode == "dev" else (), config, presence=presence)
             if "buffers" in config:
                 import buffers
                 buffers.install(project, config, declared, work, resources)
             native_options = {k: True for k in ("desktop", "services") if config.get(k)}
+            if presence:
+                native_options["presence"] = True
             if "scalarReads" in info:
                 native_options["scalars_enabled"] = True
             if config.keys() & {"compute", "tasks"}:
@@ -1180,10 +1198,10 @@ def main(argv=None):
     ui_kit.arguments(ui, argv[1] if len(argv) > 1 and argv[0] == "ui" else None)
     modules = commands.add_parser("modules", help="copy grid, restoration, routing, services and Cloud modules")
     modules.add_argument("project", type=Path, nargs="?", default=Path.cwd())
-    import installers, migrate, network, servicekit, sdk, plugin_author, plugin_install, deploy
+    import installers, migrate, network, servicekit, sdk, plugin_author, plugin_install, deploy, security
     deploy.register(commands)
     for module in (multibuild, publishing, typescript, diagnostics, plugins, plugin_author, plugin_install,
-                   database, registry, installers, migrate, network, servicekit, sdk):
+                   database, registry, installers, migrate, network, servicekit, sdk, security):
         module.commands(commands)
     studio = commands.add_parser("studio", help="open Capillary Studio")
     studio.add_argument("project", type=Path, nargs="?")
@@ -1249,7 +1267,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     previous_log = os.environ.get("CAP_TRACE_LOG")
     try:
-        for action in ("ui_action", "deploy_action", "migrate_action", "network_action", "servicekit_action", "sdk_action", "installer_action", "registry_action", "database_action", "multi_action", "publish_action", "types_action", "diagnostics_action", "plugin_action"):
+        for action in ("security_action", "ui_action", "deploy_action", "migrate_action", "network_action", "servicekit_action", "sdk_action", "installer_action", "registry_action", "database_action", "multi_action", "publish_action", "types_action", "diagnostics_action", "plugin_action"):
             if hasattr(args, action):
                 return getattr(args, action)(args) or 0
         if args.command in ("ui", "modules"):

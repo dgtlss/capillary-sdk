@@ -449,6 +449,7 @@
     app: Object.freeze(metadata.app),
     ...(metadata.hot && { hot: metadata.hot }),
     ...(metadata.debug && { debug: metadata.debug }),
+    /* CAP_PRESENCE */
     /* CAP_COMPUTE */
     /* CAP_TASKS */
     ...(metadata.buffer && {buffer: metadata.buffer(CapillaryError)}),

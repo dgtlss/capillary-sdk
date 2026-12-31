@@ -8,6 +8,7 @@ const grantGroups = {
     ["Window","Change title and window state"], ["Message","Show native alerts and confirmations"],
     ["ClipboardRead","Read clipboard text"], ["ClipboardWrite","Copy text to the clipboard"],
     ["OpenText","Read a file chosen in a dialog"], ["SaveText","Write a file chosen in a dialog"],
+    ["UserPresence","Request native authentication"],
     ["Storage","Use the shared local key-value store"]
   ],
   Services: [

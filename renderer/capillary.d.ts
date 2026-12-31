@@ -108,6 +108,13 @@ interface CapillaryDesktop {
   readonly sqlite: {
     query<Row = Record<string, CapillarySQLValue>>(sql: string, params?: readonly (CapillarySQLValue | boolean)[]): Promise<Row[]>;
   };
+  /** Installed for apps declaring .UserPresence. The host checks the calling window. */
+  readonly presence?: {
+    available(): Promise<boolean>;
+    verify(reason: string): Promise<boolean>;
+    /** Requires desktop.powerEvents. Both transitions should invalidate pending verification. */
+    onPowerChange(handler: (event: "suspend" | "resume") => void): () => void;
+  };
   readonly secure: {
     get(key: string): Promise<string | null>;
     set(key: string, value: string): Promise<null>;

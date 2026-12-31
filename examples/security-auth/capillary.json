@@ -1,0 +1,7 @@
+{
+  "name": "DesktopAuth",
+  "id": "com.example.desktop",
+  "version": "0.1.0",
+  "desktop": { "schemes": ["com.example.desktop"], "singleInstance": true },
+  "services": { "http": ["login.example.com"], "process": ["auth-browser"] }
+}

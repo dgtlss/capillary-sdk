@@ -149,6 +149,12 @@ void perform_native(Call *call, JsonObject *op) {
     const char *method = FIELD(op, "method");
     GtkWindow *w = GTK_WINDOW(call->source->widget);
     if (g_str_equal(method, "cap.window.title")) gtk_window_set_title(w, FIELD(op, "text"));
+#if CAP_PRESENCE
+    else if (g_str_equal(method, "cap.presence.available") || g_str_equal(method, "cap.presence.verify")) {
+        deliver(call, "{\"ok\":true,\"value\":false}");
+        return;
+    }
+#endif
     else if (g_str_equal(method, "cap.window.minimize")) gtk_window_iconify(w);
     else if (g_str_equal(method, "cap.window.zoom")) {
         if (gtk_window_is_maximized(w)) gtk_window_unmaximize(w);

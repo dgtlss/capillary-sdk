@@ -80,6 +80,11 @@ jobs:
           python -m unittest discover -s tests -p "plugin*_test.py" || exit /b 1
           python tests\plugin_official.py || exit /b 1
           python tests\ui_kit_test.py || exit /b 1
+          python tests\warden_test.py || exit /b 1
+          python tests\advisor_test.py || exit /b 1
+          python tests\security_test.py || exit /b 1
+          set CAPILLARY_TEST_PRESENCE=1
+          python tests\user_presence_test.py || exit /b 1
           python tests\tasks_smoke.py || exit /b 1
           call capillary.cmd sdk package || exit /b 1
           set /p VERSION=<VERSION

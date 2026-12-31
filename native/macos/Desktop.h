@@ -2,6 +2,9 @@
 #import <WebKit/WebKit.h>
 #import "runtime.h"
 #import "files.h"
+#if CAP_PRESENCE
+#import <LocalAuthentication/LocalAuthentication.h>
+#endif
 
 @class CapWindow;
 @class CapDesktop;
@@ -79,6 +82,11 @@ NSString *CapStore(NSDictionary *operation, NSString *appID);
 #endif
 @property (strong) NSSavePanel *filePanel;
 @property (strong) NSAlert *messagePanel;
+#if CAP_PRESENCE
+@property BOOL presenceGranted;
+@property (strong) LAContext *verification;
+- (void)cancelVerification;
+#endif
 #if CAP_TEST
 @property BOOL useTestFile;
 @property uint64_t webviewStart;
