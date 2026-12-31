@@ -2,25 +2,25 @@
 
 The [Ledger comparison](../benchmarks/compare.py) builds release apps on the same Apple Silicon Mac. The three apps load the same page, generate one million transactions from seed 42 and verify every reply against totals computed independently in Python. This measures these implementations on the recorded machine. The Blood scan can use up to four threads. JavaScript and Rust scan on one thread.
 
-## Capillary 1.2.0 on Apple M5
+## Capillary 1.3.0 on Apple M5
 
-On 31 December 2026, we ran Capillary 1.2.0 with Blood 0.0.26, Electron 45.8.3 and Tauri 2.13.1 on a 16 GiB Mac running macOS 27.3. The table shows medians with observed ranges. Installed size is a single measurement.
+On 31 December 2026, we ran Capillary 1.3.0 with Blood 0.0.26, Electron 45.8.3 and Tauri 2.13.1 on a 16 GiB Mac running macOS 27.3. The table shows medians with observed ranges. Installed size is a single measurement.
 
 | Measurement | Capillary | Electron | Tauri |
 | --- | ---: | ---: | ---: |
-| Installed bytes | 720,402 | 262,834,558 | 6,445,722 |
-| Host and helpers (MiB) | 76.7 (74.6–85.2) | 102.1 (100.6–110.1) | 85.9 (83.4–118.5) |
-| First reply (ms) | 320 (252–369) | 359 (326–421) | 373 (290–396) |
-| Initial serial IPC (µs) | 76.0 (69.0–99.0) | 56.1 (47.2–60.7) | 154.0 (141.0–175.0) |
-| Later serial IPC (µs) | 60.7 (56.0–70.7) | 52.6 (44.1–56.7) | 126.7 (119.7–156.0) |
-| Masked sum (µs) | 166.7 (156.2–177.1) | 1,317.7 (1,233.3–1,461.5) | 437.5 (395.8–520.8) |
-| CPU time (ms) | 920 (710–1,073) | 1,146 (1,058–1,262) | 1,320 (1,066–1,510) |
-| Estimated energy (J) | 2.68 (2.03–2.79) | 4.14 (3.74–4.37) | 5.01 (4.38–5.41) |
-| Warm build (ms) | 292.5 (282.5–326.0) | 1,241.4 (1,192.5–1,299.6) | 475.3 (466.9–857.9) |
+| Installed bytes | 720,422 | 262,834,558 | 6,445,722 |
+| Host and helpers (MiB) | 76.1 (75.0–77.0) | 102.2 (100.5–102.5) | 85.0 (84.2–87.3) |
+| First reply (ms) | 297 (238–343) | 333 (313–358) | 355 (261–372) |
+| Initial serial IPC (µs) | 69.0 (67.0–75.0) | 57.1 (44.9–62.3) | 146.0 (144.0–149.0) |
+| Later serial IPC (µs) | 54.3 (52.7–78.7) | 53.5 (49.5–55.8) | 135.0 (121.3–135.7) |
+| Masked sum (µs) | 135.4 (125.0–177.1) | 1,229.2 (1,200.0–1,253.1) | 406.2 (395.8–427.1) |
+| CPU time (ms) | 818 (650–850) | 1,056 (1,025–1,067) | 1,265 (1,099–1,310) |
+| Estimated energy (J) | 3.12 (2.14–3.38) | 4.36 (4.27–4.71) | 5.51 (4.45–5.83) |
+| Warm build (ms) | 292.7 (283.1–329.4) | 1,417.8 (1,314.3–1,645.8) | 458.2 (443.0–825.9) |
 
-Capillary had the smallest bundle and the lowest median time to first reply, masked sum, CPU time and estimated energy. Electron returned serial reads fastest in both phases. The Mac ran on AC power with the battery at 100% at both observations.
+Capillary had the smallest bundle and the lowest medians for memory, first reply, masked sum, CPU time, estimated energy and warm build time. Electron returned serial reads fastest in both phases. The Mac ran on AC power with the battery at 100% at both observations.
 
-The [raw comparison](../benchmarks/results/macos-arm64-ledger-sdk-1.2.0.json) contains 15 measured launches per app. The runner repeated one Tauri launch after ambiguous WebKit helper attribution. The [separate SDK run](../benchmarks/results/macos-arm64-sdk-1.2.0.json) passed the local Mac budget. Ledger does not install optional plugins. See the [plugin size report](plugin-build.md#reloads-and-size-reports) for measuring your own app.
+The [raw comparison](../benchmarks/results/macos-arm64-ledger-sdk-1.3.0.json) contains 15 measured launches per app. The [separate SDK run](../benchmarks/results/macos-arm64-sdk-1.3.0.json) passed the local Mac budget. Ledger does not install optional plugins. See the [plugin size report](plugin-build.md#reloads-and-size-reports) for measuring your own app.
 
 ## Reproduce the run
 
@@ -68,7 +68,7 @@ The optional `power.start` and `power.end` observations come from `pmset -g batt
 
 ## Public data and release checks
 
-Read the latest passing [Ledger JSON](https://raw.githubusercontent.com/dgtlss/capillary-sdk/performance/latest/ledger.json) and [SDK JSON](https://raw.githubusercontent.com/dgtlss/capillary-sdk/performance/latest/sdk.json). A website can fall back to the [1.1.0 snapshot](../benchmarks/results/macos-arm64-ledger-sdk-1.1.0.json) if the feed is unavailable. Display the run date, hardware and versions with each comparison.
+Read the latest passing [Ledger JSON](https://raw.githubusercontent.com/dgtlss/capillary-sdk/performance/latest/ledger.json) and [SDK JSON](https://raw.githubusercontent.com/dgtlss/capillary-sdk/performance/latest/sdk.json). A website can fall back to the [1.3.0 snapshot](../benchmarks/results/macos-arm64-ledger-sdk-1.3.0.json) if the feed is unavailable. Display the run date, hardware and versions with each comparison.
 
 Ledger schema version 1 uses `results.capillary`, `results.electron` and `results.tauri`. Each has `warmup`, `samples`, `warmBuildMs`, `installedBytes` and `summary`. Each summarized metric has `median`, `min` and `max`, except for the single numeric installed size and nullable energy described above. Top-level fields include `date`, `macOS`, `build`, `architecture`, `cpu`, `memoryBytes`, `power`, `versions` and `commit` (null outside Actions).
 

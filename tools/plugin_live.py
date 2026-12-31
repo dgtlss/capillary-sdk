@@ -1,6 +1,5 @@
 """Signed registry metadata and content-addressed downloads for reviewed plugins."""
 import hashlib
-import json
 import os
 import re
 import time

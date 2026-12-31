@@ -144,6 +144,10 @@ Use `namespace reading` in the library and call its public functions from `app`.
 | `capillary create my-app` | Scaffold an offline project with managed [development settings](#development-loop) |
 | `capillary new --interactive` | [Choose a project, template, name and app ID](ecosystem.md). Try `--template ledger` for a hybrid app |
 | `capillary ui` | Install [Capillary UI](ui.md) in a new frontend subdirectory |
+| `capillary ui add data-grid command-palette` | Add [desktop components](ui.md#add-individual-components) and the matching framework adapter |
+| `capillary search --registry live` | Fetch the [signed registry](plugin-registry.md#live-registry). Omit the flag for offline search |
+| `capillary add @capillary/csv --registry live` | [Review and install](plugin-manager.md) a plugin with its dependencies. Use `--dry-run` to preview the plan |
+| `capillary audit --strict --registry live` | Check installed sources, publishers, retirements and advisories |
 | `capillary registry list` | Browse and [pin a reviewed Blood package](ecosystem.md) |
 | `capillary db init --driver sqlite` | Configure [named statements and migrations](database.md) |
 | `capillary installer --format universal --verify-intel` | Build a dual-architecture DMG and check both slices. Other [formats](installers.md) include `nsis`, `deb` and `appimage` |
@@ -155,6 +159,7 @@ Use `namespace reading` in the library and call its public functions from `app`.
 | `capillary version patch` | Increment the project version atomically. Use `minor` or `major` to reset lower components. Leaves Git untouched |
 | `capillary sdk bump patch` | For SDK maintainers only. Increment the [framework version](releases.md#version-policy) across all SDK packages. Also accepts `minor` or `major` |
 | `capillary notes --from v1.0.0` | Print Markdown from subsequent non-merge commits affecting this app. Omit `--from` for the complete history |
+| `capillary deploy` | Preview a [three-platform deployment](deploy.md) offline. Use `--install-workflow` to set up the project |
 | `capillary release-workflow` | [Create a GitHub Actions workflow](multibuild.md) for trusted signing runners |
 | `capillary release --platform all --publish` | Collect verified releases from native machines and [publish](publishing.md). Add `--dry-run` to preview |
 | `capillary publish --receipt PATH` | Upload from existing receipts. Use `--stage` to hold feeds and `history`, `promote` or `rollback` to manage them |
