@@ -1,4 +1,4 @@
-# Capillary 1.3.0
+# Capillary 1.3.1
 
 [Website](https://usecapillary.com/) · [Documentation](https://usecapillary.com/docs) · [Download SDK](https://github.com/dgtlss/capillary-sdk/releases/latest) · [MIT licence](LICENSE)
 

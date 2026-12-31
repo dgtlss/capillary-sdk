@@ -39,6 +39,15 @@ class LiveTests(unittest.TestCase):
         with patch("time.time", return_value=9999999999), self.assertRaisesRegex(ValueError, "expired"):
             plugin_live.decode(signed, signers)
 
+    def test_public_requests_identify_the_sdk_without_private_tokens(self):
+        url = plugin_live.BASE + "index.json"
+        with patch.dict("os.environ", CAPILLARY_PLUGIN_REGISTRY=url, CAPILLARY_PLUGIN_TOKEN="private"), \
+                patch.object(plugin_registry, "build_opener") as opener:
+            plugin_registry._download(url, public=True)
+        request = opener.return_value.open.call_args.args[0]
+        self.assertEqual(request.get_header("User-agent"), f"Capillary/{cli.VERSION} (+https://usecapillary.com)")
+        self.assertFalse(request.has_header("Authorization"))
+
     def test_retired_entries_are_excluded_from_resolution(self):
         name = self.item["name"]
         roots = {name: self.item["version"]}

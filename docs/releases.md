@@ -1,5 +1,9 @@
 # Capillary releases
 
+## 1.3.1
+
+Update to 1.3.1 if the live plugin directory returns HTTP 403 in the CLI or Studio. Public registry requests now identify the SDK and version. Existing projects, lockfiles, private registry settings and signing keys are unchanged.
+
 ## 1.3.0
 
 - [Create an app](installation.md) with `capillary create my-app`. Run `capillary dev` inside it to prepare missing tools, rebuild the frontend and reload compatible edits. Windows restarts the process for Blood changes.

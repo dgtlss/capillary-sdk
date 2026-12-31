@@ -60,6 +60,11 @@ def _download(url, *, public=False):
             raise ValueError("Check private registry credential file permissions.")
         token = creds.read_text(encoding="ascii")
     request = Request(url)
+    if public:
+        # The public CDN rejects generic urllib traffic before it reaches the registry.
+        version = (ROOT.parent / "VERSION").read_text(encoding="ascii").strip()
+        spec.version(version)
+        request.add_header("User-Agent", f"Capillary/{version} (+https://usecapillary.com)")
     if token:
         request.add_unredirected_header("Authorization", "Bearer " + token)
     with build_opener(_NoRedirect()).open(request, timeout=15) as response:
