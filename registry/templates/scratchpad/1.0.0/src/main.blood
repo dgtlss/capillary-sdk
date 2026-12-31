@@ -1,0 +1,27 @@
+namespace app
+
+@derive(Copy, std.Json)
+pub struct State {}
+pub fn start() -> State { State {} }
+
+pub fn configure() -> capillary.App {
+    capillary.App {
+        windows: [capillary.Window {
+            title: "Scratchpad", width: 560, height: 440, min_width: 320, min_height: 240
+            permissions: [.Storage]
+        }]
+        menu: [capillary.MenuItem { id: "save", label: "Save Draft", key: "s" }]
+    }
+}
+
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply fails { std.json.Bad } {
+    if req.kind == .Menu && req.name == "save" { ui.emit("main", "save", true) }
+    capillary.empty()
+}
+
+test "only local storage is enabled" {
+    let config = configure()
+    assert config.validate().is_none()
+    assert config.windows[0].permissions.len() == 1
+    assert config.windows[0].permissions[0] == .Storage
+}

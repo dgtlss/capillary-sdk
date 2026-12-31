@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Capillary Cloud 3</title>
+  <title>Capillary Cloud</title>
   <link rel="stylesheet" href="/dashboard.css">
   <script src="/dashboard.js" defer></script>
 </head>
@@ -16,7 +16,7 @@
           <path d="M2 13 16 21 30 13V18L16 26 2 18Z" fill="#587eef"/>
           <path d="M2 21 16 29 30 21V24L16 32 2 24Z" fill="#85a3ff"/>
         </svg>
-        Capillary <span>Cloud 3</span>
+        Capillary <span>Cloud</span>
       </div>
       <div id="session" hidden>
         <button id="reload">Refresh</button>
@@ -47,14 +47,20 @@
       <nav aria-label="Server data">
         <button data-tab="files" aria-current="page">Releases</button>
         <button data-tab="rollouts">Rollouts</button>
+        <button data-tab="builds">Builds</button>
+        <button data-tab="diagnostics">Diagnostics</button>
+        <button data-tab="usage">Usage</button>
         <button data-tab="settings">Configuration</button>
         <button data-tab="adoption">Adoption</button>
-        <button data-tab="crashes">Crashes</button>
         <button data-tab="licenses">Licenses</button>
       </nav>
       <div class="row title">
         <h2 id="title"></h2>
         <input type="search" id="search" aria-label="Filter table" placeholder="Filter files">
+      </div>
+      <div id="diagnosticMode" class="buttons" hidden>
+        <button data-view="diagnostics" aria-pressed="true">By issue</button>
+        <button data-view="crashes" aria-pressed="false">By event date</button>
       </div>
       <button id="newSettings" class="primary" hidden>Configure app</button>
       <form id="issue" class="panel" hidden>

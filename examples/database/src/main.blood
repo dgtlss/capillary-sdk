@@ -1,0 +1,163 @@
+namespace app
+
+pub struct State {
+    priv path: str = ""
+    priv stamp: str = ""
+    priv generation: u64 = 0
+    priv catalog: str = ""
+}
+
+pub fn start() -> State { State {} }
+
+pub fn configure() -> capillary.App {
+    capillary.App {
+        windows: [capillary.Window {
+            title: "Quarry", width: 1280, height: 800, min_width: 800, min_height: 520
+            commands: ["source", "sample", "query"]
+            permissions: [.ImportFile, .ClipboardWrite, .SaveText]
+        }]
+        menu: [
+            capillary.MenuItem { id: "open", label: "Open SQLite Database…", key: "o" },
+            capillary.MenuItem { id: "sample", label: "Open Sample Database" },
+            capillary.MenuItem { id: "export", label: "Export Page as CSV…", key: "e" },
+            capillary.MenuItem { id: "run", label: "Run Query", menu: "Query", key: "r" },
+            capillary.MenuItem { id: "filter", label: "Filter Results", menu: "Query", key: "f" },
+            capillary.MenuItem { id: "history", label: "Query History", menu: "Query", key: "y" }
+        ]
+    }
+}
+
+@derive(std.Json)
+priv struct Query {
+    generation: u64
+    sql: str
+    filter: str
+    column: str
+    sort: str
+    desc: bool
+    offset: u64
+    limit: u64
+    count: bool
+}
+
+priv fn valid(q: Query) -> bool {
+    !q.sql.is_empty() && q.sql.len() <= 32768 && !q.sql.contains("\0") &&
+    q.filter.len() <= 512 && q.column.len() <= 1024 && q.sort.len() <= 1024 &&
+    q.offset <= 9007199254740991 && q.limit >= 1 && q.limit <= 200
+}
+
+// Keep paths and SQL off the command line. Only native file events can set path.
+priv fn launch(op: str, path: str, data: str) -> Option<std.sys.PipeChild>
+    needs { std.sys.Process, std.sys.Env } {
+    let exe = std.sys.Process.self_path() ?? return .None
+    let dir = std.path.parent(exe) ?? return .None
+    let script = std.path.join(dir, "../Resources/web/reader.py")
+    let cmd = std.sys.command("/usr/bin/python3")
+    cmd.args = ["-I", "-S", "-B", script, op.clone()]
+    cmd.stdout = .Capture
+    cmd.stderr = .Null
+    let root = std.sys.Env.var("CAP_TEST_DIR") ?? ""
+    let args: Vec<str> = [path.clone(), root, data.clone()]
+    let input = std.json.encode(args)
+    let child = std.sys.spawn_stdin(cmd) ?? return .None
+    child.write_all(input) ?? {
+        std.sys.PipeChild.abort(move child)
+        return .None
+    }
+    child.close_stdin()
+    .Some(move child)
+}
+
+priv fn finish(move child: std.sys.PipeChild) -> Option<str> needs { std.sys.Process } {
+    let out = std.sys.PipeChild.close(move child) ?? return .None
+    if out.stdout.is_empty() || out.stdout.len() > 1500000 { return .None }
+    .Some(move out.stdout)
+}
+
+@derive(std.Json)
+priv struct Source { generation: u64, catalog: str, sample: bool }
+@derive(std.Json)
+priv struct ResultPage { page: str, count: str }
+
+priv fn info(s: State) -> Source {
+    Source { generation: s.generation, catalog: s.catalog.clone(), sample: s.path.is_empty() }
+}
+
+priv fn fingerprint(path: str) -> Option<str> needs { std.sys.Fs } {
+    if path.is_empty() { return .Some("") }
+    if path.contains("\0") || !path.starts_with("/") { return .None }
+    let fd = std.sys.Fs.open(path, .ReadNonBlockNoFollow) ?? return .None
+    defer std.sys.Fs.close_quiet(move fd)
+    let st = std.sys.Fs.stat_fd(fd) ?? return .None
+    if st.kind != .File || st.len < 512 { return .None }
+    .Some("${st.dev}.${st.inode}.${st.len}.${st.modified.ns}.${st.changed.ns}")
+}
+
+priv const READER_ERROR: str = "Could not run the local SQLite reader. Check the Mac Command Line Tools and try a smaller query."
+priv const CHANGED: str = "The file changed. Reopen a stable SQLite snapshot."
+
+priv fn connect(mut s: State, path: str) -> str needs { std.sys.Process, std.sys.Env, std.sys.Fs } {
+    let stamp = fingerprint(path) ?? return "Choose one regular SQLite database file."
+    let child = launch("catalog", path, "null") ?? return READER_ERROR
+    let catalog = finish(move child) ?? return READER_ERROR
+    if !catalog.starts_with("{") { return catalog }
+    if fingerprint(path) != .Some(stamp.clone()) { return CHANGED }
+    s.path = path.clone()
+    s.stamp = move stamp
+    s.catalog = move catalog
+    s.generation += 1
+    ""
+}
+
+priv fn query(s: State, q: Query) -> capillary.Reply needs { std.sys.Process, std.sys.Env, std.sys.Fs } {
+    if !valid(q) { return capillary.invalid() }
+    if s.generation == 0 || q.generation != s.generation || fingerprint(s.path) != .Some(s.stamp.clone()) {
+        return capillary.error("changed", CHANGED)
+    }
+    let data = std.json.encode(q)
+    let reader = launch("page", s.path, data) ?? return capillary.error("reader", READER_ERROR)
+    // Independent SQLite connections. Start both before waiting for either.
+    let count = ""
+    if q.count && launch("count", s.path, data) is .Some(counter) {
+        count = finish(move counter) ?? ""
+    }
+    let page = finish(move reader) ?? return capillary.error("reader", READER_ERROR)
+    if fingerprint(s.path) != .Some(s.stamp.clone()) { return capillary.error("changed", CHANGED) }
+    if !page.starts_with("{") { return capillary.error("sql", page) }
+    capillary.ok(ResultPage { page: move page, count: move count })
+}
+
+pub fn handle(mut s: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply
+    needs { std.sys.Process, std.sys.Env, std.sys.Fs } fails { std.json.Bad } {
+    if req.kind == .Menu { ui.emit("main", "menu", req.name) }
+    if req.kind == .Activated && (req.name == "import" || req.name == "drop") {
+        let paths = req.decode<Vec<str>>()?
+        let problem = if paths.len() == 1 && !paths[0].is_empty() {
+            connect(mut s, paths[0])
+        } else { "Choose one SQLite database at a time." }
+        if problem.is_empty() { ui.emit("main", "opened", info(s)) }
+        else { ui.emit("main", "problem", problem) }
+    }
+    if req.kind != .Invoke { return capillary.empty() }
+    if req.name == "source" || req.name == "sample" {
+        if s.generation == 0 || req.name == "sample" {
+            let path = if req.name == "source" { std.sys.Env.var("QUARRY_DATABASE") ?? "" } else { "" }
+            let problem = connect(mut s, path)
+            if !problem.is_empty() { return capillary.error("open", problem) }
+        }
+        return capillary.ok(info(s))
+    }
+    if req.name == "query" { return query(s, req.decode<Query>()?) }
+    capillary.unknown()
+}
+
+test "bounds on query jobs" {
+    let q = Query { generation: 1, sql: "SELECT 1", filter: "", column: "", sort: "",
+        desc: false, limit: 100, offset: 999900, count: false }
+    assert valid(q)
+    q.limit = 201
+    assert !valid(q)
+    q.limit = 1
+    q.sql = "SELECT 1\0"
+    assert !valid(q)
+}

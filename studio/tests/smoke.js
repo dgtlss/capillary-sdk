@@ -23,7 +23,7 @@ for (const button of document.querySelectorAll("nav button")) {
   check(document.body.dataset.page===button.dataset.page,"Navigation failed");
   check($("#scroll").scrollWidth<=$("#scroll").clientWidth+1,"Overflow on "+button.dataset.page);
 }
-for (const [kind,value] of [["db-open","other.db"],["db-table","SELECT 1"],["inspect","../"],["create","../app"],["debug","--publish"]]) {
+for (const [kind,value] of [["db-open","other.db"],["db-table","SELECT 1"],["inspect","../"],["create","../app"],["debug","--publish"],["profile","--script"],["export-profile","../report.json"]]) {
   const code = await capillary.invoke("studio.request",{kind,value}).then(()=>false,e=>e.code);
   check(code==="invalid_argument","Untrusted argument permitted for "+kind);
 }

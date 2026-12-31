@@ -30,13 +30,16 @@ pub struct Action {
     value: str = ""
     project: u64 = 0
     table: u64 = 0
+    capture: u64 = 0
 }
 
 priv fn allowed(action: Action) -> bool {
     match action.kind {
         "open" | "select" | "refresh" | "check" | "dev" | "stop" | "build" | "package"
         | "inspect" | "debug" | "clear-console" | "db-open" | "db-close" | "db-table" | "db-next" | "db-back"
-        | "certificates" | "profile" | "crashes" | "types" => action.value.is_empty()
+        | "certificates" | "crashes" | "types" => action.value.is_empty()
+        "profile" => action.value is "" | "5" | "10" | "test-3" | "test-5" | "test-10"
+        "export-profile" => action.value.is_empty() && action.capture > 0
         "create" => action.value.starts_with("{") && action.value.len() <= 131072
         "version" => action.value is "major" | "minor" | "patch"
         "release" => action.value is "stable" | "beta" | "nightly"
@@ -94,4 +97,8 @@ test "only predefined actions and channel names reach the SDK" {
     assert !allowed(Action { kind: "create", value: "../other" })
     assert !allowed(Action { kind: "debug", value: "--publish" })
     assert allowed(Action { kind: "debug" })
+    assert allowed(Action { kind: "profile", value: "test-3" })
+    assert !allowed(Action { kind: "profile", value: "--script" })
+    assert allowed(Action { kind: "export-profile", capture: 1 })
+    assert !allowed(Action { kind: "export-profile", capture: 1, value: "../report.json" })
 }

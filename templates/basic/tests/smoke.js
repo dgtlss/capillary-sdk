@@ -5,6 +5,7 @@ const waitFor = async (condition, message) => {
   }
   throw new Error(message);
 };
+await waitFor(() => document.querySelector("#more"), "Counter did not mount");
 const output = document.querySelector("output");
 const button = document.querySelector("#more");
 await waitFor(() => !button.disabled, "Initial read failed: " + document.querySelector("[role=alert]").textContent);

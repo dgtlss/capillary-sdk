@@ -1,10 +1,14 @@
-# Capillary 1.0.0
+# Capillary 1.1.0
 
 [Website](https://usecapillary.com/) · [Documentation](https://usecapillary.com/docs) · [Download SDK](https://github.com/dgtlss/capillary-sdk/releases/latest) · [MIT licence](LICENSE)
 
 Build desktop apps for macOS, Windows and Linux with a **Blood core**. Use [native controls](docs/plain.md), your web frontend in a system webview, or [both in one window](docs/hybrid.md). Your users don’t need Node, Python, a local server or a bundled browser.
 
 ## Start a project
+
+See the [one-command installers](docs/installation.md) for macOS, Windows and Linux, or [try the playground](https://usecapillary.com/playground). With the SDK on PATH, run `capillary new --interactive` to choose a renderer, template and permissions. Bring React, Vue, Svelte or Solid, or start with a [native Blood app](examples/native/README.md).
+
+### From a source checkout
 
 Install [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), Python 3.9+ and your [platform build tools](docs/cli.md#requirements). With Git on macOS or Linux, run the following commands in a writable directory. See the [Windows setup](docs/windows.md) or [download the portable SDK](docs/sdk.md) if you prefer a ZIP.
 
@@ -20,11 +24,13 @@ Edit the interface in `../MyApp/web/` and the application logic in `../MyApp/src
 
 ## See it in action
 
+On macOS, try [Contour](examples/editor/README.md) for editing and searching code or [Quarry](examples/database/README.md) for exploring SQLite snapshots. Quarry uses the Python runtime in Xcode Command Line Tools. Browse [plugins and templates](docs/registry.md), [share your app](CONTRIBUTING.md#community-programmes) or [join the discussion](https://github.com/dgtlss/capillary-sdk/discussions).
+
 ![Ink, a two-window palette editor built with Capillary](docs/images/ink.png)
 
 [Ink](examples/ink) uses Blood for palette generation, undo history, CSS import and export and WCAG contrast calculations. Its second native window updates as you change a colour. Run `./capillary run examples/ink` to try it.
 
-Start with the [SDK installation guide](docs/sdk.md), [public release notes](docs/releases.md) or [Electron migration assistant](docs/migrate.md). Run `./capillary docs build` and open `build/site/index.html` for the complete searchable offline reference in one file.
+Start with the [SDK installation guide](docs/sdk.md), [public release notes](docs/releases.md) or [Electron and Tauri migration assistant](docs/migrate.md). Run `./capillary docs build` and open `build/site/index.html` for the complete searchable offline reference in one file.
 
 ## Explore ten million rows
 
@@ -32,7 +38,7 @@ Run `./capillary run examples/torrent` and select **Orders · 10M**. Jump to row
 
 ## Compare the same workload
 
-Our million-row ledger installed at **720 kB** on an Apple M5. The matched Tauri build used 6.45 MB and Electron used 262.83 MB. Capillary and Tauri use the system webview. See the [measurements and limits](docs/ledger-benchmark.md) for query times, memory, startup and IPC.
+Compare [the same million-row app](https://usecapillary.com/#benchmarks) built with Capillary, Electron and Tauri. Download the matching source projects and inspect the [measurement method](docs/performance-comparison.md) for size, startup, memory, queries, IPC, CPU time and energy estimates.
 
 ## Try a large dataset
 

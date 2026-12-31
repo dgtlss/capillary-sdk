@@ -236,7 +236,7 @@ function rollout(item) {
     controls.append(edit, action("Roll back", "Restore the previous feed for " + path + "?",
       "rollout", {...target, action:"rollback"}));
   }
-  if (status !== "active" || percent === 100) {
+  if (!data.usage && (status !== "active" || percent === 100)) {
     controls.append(action("Unenroll", "Disable rollback and publish future updates immediately for " + path + "?",
       "rollout", {...target, action:"remove"}));
   }
@@ -249,7 +249,57 @@ function rollout(item) {
   return [name, states[status], guard, controls];
 }
 
+const usd = cents => (cents / 100).toLocaleString("en-US", {style:"currency", currency:"USD"});
+
+function usageRow(item) {
+  const names = {bytes:"Public transfer", requests:"Public requests", crashes:"Crash events", builds:"Remote builds"};
+  const format = n => item.metric === "bytes" ? bytes(n) : n.toLocaleString();
+  const label = element("div", names[item.metric]);
+  if (item.included) {
+    const bar = element("progress");
+    bar.max = item.included;
+    bar.value = Math.min(item.used, item.included);
+    bar.setAttribute("aria-label", names[item.metric] + " free allowance used");
+    label.append(bar);
+  }
+  return [label, format(item.used), format(item.included), format(item.over),
+    usd(item.cents) + " / " + format(item.unit), usd(item.estimateCents)];
+}
+
 const views = {
+  usage: {
+    title:"Usage preview", headers:["Meter", "Used", "Included", "Overage", "Rate", "Estimate"],
+    disabled:"Start with --cloud for monthly usage estimates.",
+    hint:"UTC calendar month across all apps. Rates apply proportionally above the free allowance. This preview never charges you.",
+    row:usageRow
+  },
+  builds: {
+    title:"Remote builds", headers:["App", "Platform", "Version", "Actions run", "Source", "Publisher feed"],
+    disabled:"Start with --cloud to register remote builds.",
+    empty:"Register a published multibuild receipt from your coordinator with server/register_build.py.",
+    hint:"Latest 100 publisher registrations. A match checks the stored feed digest. See Rollouts for public availability.",
+    row:item => {
+      const app = element("div", item.app);
+      app.append(element("small", item.channel + " · " + item.registered.slice(0, 10) + " UTC"));
+      const source = element("details");
+      source.append(element("summary", item.sourceCommit.slice(0, 10)), document.createTextNode(item.sourceCommit));
+      const feed = element("details");
+      feed.append(element("summary", item.currentFeed ? "Matches" : "Replaced"), element("div", item.feed),
+        element("div", item.sha256));
+      return [app, item.platform, item.version, "#" + item.workflowRun, source, feed];
+    }
+  },
+  diagnostics: {
+    title:"Crash diagnostics", headers:["App", "Cause", "Version", "Prior 7d", "Last 7d", "30d total", "Last seen"],
+    empty:"No crash summaries received in the past 30 days.",
+    disabled:"Crash collection is off. Start with --crashes to accept opt-in summaries.",
+    hint:"Top 100 issues by recent reports. Dates refer to receipt in UTC. The last seven days include today. Duplicate events count again.",
+    row:item => {
+      const app = element("div", item.app);
+      app.append(element("small", item.platform));
+      return [app, item.cause, item.version || "Unknown", item.previous, item.recent, item.reports, item.lastSeen];
+    }
+  },
   files: {
     title:"Published files", headers:["File", "Size", "Requests", "Transferred", "Access", ""],
     empty:"Publish with the custom provider to " + location.origin + "/releases/ink to see files here.",
@@ -302,13 +352,23 @@ const views = {
 };
 
 function render() {
-  const view = views[tab], items = data[tab], query = $("search").value.trim().toLowerCase();
+  const view = views[tab], items = tab === "usage" ? data.usage?.items : data[tab];
+  const query = $("search").value.trim().toLowerCase();
+  $("diagnosticMode").hidden = !items || !["diagnostics", "crashes"].includes(tab);
+  document.querySelectorAll("[data-view]").forEach(button =>
+    button.setAttribute("aria-pressed", String(button.dataset.view === tab)));
   $("newSettings").hidden = tab !== "settings" || !items;
   $("issue").hidden = tab !== "licenses" || !items;
-  $("search").hidden = !items || !items.length;
-  $("search").placeholder = "Filter " + tab;
+  $("search").hidden = !items || !items.length || tab === "usage";
+  $("search").placeholder = tab === "diagnostics" ? "Filter issues" : "Filter " + tab;
   $("title").textContent = view.title;
   $("hint").textContent = items ? view.hint : "";
+  if (tab === "usage" && data.usage) {
+    $("title").textContent = data.usage.month + " · " + usd(data.usage.estimateCents) + " estimated";
+  }
+  if (tab === "rollouts" && data.usage) {
+    $("hint").textContent = "Cloud enrolls feeds automatically. The first publication is live. Each replacement starts at 0%.";
+  }
   const rows = items?.filter(item => Object.values(item).some(value => String(value).toLowerCase().includes(query)));
   if (!rows?.length) {
     const message = !items ? view.disabled : query ? "No matches. Try a different filter." : view.empty;
@@ -331,6 +391,13 @@ function render() {
   $("result").replaceChildren(table);
 }
 
+document.querySelectorAll("[data-view]").forEach(button => {
+  button.onclick = () => {
+    tab = button.dataset.view;
+    $("search").value = "";
+    render();
+  };
+});
 document.querySelectorAll("[data-tab]").forEach(button => {
   button.onclick = () => {
     document.querySelector("[aria-current]").removeAttribute("aria-current");

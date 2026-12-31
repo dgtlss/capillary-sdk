@@ -1,5 +1,88 @@
 # Plugins
 
+## Official registry plugins
+
+Run `capillary registry list --kind plugin` to see the versioned modules. Review the [public registry](registry.md) sources before passing `--trust`. Install from the project root, or put the project directory immediately after the version. Pick the integrations you need.
+
+| Source | Installation | Trusted window grants |
+| --- | --- | --- |
+| [SQLite](../registry/plugins/sqlite/1.1.0/index.js) | `capillary registry install sqlite@1.1.0 --trust` | `.SQLite` |
+| [Auth](../registry/plugins/auth/1.1.0/index.js) | `capillary registry install auth@1.1.0 --host login.example.com --trust` | `.Secure`, `.HTTP` |
+| [Notifications](../registry/plugins/notifications/1.1.0/index.js) | `capillary registry install notifications@1.1.0 --trust` | `.Notifications` |
+| [Tray](../registry/plugins/tray/1.1.0/index.js) | `capillary registry install tray@1.1.0 --menu reset --trust` | App-wide Blood menu |
+| [Files](../registry/plugins/files/1.1.0/index.js) | `capillary registry install files@1.1.0 --trust` | `.FileSystem` |
+
+These integrations target macOS and Windows. Notifications also support Linux. The CLI verifies source hashes, copies the module to `web/capillary-plugins/NAME/index.js` (or the configured frontend) and enables the associated manifest settings. It preserves existing hosts and menu items. It runs no hooks. **Grant access separately** in `src/main.blood` and run `capillary inspect`. Every script in a granted window can access the underlying service. Keep untrusted scripts and remote content out of that window.
+
+Load your entry script with `<script type="module" src="main.js"></script>` and import the modules from that script. If a bundler replaces the frontend on build, keep a copy in its static assets directory so the same files reach the output. Check the resulting project with `capillary registry verify sqlite@1.1.0` or the corresponding exact ID. Verification checks file integrity and the presence of required settings. Review specific hosts, tray actions and window grants separately.
+
+### SQLite and files
+
+```js
+import { documents } from "./capillary-plugins/sqlite/index.js";
+import { records } from "./capillary-plugins/files/index.js";
+
+const drafts = await documents("drafts");
+await drafts.set("today", { body: "Café at noon" });
+const backups = records("backups");
+await backups.write("today", await drafts.get("today"));
+console.log(await backups.read("today"));
+```
+
+SQLite stores JSON by collection and ID in `capillary_documents` and binds all user data. The files example writes `backups/today.json` in app storage. Use short lowercase names beginning with a letter, with digits, underscores and hyphens allowed. Both stores return `undefined` for a missing record and preserve JSON null. Both expose `remove(id)`. Use `await backups.watch("today", handler)` to receive modification times and get a stop function. See [native service limits](services-mac.md) and [Windows storage](services-windows.md).
+
+### Auth
+
+Use your own HTTPS backend to issue a short-lived, single-use login code. The module exchanges that code, uses the OS credential store for the returned session token and checks session validity with the same host. No identity provider or server is bundled.
+
+```js
+import { auth } from "./capillary-plugins/auth/index.js";
+
+const session = auth("login.example.com");
+async function finishLogin(oneTimeCode) {
+  await session.signIn(oneTimeCode);
+  return session.signedIn();
+}
+// Call await session.signOut() when the user signs out.
+```
+
+Use an exact lowercase hostname of at most 240 characters in `services.http`. Configure the following JSON POST endpoints on a server you control. Enforce expiry, single use of login codes and authorization for every protected operation on the server.
+
+| Endpoint | Body | Response |
+| --- | --- | --- |
+| `/session/exchange` | `{"code":"…"}` | HTTP 200 with `{"token":"…"}` containing 1–1024 visible ASCII characters |
+| `/session/verify` | `{"token":"…"}` | HTTP 204 for a valid session, 401 for an invalid session |
+| `/session/revoke` | `{"token":"…"}` | HTTP 204 when revoked, 401 if already invalid |
+
+`signedIn()` returns false for a missing token or HTTP 401. Unexpected responses and network errors reject. Sign-out removes the local credential before requesting revocation. If that request fails, tell the user the server session could still be active. Never log credentials. Restrict `.Secure` and `.HTTP` to trusted windows and keep the host allowlist small.
+
+### Notifications and tray
+
+```js
+import { notifier } from "./capillary-plugins/notifications/index.js";
+import { onTray } from "./capillary-plugins/tray/index.js";
+
+const notify = notifier();
+const stop = onTray({ reset: () => document.querySelector("#reset").click() });
+await notify("Your export is ready"); // Defaults to the app name as title.
+// Call stop() when the view is disposed.
+```
+
+Identical pending notifications share a request. Delivery depends on OS settings. Tray items reference existing Blood menu IDs. Repeat `--menu` for multiple actions. A native handler can perform the action directly. To route a selected action to a page as above, put the following branch in `handle` before other menu handling and declare a `capillary.MenuItem` with ID `reset`.
+
+```blood
+if req.kind == .Menu && req.name == "reset" {
+    ui.emit("main", "tray", req.name)
+    return capillary.empty()
+}
+```
+
+The same menu item can fire from the application menu. For apps that stay open without a window, handle those actions in Blood. See [background work](desktop-background.md).
+
+### Update or remove a registry plugin
+
+Remove imports and review any local changes before moving the installed module directory out of the frontend. The CLI refuses to overwrite it. Install and verify the new exact version for an upgrade. For removal, disable unused built-ins and remove unused grants. Files uses `fs`. Auth uses `secure` and `http`, so keep any hosts needed by other features. Stored data persists after removal. Sign out before disabling auth.
+
 ## Try the notes app
 
 On macOS and Windows the [notes template](../templates/notes) stores notes in an app-local SQLite database. Start with a fresh app ID so the notebook has its own storage.
@@ -59,6 +142,7 @@ All JavaScript calls below are methods on `capillary`. The manager edits the ind
 | `http` | `services.http` | `.HTTP` | `http.request(url, options)` |
 | `process` | `services.process` | `.Process` | `process.run(name, input)` |
 | `notifications` | `desktop.notifications` | `.Notifications` | `notifications.show(title, body)` |
+| `tray --menu reset` | `desktop.tray` | App-wide | Handle `.Menu` in Blood |
 | `single-instance` | `desktop.singleInstance` | App-wide | No renderer call |
 
 File paths are relative to the app’s file storage. Use [`await capillary.fs.watch(path, handler)`](renderer.md#file-changes) for change notifications.

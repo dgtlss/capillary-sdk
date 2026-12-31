@@ -132,6 +132,10 @@ def verify_core():
 
 
 def verify_desktop():
+    run(*CLI, "smoke", "examples/native", "--timeout", "60")
+    if cli.SYSTEM == "macos":
+        for example in ("editor", "database"):
+            run(*CLI, "smoke", f"examples/{example}", "--timeout", "60")
     run(*CLI, "smoke", "examples/search", "--timeout", "45")
     with tempfile.TemporaryDirectory() as directory:
         log = Path(directory) / "sample file.log"

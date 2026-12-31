@@ -1,0 +1,6 @@
+{
+  "bytes":    {"included": 10737418240, "cents": 8},
+  "requests": {"included": 100000,      "cents": 2},
+  "crashes":  {"included": 1000,        "cents": 10},
+  "builds":   {"included": 5,           "cents": 100}
+}

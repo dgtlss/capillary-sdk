@@ -53,7 +53,6 @@ const tab = name => titles[name] || name;
 const services = c => ({...c.services, notifications:c.desktop?.notifications, "single-instance":c.desktop?.singleInstance});
 const enabled = value => Array.isArray(value) ? Boolean(value.length) : Boolean(value);
 const signedPlatform = () => ["macos","windows"].includes(state.platform);
-const times = n => n.toFixed(1)+" ms";
 
 function builds(rows) {
   if (!rows.length) return blank("No local outputs yet. Build or package this project to see its files here.");
@@ -228,14 +227,7 @@ function content() {
       <p>Configure <code>~/.config/capillary/release.json</code> with your ${state.platform === "macos" ? "identity and notary profile name" : "certificate thumbprint"}. The SDK validates these settings during signing. Studio only checks for the file and counts identities.</p>
       ${jump("Updates","Review release channels")}</div>`);
     case "Updates": return title + distribution(project,c);
-    case "Performance": {
-      const report = state.reports.profile;
-      return title + head("Three measured launches",button("profile","Run profile…","Performance")) +
-        (report ? `<div class="panel settings">${pair("Median navigation",times(report.startup))}${pair("Installed size",bytes(report.size))}
-          ${pair("Peak host memory",bytes(report.peak))}</div>` + head("Navigation by launch") +
-          table(["Launch","Time"],report.samples.map((value,i)=>[i+1,times(value)])) :
-          blank("Run a profile to measure navigation, installed size and peak host memory on this computer."));
-    }
+    case "Performance": return performanceView(c);
     case "Crashes": {
       const reports = state.reports.crashes;
       return title + head("Local reports",button("crashes","Scan reports…","refresh")) +
@@ -283,7 +275,8 @@ function render() {
     if (replacement && focus.selectionStart!=null)
       replacement.setSelectionRange(focus.selectionStart,focus.selectionEnd);
   }
-  status(active ? state.watcher : running ? `Running capillary ${running} ${state.detail} · Started ${date(state.started)}` : state.notice,state.failed);
+  const task = running==="profile" ? "Profiling "+name : `Running capillary ${running} ${state.detail}`;
+  status(active ? state.watcher : running ? `${task} · Started ${date(state.started)}` : state.notice,state.failed);
   document.body.dataset.page = page;
 }
 
@@ -311,6 +304,7 @@ async function read(sequence) {
   }
   const changed = state && next.selected !== state.selected;
   const streaming = state?.running==="dev" && next.running==="dev" && !changed && !sequence;
+  syncProfiler(next,changed);
   state = next;
   loadDrafts();
   pending = false;
@@ -337,14 +331,14 @@ function failed(error) {
   } else status(error.message,true);
 }
 
-async function request(kind, value="", project=0, table=0) {
+async function request(kind, value="", project=0, table=0, capture=0) {
   if (pending || !state || blocked(kind)) return;
   clearTimeout(timer);
   pending = true;
   document.body.setAttribute("aria-busy","true");
   status(["select","refresh"].includes(kind) ? "Reading project…" : "Waiting for the local SDK…");
   try {
-    const sequence = await capillary.invoke("studio.request",{kind,value,project,table});
+    const sequence = await capillary.invoke("studio.request",{kind,value,project,table,capture});
     await read(sequence);
   } catch (error) { failed(error); }
 }
@@ -373,7 +367,7 @@ document.addEventListener("click",event=>{
     navigate(b.dataset.page);
     if (!b.isConnected) $('nav [aria-current="page"]').focus();
   }
-  if (b?.dataset.action) request(b.dataset.action,b.dataset.value);
+  if (b?.dataset.action) request(b.dataset.action,b.dataset.value,0,0,Number(b.dataset.capture || 0));
 });
 document.addEventListener("change",event=>{
   const {id,value} = event.target;

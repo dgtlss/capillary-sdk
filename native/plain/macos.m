@@ -62,6 +62,18 @@ static BOOL validText(NSString *text) {
 }
 @end
 
+@interface PlainList : NSTableView
+@property (strong) NSArray<NSString *> *items;
+@property BOOL updating;
+@end
+@implementation PlainList
+- (void)keyDown:(NSEvent *)event {
+    if (self.doubleAction && (event.keyCode == 36 || event.keyCode == 76)) {
+        [self sendAction:self.doubleAction to:self.target];
+    } else [super keyDown:event];
+}
+@end
+
 @class PlainWindow;
 @interface PlainApp : NSObject <NSApplicationDelegate, NSMenuItemValidation>
 @property uint64_t session;
@@ -76,7 +88,7 @@ static BOOL validText(NSString *text) {
 - (void)send:(enum cap_kind)kind from:(PlainWindow *)source name:(NSString *)name value:(NSString *)value;
 @end
 
-@interface PlainWindow : NSObject <NSWindowDelegate, NSTextFieldDelegate>
+@interface PlainWindow : NSObject <NSWindowDelegate, NSTextFieldDelegate, NSTextViewDelegate, NSTableViewDelegate, NSTableViewDataSource>
 @property (weak) PlainApp *app;
 @property (strong) NSWindow *window;
 @property (strong) NSPanel *settings;
@@ -84,11 +96,18 @@ static BOOL validText(NSString *text) {
 @property (strong) NSMutableDictionary<NSString *, NSView *> *views;
 @property (strong) NSMutableDictionary<NSString *, NSString *> *kinds;
 @property (strong) NSMutableDictionary<NSString *, NSTextField *> *readouts;
+@property (strong) NSMutableDictionary<NSString *, NSString *> *submits;
 @end
 
 @implementation PlainWindow
 - (NSString *)value:(NSString *)name {
     NSString *kind = self.kinds[name];
+    if ([kind isEqual:@"heading"]) return @"";
+    if ([kind isEqual:@"editor"] || [kind isEqual:@"memo"]) return [[(NSTextView *)self.views[name] string] copy];
+    if ([kind isEqual:@"list"]) {
+        PlainList *list = (PlainList *)self.views[name];
+        return list.selectedRow < 0 ? @"" : list.items[list.selectedRow];
+    }
     if ([kind isEqual:@"progress"]) return @(lround([(NSProgressIndicator *)self.views[name] doubleValue])).stringValue;
     NSControl *view = (NSControl *)self.views[name];
     if ([kind isEqual:@"slider"]) return @(lround(view.doubleValue)).stringValue;
@@ -99,6 +118,26 @@ static BOOL validText(NSString *text) {
 
 - (void)update:(NSString *)name value:(NSString *)value {
     NSString *kind = self.kinds[name];
+    if ([kind isEqual:@"heading"]) return;
+    if ([kind isEqual:@"editor"] || [kind isEqual:@"memo"]) {
+        NSTextView *editor = (NSTextView *)self.views[name];
+        if (![editor.string isEqual:value]) {
+            editor.string = value;
+            [editor.undoManager removeAllActionsWithTarget:editor];
+            [editor scrollRangeToVisible:NSMakeRange(0, 0)];
+        }
+        return;
+    }
+    if ([kind isEqual:@"list"]) {
+        PlainList *list = (PlainList *)self.views[name];
+        NSUInteger row = [list.items indexOfObject:value];
+        if (list.selectedRow == (NSInteger)row) return;
+        list.updating = YES;
+        [list selectRowIndexes:[NSIndexSet indexSetWithIndex:row] byExtendingSelection:NO];
+        [list scrollRowToVisible:row];
+        list.updating = NO;
+        return;
+    }
     if (self.readouts[name]) self.readouts[name].stringValue = [value stringByAppendingString:@"%"];
     if ([kind isEqual:@"progress"]) {
         [(NSProgressIndicator *)self.views[name] setDoubleValue:value.doubleValue];
@@ -122,11 +161,100 @@ static BOOL validText(NSString *text) {
 
 - (void)controlTextDidChange:(NSNotification *)note { [self changed:note.object]; }
 
+- (void)submit:(NSControl *)sender {
+    NSString *target = self.submits[sender.identifier];
+    if (target && sender.enabled && self.app.windows[self.identifier] == self)
+        [self.app send:CAP_CONTROL from:self name:target value:@""];
+}
+
+- (BOOL)control:(NSControl *)control textView:(NSTextView *)editor doCommandBySelector:(SEL)command {
+    if (command != @selector(insertNewline:) || !self.submits[control.identifier]) return NO;
+    [self submit:control];
+    return YES;
+}
+
+- (NSInteger)numberOfRowsInTableView:(NSTableView *)table {
+    return ((PlainList *)table).items.count;
+}
+
+- (NSView *)tableView:(NSTableView *)table viewForTableColumn:(NSTableColumn *)column row:(NSInteger)row {
+    return [NSTextField labelWithString:((PlainList *)table).items[row]];
+}
+
+- (void)tableViewSelectionDidChange:(NSNotification *)note {
+    PlainList *list = note.object;
+    if (!list.updating && list.selectedRow >= 0) [self changed:list];
+}
+
+- (BOOL)textView:(NSTextView *)editor doCommandBySelector:(SEL)command {
+    if (command == @selector(insertTab:)) [editor.window selectNextKeyView:editor];
+    else if (command == @selector(insertBacktab:)) [editor.window selectPreviousKeyView:editor];
+    else return NO;
+    return YES;
+}
+
+- (BOOL)textView:(NSTextView *)editor shouldChangeTextInRange:(NSRange)range replacementString:(NSString *)text {
+    if (!text) return YES;
+    if ([text containsString:@"\0"] || [text containsString:@"\r"] || text.length > 4096) return NO;
+    NSString *next = [editor.string stringByReplacingCharactersInRange:range withString:text];
+    return [next lengthOfBytesUsingEncoding:NSUTF8StringEncoding] <= 4096;
+}
+
+- (void)textDidChange:(NSNotification *)note {
+    NSTextView *editor = note.object;
+    if (editor.editable && self.app.windows[self.identifier] == self)
+        [self.app send:CAP_CONTROL from:self name:editor.identifier value:[editor.string copy]];
+}
+
 - (NSView *)widget:(NSDictionary *)spec {
     NSString *kind = spec[@"kind"], *name = spec[@"id"], *label = spec[@"label"];
     if ([kind isEqual:@"dropdown"]) kind = @"select";
     NSView *view;
-    if ([kind isEqual:@"button"]) {
+    NSScrollView *scroll = nil;
+    if ([spec[@"submit"] length]) self.submits[name] = spec[@"submit"];
+    if ([kind isEqual:@"heading"]) {
+        NSTextField *heading = [NSTextField wrappingLabelWithString:label];
+        heading.font = [NSFont boldSystemFontOfSize:14];
+        view = heading;
+    } else if ([kind isEqual:@"list"] || [kind isEqual:@"editor"] || [kind isEqual:@"memo"]) {
+        scroll = [NSScrollView new];
+        scroll.borderType = NSBezelBorder;
+        scroll.hasVerticalScroller = YES;
+        scroll.autohidesScrollers = YES;
+        [scroll.heightAnchor constraintEqualToConstant:[spec[@"height"] doubleValue] ?: 144].active = YES;
+        if ([kind isEqual:@"list"]) {
+            PlainList *list = [PlainList new];
+            list.items = spec[@"items"];
+            list.headerView = nil;
+            list.allowsEmptySelection = NO;
+            list.style = NSTableViewStyleFullWidth;
+            list.rowHeight = 23;
+            list.columnAutoresizingStyle = NSTableViewUniformColumnAutoresizingStyle;
+            NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:name];
+            column.resizingMask = NSTableColumnAutoresizingMask;
+            [list addTableColumn:column];
+            list.delegate = self;
+            list.dataSource = self;
+            list.target = self;
+            if (self.submits[name]) list.doubleAction = @selector(submit:);
+            view = list;
+        } else {
+            NSTextView *editor = [NSTextView new];
+            editor.richText = NO;
+            editor.allowsUndo = YES;
+            editor.editable = [kind isEqual:@"editor"] && [spec[@"enabled"] boolValue];
+            editor.selectable = [spec[@"enabled"] boolValue];
+            editor.font = [NSFont systemFontOfSize:NSFont.systemFontSize];
+            editor.textContainerInset = NSMakeSize(3, 6);
+            editor.autoresizingMask = NSViewWidthSizable;
+            editor.verticallyResizable = YES;
+            editor.horizontallyResizable = NO;
+            editor.textContainer.widthTracksTextView = YES;
+            editor.delegate = self;
+            view = editor;
+        }
+        scroll.documentView = view;
+    } else if ([kind isEqual:@"button"]) {
         view = [NSButton buttonWithTitle:label target:self action:@selector(changed:)];
     } else if ([kind isEqual:@"toggle"]) {
         view = [NSButton checkboxWithTitle:label target:self action:@selector(changed:)];
@@ -179,7 +307,7 @@ static BOOL validText(NSString *text) {
     self.views[name] = view;
     self.kinds[name] = kind;
     [self update:name value:spec[@"value"]];
-    return view;
+    return scroll ?: view;
 }
 
 // Intrinsic control heights and a flipped scroll document keep long forms keyboard-accessible.
@@ -202,33 +330,54 @@ static BOOL validText(NSString *text) {
             separator.boxType = NSBoxSeparator;
             add(separator);
         }
+        NSStackView *row = nil;
+        NSString *rowID = nil;
         for (NSDictionary *spec in group) {
+            NSString *kind = spec[@"kind"], *name = spec[@"id"];
             NSView *view = [self widget:spec];
-            NSString *kind = spec[@"kind"];
-            if ([kind isEqual:@"button"]) {
-                NSStackView *row = [NSStackView stackViewWithViews:@[[NSView new], view]];
-                [view setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
+            NSString *next = spec[@"row"];
+            if (!next.length) row = nil;
+            else if (![rowID isEqual:next]) {
+                row = [NSStackView new];
+                row.orientation = NSUserInterfaceLayoutOrientationHorizontal;
+                row.distribution = NSStackViewDistributionFillEqually;
+                row.alignment = NSLayoutAttributeTop;
+                row.spacing = 14;
                 add(row);
-                continue;
             }
-            if (![kind isEqual:@"toggle"]) {
+            rowID = next;
+            NSView *cell = view;
+            if ([kind isEqual:@"button"] && !row) {
+                cell = [NSStackView stackViewWithViews:@[[NSView new], view]];
+                [view setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
+            } else if (![kind isEqual:@"toggle"] && ![kind isEqual:@"button"] && ![kind isEqual:@"heading"]) {
                 NSTextField *label = [NSTextField wrappingLabelWithString:spec[@"label"]];
                 label.textColor = NSColor.secondaryLabelColor;
-                id fieldElement = NSAccessibilityUnignoredDescendant(view);
+                id fieldElement = NSAccessibilityUnignoredDescendant(self.views[name]);
                 id captionElement = NSAccessibilityUnignoredDescendant(label);
                 [fieldElement setAccessibilityTitleUIElement:captionElement];
                 [captionElement setAccessibilityServesAsTitleForUIElements:@[fieldElement]];
-                NSTextField *readout = self.readouts[spec[@"id"]];
+                NSTextField *readout = self.readouts[name];
                 NSView *caption = label;
                 if (readout) {
-                    NSStackView *row = [NSStackView stackViewWithViews:@[label, [NSView new], readout]];
-                    row.alignment = NSLayoutAttributeFirstBaseline;
-                    caption = row;
+                    NSStackView *line = [NSStackView stackViewWithViews:@[label, [NSView new], readout]];
+                    line.alignment = NSLayoutAttributeFirstBaseline;
+                    caption = line;
                 }
-                add(caption);
-                [stack setCustomSpacing:4 afterView:caption];
+                NSStackView *field = [NSStackView stackViewWithViews:@[caption, view]];
+                field.orientation = NSUserInterfaceLayoutOrientationVertical;
+                field.alignment = NSLayoutAttributeLeading;
+                field.spacing = 4;
+                for (NSView *child in field.arrangedSubviews) {
+                    [child.widthAnchor constraintEqualToAnchor:field.widthAnchor].active = YES;
+                    [child setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+                }
+                cell = field;
             }
-            add(view);
+            if (row) {
+                [cell setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+                [row addArrangedSubview:cell];
+            } else add(cell);
         }
     }
     NSScrollView *scroll = [NSScrollView new];
@@ -248,6 +397,7 @@ static BOOL validText(NSString *text) {
     _views = [NSMutableDictionary dictionary];
     _kinds = [NSMutableDictionary dictionary];
     _readouts = [NSMutableDictionary dictionary];
+    _submits = [NSMutableDictionary dictionary];
     NSWindowStyleMask mask = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable;
     if ([spec[@"resizable"] boolValue]) mask |= NSWindowStyleMaskResizable;
     NSRect frame = NSMakeRect(0, 0, [spec[@"width"] doubleValue], [spec[@"height"] doubleValue]);
@@ -448,7 +598,8 @@ static NSMenu *submenu(NSMenu *bar, NSString *name) {
     NSArray *steps = decode([NSData dataWithContentsOfFile:[folder stringByAppendingPathComponent:@"steps.json"]]);
     if (!steps) steps = @[@{}];
     NSDictionary *roles = @{@"slider": NSAccessibilitySliderRole, @"progress": NSAccessibilityProgressIndicatorRole,
-                            @"select": NSAccessibilityPopUpButtonRole};
+                            @"select": NSAccessibilityPopUpButtonRole, @"list": NSAccessibilityTableRole,
+                            @"editor": NSAccessibilityTextAreaRole, @"memo": NSAccessibilityTextAreaRole};
     for (NSString *name in owner.views) {
         NSString *role = roles[owner.kinds[name]];
         if (!role) continue;
@@ -465,10 +616,26 @@ static NSMenu *submenu(NSMenu *bar, NSString *name) {
         NSString *name = step[@"control"];
         if (name) {
             NSString *kind = owner.kinds[name];
-            if ([kind isEqual:@"label"] || [kind isEqual:@"progress"]) exit(1);
+            if ([@[@"label", @"progress", @"memo", @"heading"] containsObject:kind]) exit(1);
             NSControl *view = (NSControl *)owner.views[name];
-            if (!view.enabled) exit(1);
-            if (step[@"key"]) {
+            if ([kind isEqual:@"editor"]) {
+                NSTextView *editor = (NSTextView *)view;
+                if (!editor.editable) exit(1);
+                [editor insertText:step[@"value"] replacementRange:NSMakeRange(0, editor.string.length)];
+            } else if (!view.enabled) exit(1);
+            else if ([step[@"key"] isEqual:@"enter"]) {
+                if (!owner.submits[name]) exit(1);
+                NSEvent *key = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint
+                    modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime
+                    windowNumber:view.window.windowNumber context:nil characters:@"\r"
+                    charactersIgnoringModifiers:@"\r" isARepeat:NO keyCode:36];
+                if ([kind isEqual:@"list"]) [view keyDown:key];
+                else {
+                    if (![view.window makeFirstResponder:view] || !view.currentEditor) exit(1);
+                    [view.currentEditor keyDown:key];
+                    [view.window makeFirstResponder:owner.window.initialFirstResponder];
+                }
+            } else if (step[@"key"]) {
                 if (![kind isEqual:@"slider"]) exit(1);
                 BOOL right = [step[@"key"] isEqual:@"right"];
                 unichar code = right ? NSRightArrowFunctionKey : NSLeftArrowFunctionKey;
@@ -478,7 +645,11 @@ static NSMenu *submenu(NSMenu *bar, NSString *name) {
                     windowNumber:view.window.windowNumber context:nil characters:characters
                     charactersIgnoringModifiers:characters isARepeat:NO keyCode:right ? 124 : 123]];
             } else if ([kind isEqual:@"button"]) [view performClick:nil];
-            else {
+            else if ([kind isEqual:@"list"]) {
+                PlainList *list = (PlainList *)view;
+                NSUInteger index = [list.items indexOfObject:step[@"value"]];
+                [list selectRowIndexes:[NSIndexSet indexSetWithIndex:index] byExtendingSelection:NO];
+            } else {
                 [owner update:name value:step[@"value"]];
                 if ([view isKindOfClass:NSTextField.class]) {
                     [NSNotificationCenter.defaultCenter postNotificationName:NSControlTextDidChangeNotification object:view];

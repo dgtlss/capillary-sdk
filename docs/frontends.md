@@ -1,10 +1,37 @@
 # Using a front-end build
 
-Capillary can package a compiled UI from React, Vue, Svelte or another browser toolchain. The webview receives the same `capillary` global as the plain HTML counter. Build for the browser. Keep native work in the Blood handler.
+Choose React, Vue, Svelte, Solid or vanilla JavaScript with Vite when you create a project. Each UI calls the same `capillary` global in the desktop webview. Blood owns the count and broadcasts changes from the UI and the native menu. Project creation works offline.
+
+## Generated projects
+
+Run `capillary new --interactive` or provide the [project choices](ecosystem.md#start-a-project) as flags. The default Counter increments and decrements. Tally tracks progress to twelve and supports undo. Both include Blood tests, a webview smoke test and `capillary.d.ts`.
+
+```sh
+capillary new Score --framework solid --template tally
+cd Score
+npm ci --ignore-scripts
+npm run build
+capillary smoke --minimum --appearance dark
+capillary dev
+```
+
+Use a current Node.js LTS with npm. Review the pinned dependencies before installing. Before the first build, `capillary smoke` exercises an offline JavaScript preview. After `npm run build`, the same command tests the compiled components, including menu events and button clicks.
+
+| Framework flag | Counter source | Tally source |
+| --- | --- | --- |
+| `--framework react` | [ui/main.jsx](../templates/counter-ui/react/main.jsx) | [ui/main.jsx](../templates/react/ui/main.jsx) |
+| `--framework vue` | [ui/Counter.vue](../templates/counter-ui/vue/Counter.vue) | [ui/Tally.vue](../templates/vue/ui/Tally.vue) |
+| `--framework svelte` | [ui/Counter.svelte](../templates/counter-ui/svelte/Counter.svelte) | [ui/Tally.svelte](../templates/svelte/ui/Tally.svelte) |
+| `--framework solid` | [ui/main.jsx](../templates/counter-ui/solid/main.jsx) | [ui/main.jsx](../templates/solid/ui/main.jsx) |
+| `--framework vanilla` | [ui/main.js](../templates/basic/web/main.js) | [ui/main.js](../templates/vanilla/ui/main.js) |
+
+**Vite replaces all of `web/` on every build.** Edit the components and stylesheet in `ui/`. Commit that folder, the Vite configuration and both npm manifests. Generated projects ignore `web/` and `node_modules/`. Repeat the install and build after cloning, and rebuild before `capillary package`. The packaged app needs no Node runtime.
+
+During development run `npm run watch` in one terminal and `capillary dev` in another. Vite writes local assets and Capillary reloads them in the desktop host. A standalone browser lacks the native bridge. For a project without a build step, select `--framework html` and edit `web/` directly.
 
 ## Vite example
 
-Start with `capillary new Notes --id dev.example.notes`. In the new project, set the manifest to the following.
+To configure an existing toolchain by hand, start with `capillary new Notes --id dev.example.notes`. In the new project, set the manifest to the following.
 
 ```json
 {

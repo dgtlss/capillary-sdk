@@ -1,5 +1,9 @@
 # Developer tools
 
+Download the VSIX from [GitHub Releases](https://github.com/dgtlss/capillary-sdk/releases/latest) and choose **Extensions → Install from VSIX**. Use **Check Toolchain** to diagnose missing dependencies, **Open Project in Studio** to profile the current app and **Open Developer Guide** to return here.
+
+The CLI points to the relevant guide when a command fails. Invalid JSON reports a filename, line and column. A misspelled setting such as `profiel` suggests `profile`. Diagnostics go to standard error so scripts can still read JSON from standard output.
+
 ## Generate a renderer contract
 
 With the SDK on PATH, create a counter and inspect its generated declarations.
@@ -122,7 +126,7 @@ Use Node.js 22 or later and run these commands from the SDK checkout. Packaging 
 ```sh
 cd vscode
 npm run package
-code --install-extension capillary-1.0.0.vsix
+code --install-extension capillary-1.1.0.vsix
 ```
 
 You can also select **Extensions: Install from VSIX** and choose the package. Open the Meter project folder in a trusted workspace. Run **Capillary: Generate TypeScript Declarations** from the Command Palette and type `capillary.invoke("` in a JavaScript or TypeScript file. The extension suggests names and signatures from the generated file. It also completes events for `on` and `once`.

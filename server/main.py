@@ -14,6 +14,7 @@ import sys
 import threading
 from urllib.parse import unquote
 
+import meter
 import store
 from store import Problem, publish_hosts, require
 
@@ -127,9 +128,10 @@ class Handler(BaseHTTPRequestHandler):
         require((create == "*" and match is None) or
                 (create is None and re.fullmatch(r'"[a-f0-9]{64}"', match or "")),
                 412, "Invalid write precondition.")
-        length = self.length(self.server.limit)
+        managed_feed = self.server.cloud and file.suffix in (".xml", ".appinstaller")
+        length = self.length(min(self.server.limit, store.FEED_LIMIT) if managed_feed else self.server.limit)
         digest = store.upload(db, self.server.root, path, self.rfile, length, match[1:-1] if match else None,
-                              rollouts=self.server.rollouts)
+                              rollouts=self.server.rollouts, cloud=self.server.cloud)
         self.respond(204 if match else 201, ETag=f'"{digest}"')
 
     def get(self, db, path):
@@ -170,7 +172,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(chunk)
                 remaining -= len(chunk)
         if not publisher:
-            store.count_transfer(db, path, length)
+            store.count_transfer(db, path, length, cloud=self.server.cloud)
 
     def route(self):
         path, method = self.path, self.command
@@ -197,7 +199,7 @@ class Handler(BaseHTTPRequestHandler):
                 if method == "GET" and path == "/v1/admin/overview":
                     return self.respond(200, store.overview(
                         db, server.crashes, server.licensing, config=server.config, adoption=server.adoption,
-                        rollouts=server.rollouts, health=bool(server.health)))
+                        rollouts=server.rollouts, health=bool(server.health), rates=server.rates))
                 if method == "POST":
                     if server.config and path == "/v1/admin/config":
                         store.configure(db, self.payload())
@@ -205,7 +207,7 @@ class Handler(BaseHTTPRequestHandler):
                     if server.rollouts and path == "/v1/admin/rollout":
                         data = self.payload()
                         require(data.get("action") != "probe")
-                        store.rollout(db, server.root, data, health=bool(server.health))
+                        store.rollout(db, server.root, data, health=bool(server.health), cloud=server.cloud)
                         return self.respond(204)
                     if path == "/v1/admin/availability":
                         store.availability(db, self.payload())
@@ -215,6 +217,10 @@ class Handler(BaseHTTPRequestHandler):
                     if server.licensing and path == "/v1/admin/revoke":
                         store.revoke(db, self.payload())
                         return self.respond(204)
+            if method == "POST" and server.cloud and path == "/v1/builds":
+                self.authorize(server.publish)
+                store.register_build(db, self.payload())
+                return self.respond(200, {"registered": True})
             if method == "GET" and server.config and path.startswith("/v1/config/"):
                 return self.respond(200, store.configuration(db, path[len("/v1/config/"):]))
             if method == "POST" and server.adoption and path == "/v1/adoption":
@@ -226,7 +232,7 @@ class Handler(BaseHTTPRequestHandler):
                 require("action" not in data)
                 return self.respond(200, store.rollout(db, server.root, dict(data, action="probe")))
             if method == "POST" and server.crashes and path == "/v1/crashes":
-                store.submit(db, self.payload())
+                store.submit(db, self.payload(), cloud=server.cloud)
                 return self.respond(204)
             if method == "POST" and server.licensing and re.fullmatch(
                     r"/v1/licenses/(activate|validate|deactivate)", path):
@@ -255,7 +261,12 @@ class Server(ThreadingHTTPServer):
     request_queue_size = 32
 
     def __init__(self, root, port, admin, publish, *, crashes=False, licensing=False, max_upload_mib=4096,
-                 config=False, adoption=False, rollouts=False, health=None):
+                 config=False, adoption=False, rollouts=False, health=None, cloud=False, pricing=None):
+        if pricing and not cloud:
+            raise ValueError("Use --pricing with --cloud.")
+        self.cloud = cloud
+        self.rates = meter.load(pricing) if cloud else None
+        rollouts = rollouts or cloud
         self.health = health if rollouts else None
         tokens = [admin, publish] + ([self.health] if self.health is not None else [])
         if not all(re.fullmatch(r"[!-~]{32,512}", token or "") for token in tokens) or len(set(tokens)) != len(tokens):
@@ -266,7 +277,7 @@ class Server(ThreadingHTTPServer):
             raise ValueError("Use --max-upload-mib between 1 and 1048576.")
         self.root, self.admin, self.publish = root, admin, publish
         self.crashes, self.licensing, self.limit = crashes, licensing, max_upload_mib * MIB
-        store.initialize(root)
+        store.initialize(root, cloud=cloud)
         self.pruned = store.now().date()
         self.slots = threading.BoundedSemaphore(32)
         super().__init__(("127.0.0.1", port), Handler)
@@ -304,6 +315,8 @@ def main():
                         help="private storage directory (default ~/.local/share/capillary/server)")
     parser.add_argument("--port", type=int, default=8787, help="loopback port (default 8787)")
     parser.add_argument("--max-upload-mib", type=int, default=4096, help="per-file limit (default 4096)")
+    parser.add_argument("--cloud", action="store_true", help="manage all feeds, link remote builds and estimate usage")
+    parser.add_argument("--pricing", type=Path, help="Cloud preview rates and free allowances (default server/pricing.json)")
     parser.add_argument("--crashes", action="store_true", help="accept opt-in crash summaries")
     parser.add_argument("--licensing", action="store_true", help="enable license and device endpoints")
     parser.add_argument("--config", action="store_true", help="publish per-app flags and remote settings")
@@ -315,12 +328,14 @@ def main():
     try:
         with Server(args.data_dir.expanduser(), args.port, os.getenv("CAPILLARY_ADMIN_TOKEN"),
                     os.getenv("CAPILLARY_PUBLISH_TOKEN"), crashes=args.crashes, licensing=args.licensing,
-                    config=args.config, adoption=args.adoption, rollouts=args.rollouts,
+                    config=args.config, adoption=args.adoption, rollouts=args.rollouts, cloud=args.cloud, pricing=args.pricing,
                     health=os.getenv("CAPILLARY_HEALTH_TOKEN"), max_upload_mib=args.max_upload_mib) as server:
             print(f"Capillary Server 3 listening on http://127.0.0.1:{args.port}/", flush=True)
             server.serve_forever()
     except KeyboardInterrupt:
         pass
+    except Problem as error:
+        parser.error(error.message)
     except (OSError, ValueError, sqlite3.Error) as error:
         parser.error(str(error))
 

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Contour</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="syntax.js" defer></script>
+  <script src="main.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="folder" viewBox="0 0 20 20"><path d="M2 15V5q0-1 1-1h5l2 2h6q1 0 1 1v2M2 15l2-6h15l-2 7H3q-1 0-1-1Z"/></symbol>
+    <symbol id="plus" viewBox="0 0 20 20"><path d="M10 3v14M3 10h14"/></symbol>
+    <symbol id="disk" viewBox="0 0 20 20"><path d="M4 2.5h9.5l4 4V16q0 1.5-1.5 1.5H4q-1.5 0-1.5-1.5V4q0-1.5 1.5-1.5ZM6 3v5h7V3M6 17v-5h8v5"/></symbol>
+    <symbol id="glass" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.8"/><path d="m13 13 4.5 4.5"/></symbol>
+    <symbol id="close" viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></symbol>
+    <symbol id="up" viewBox="0 0 20 20"><path d="M5 12l5-5 5 5"/></symbol>
+    <symbol id="down" viewBox="0 0 20 20"><path d="M5 8l5 5 5-5"/></symbol>
+    <symbol id="right" viewBox="0 0 20 20"><path d="m8 5 5 5-5 5"/></symbol>
+    <symbol id="sidebar" viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M8 3v14"/></symbol>
+    <symbol id="lines" viewBox="0 0 20 20"><path d="M7 5h10M7 10h10M7 15h10M3 5h.4M3 10h.4M3 15h.4"/></symbol>
+    <symbol id="target" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6"/><path d="M10 2v4m0 8v4M2 10h4m8 0h4"/></symbol>
+    <symbol id="check" viewBox="0 0 20 20"><path d="m3 10 5 5 9-10"/></symbol>
+    <symbol id="mountain" viewBox="0 0 20 20"><path d="m1 16 7-12 4 7 3-5 4 10H1ZM6 8l2 2 2-2"/></symbol>
+    <symbol id="map" viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M12 3v14M14.5 6h1M14.5 9h1M14.5 12h1"/></symbol>
+  </svg>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 19C3 13 12 3 19 3s11 11 11 17c0 7-6 10-13 9C9 28 1 26 2 19Z"/><path d="M6 19C7 14 14 7 19 7c4 0 7 9 7 13s-4 6-9 5C11 24 5 23 6 19Z"/><path d="M11 18c1-3 5-7 8-7 2 0 4 6 3 8-1 3-4 2-6 2-3 0-6-1-5-3Z"/></svg>
+      Contour
+      <button id="outline" title="Toggle sidebar (⌘B)" aria-label="Toggle sidebar" aria-pressed="true"><svg><use href="#sidebar"/></svg></button>
+    </div>
+    <div class="path"><span id="filetype"></span><strong id="filename"></strong><i id="dirty" hidden></i>
+      <svg><use href="#right"/></svg><span id="scope"></span>
+    </div>
+    <div class="tools">
+      <button id="new" title="New file (⌘N)" aria-label="New file"><svg><use href="#plus"/></svg></button>
+      <button id="open" title="Open local file (⌘O)"><svg><use href="#folder"/></svg>Open</button>
+      <button id="find" title="Find (⌘F)"><svg><use href="#glass"/></svg>Find<kbd>⌘F</kbd></button>
+      <button id="save" title="Save (⌘S)"><svg><use href="#disk"/></svg>Save</button>
+    </div>
+  </header>
+  <main>
+    <aside>
+      <h2>Outline <span id="total"></span></h2>
+      <nav id="symbols" aria-label="Document outline"></nav>
+      <section id="tile" hidden>
+        <h2><svg><use href="#mountain"/></svg>Heightmap</h2>
+        <button id="terrain" aria-label="Go to centre elevation sample" title="Go to sample"><canvas width="256" height="256"></canvas></button>
+        <div class="legend"><span id="low"></span><div></div><span id="high"></span></div>
+      </section>
+      <button id="sample" hidden><svg><use href="#mountain"/></svg>Open sample terrain</button>
+    </aside>
+    <article>
+      <section id="bar" hidden>
+        <svg><use href="#glass"/></svg>
+        <input id="query" aria-label="Find text" placeholder="Find in file" spellcheck="false" maxlength="512" autocomplete="off">
+        <button id="case" aria-pressed="false" title="Match case" aria-label="Match case">Aa</button>
+        <output id="matches" aria-live="polite"></output>
+        <button id="previous" title="Previous (⇧⌘G)" aria-label="Previous match"><svg><use href="#up"/></svg></button>
+        <button id="next" title="Next (⌘G)" aria-label="Next match"><svg><use href="#down"/></svg></button>
+        <button id="dismiss" aria-label="Close find" title="Close (Esc)"><svg><use href="#close"/></svg></button>
+      </section>
+      <section id="editor">
+        <div id="page">
+          <div id="active" aria-hidden="true"></div>
+          <div id="gutter" aria-hidden="true"></div>
+          <pre id="paint" aria-hidden="true"></pre>
+          <textarea id="code" aria-label="Source code" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off"></textarea>
+        </div>
+        <button id="minimap" title="Go to line" aria-label="Go to line on minimap"><canvas></canvas></button>
+      </section>
+    </article>
+  </main>
+  <div role="alert" id="notice" hidden><span></span><button aria-label="Dismiss error"><svg><use href="#close"/></svg></button></div>
+  <footer>
+    <span id="state" role="status"></span>
+    <span id="count"></span><span id="size"></span>
+    <button id="jump" title="Go to line (⌘L)"><svg><use href="#target"/></svg><span></span></button>
+    <span id="format"></span><span id="encoding">UTF-8</span><span id="language"></span>
+    <button id="toggleMap" title="Toggle minimap" aria-label="Toggle minimap" aria-pressed="true"><svg><use href="#map"/></svg></button>
+  </footer>
+</body>
+</html>

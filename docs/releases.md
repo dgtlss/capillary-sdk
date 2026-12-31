@@ -1,5 +1,15 @@
 # Capillary releases
 
+## 1.1.0
+
+Install the new SDK alongside 1.0 and run `capillary doctor`. Rebuild your app with the new SDK. Existing projects keep their app versions and permissions.
+
+- Start with [one-command installation](installation.md), the [interactive wizard](ecosystem.md), the [VS Code extension](developer-tools.md) or the [browser playground](https://usecapillary.com/playground).
+- Explore [Contour](../examples/editor/README.md) and [Quarry](../examples/database/README.md) on macOS. Quarry requires Python from Xcode Command Line Tools at runtime. Try [Takebook](../examples/native/README.md) for cross-platform native controls in Blood. Browse [plugins and community templates](registry.md).
+- [Assess an Electron or Tauri project](migrate.md), inspect its dependencies and review the migration plan before moving code.
+- Profile an app in [Studio](studio.md) and [compare matched builds](performance-comparison.md). Energy readings are operating system estimates for the measured processes.
+- Run [Capillary Cloud](server.md) on your own infrastructure. Connect [remote builds and signing](multibuild.md), manage channels and rollouts, and review opt-in diagnostics and metered usage. The included pricing model does not charge customers.
+
 ## 1.0.0
 
 The first public SDK brings the full desktop framework to macOS, Windows and Linux. Start with the [installation guide](sdk.md) or try the [Ledger cashbook](../examples/ledger/README.md).

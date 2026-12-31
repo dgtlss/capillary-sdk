@@ -1,0 +1,19 @@
+:root {
+  color-scheme: light dark;
+  font: 15px system-ui, sans-serif;
+  color: light-dark(#122d51, #f2f6ff);
+  background: light-dark(#f2f6ff, #101c2e);
+  --accent: light-dark(#1648bd, #91b4ff);
+}
+body { margin: 0; }
+main { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 12px; }
+[role=status] { font-size: 14px; font-weight: 600; }
+[role=timer] { font: 550 clamp(68px, 21vw, 116px)/1 system-ui; font-variant-numeric: tabular-nums; letter-spacing: -.055em; }
+progress { accent-color: var(--accent); width: 100%; margin-bottom: 12px; }
+button {
+  background: transparent; color: inherit; font: inherit; font-weight: 600;
+  width: 108px; padding: 10px; border-radius: 9px; border: 1px solid currentColor;
+}
+#toggle { color: light-dark(white, #101c2e); background: var(--accent); border-color: var(--accent); margin-right: 6px; }
+button:hover { opacity: .8; }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }

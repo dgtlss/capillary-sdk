@@ -80,6 +80,28 @@ jobs:
           set /p VERSION=<VERSION
           call capillary.cmd sdk verify build\sdk\capillary-sdk-%VERSION%.zip || exit /b 1
           call capillary.cmd smoke templates\basic --timeout 60 || exit /b 1
+          call capillary.cmd smoke examples\native --timeout 60 || exit /b 1
+      - name: Verify per-user SDK setup and removal
+        if: matrix.group == 'launch'
+        shell: pwsh
+        run: |
+          $compiler = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (!(Test-Path $compiler)) {
+            choco install nsis --yes --no-progress
+            if ($LASTEXITCODE) { throw 'NSIS installation failed' }
+          }
+          python tools/install_release.py --makensis $compiler
+          if ($LASTEXITCODE) { throw 'Could not create the SDK installer' }
+          $version = (Get-Content VERSION -Raw).Trim()
+          $setup = "build\sdk\installers\assets\capillary-sdk-$version-windows-x64.exe"
+          $root = "$env:LOCALAPPDATA\Programs\CapillarySDK"
+          if (Test-Path $root) { throw 'SDK already installed on this runner' }
+          if ((Start-Process $setup -ArgumentList /S -Wait -PassThru).ExitCode) { throw 'Setup failed' }
+          if ((& "$root\sdk\capillary.cmd" --version) -ne "Capillary $version") { throw 'Wrong SDK' }
+          & "$root\sdk\capillary.cmd" registry check
+          if ($LASTEXITCODE) { throw 'Incomplete registry' }
+          if ((Start-Process "$root\Uninstall.exe" -ArgumentList /S -Wait -PassThru).ExitCode) { throw 'Removal failed' }
+          if (Test-Path "$root\sdk\capillary.cmd") { throw 'SDK remains installed' }
       - name: Verify SDK and extracted applications
         if: matrix.group != 'signing' && matrix.group != 'benchmark' && matrix.group != 'launch'
         shell: cmd

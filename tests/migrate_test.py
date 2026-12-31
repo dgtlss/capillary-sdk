@@ -1,4 +1,4 @@
-"""Offline Electron conversion checks and a real webview round trip."""
+"""Offline Electron and Tauri conversion checks and an opt-in webview round trip."""
 import contextlib
 import io
 import json
@@ -24,8 +24,8 @@ class MigrationTests(unittest.TestCase):
         self.src = self.root / "Electron"
         shutil.copytree(ROOT / "tests/migrate/ping", self.src)
 
-    def migrate(self, output=None, success=True):
-        args = ["migrate", "electron", str(self.src)]
+    def migrate(self, output=None, success=True, framework="electron", flags=()):
+        args = ["migrate", framework, str(self.src), *flags]
         if output is not None:
             args.extend(["-o", str(output)])
         with patch("subprocess.Popen", side_effect=AssertionError("Started a process")), \
@@ -187,6 +187,176 @@ window.api.ping();
         manifest.rename(self.root / "manifest")
         manifest.symlink_to(self.root / "manifest")
         self.assertIn("links", self.migrate(success=False))
+
+    def test_guided_electron_compatibility_and_estimates(self):
+        (self.src / "more.js").write_text("clipboard.readText(); require('node:child_process');")
+        before = self.snapshot()
+        with patch("builtins.input", side_effect=["", "My Port", "dev.local.port", "y", str(self.app), "yes"]):
+            report = self.migrate(flags=["--guided"])
+        self.assertEqual(self.snapshot(), before)
+        self.assertEqual(cli.config_for(self.app)["id"], "dev.local.port")
+        self.assertEqual(cli.config_for(self.app)["name"], "My Port")
+        module = self.app / "web/electron-compat.mjs"
+        self.assertEqual(module.read_bytes(), (ROOT / "tools/electron-compat.mjs").read_bytes())
+        size = sum(p.stat().st_size for p in (self.app / "web").rglob("*") if p.is_file())
+        for text in ("Porting plan", ".ClipboardRead", ".Process", "No native permissions", "First reply",
+                     "Initial serial IPC", "Host and helpers", "Installed size", "not predicted savings",
+                     f"Planned web files: {size:,} bytes"):
+            self.assertIn(text, report)
+        self.assertNotIn("permissions:", (self.app / "src/main.blood").read_text())
+
+    def test_guided_skip_renderer_cancel_and_eof(self):
+        with patch("builtins.input", side_effect=["no", "", "", "no", "no"]):
+            self.assertIn("No project created", self.migrate(self.app, flags=["-i"]))
+        self.assertFalse(self.app.exists())
+        with patch("builtins.input", side_effect=EOFError):
+            self.assertIn("Input ended", self.migrate(self.app, success=False, flags=["-i"]))
+        self.assertFalse(self.app.exists())
+        with patch("builtins.input", side_effect=["no", "", "", "no", "yes"]):
+            self.assertIn("placeholder", self.migrate(self.app, flags=["-i"]))
+        self.assertIn("commands: []", (self.app / "src/main.blood").read_text())
+        self.assertFalse((self.app / "web/ui").exists())
+
+    def test_compat_does_not_replace_renderer_assets(self):
+        (self.src / "ui/index.html").write_text('<script src="../electron-compat.mjs"></script>')
+        (self.src / "electron-compat.mjs").write_text("/* existing */")
+        self.assertIn("Cannot add", self.migrate(self.app, success=False, flags=["--compat"]))
+        self.assertFalse(self.app.exists())
+
+    def tauri(self):
+        self.src = self.root / "Tauri"
+        native = self.src / "src-tauri"
+        (native / "capabilities").mkdir(parents=True)
+        (native / "src").mkdir()
+        (self.src / "dist").mkdir()
+        (self.src / "package.json").write_text(json.dumps({
+            "scripts": {"build": "exit 1"}, "dependencies": {"@tauri-apps/api": "2", "@tauri-apps/plugin-sql": "2"}
+        }))
+        (native / "tauri.conf.json").write_text(json.dumps({
+            "productName": "Notes", "version": "1.2.3", "build": {"frontendDist": "../dist", "beforeBuildCommand": "exit 1"},
+            "app": {"windows": [{"title": "Draft", "width": 625.0, "minHeight": 400, "resizable": False}, {}],
+                    "security": {"capabilities": ["primary", {"identifier": "extra", "permissions": ["dialog:default"]}]}},
+            "plugins": {"shell": {}}
+        }))
+        (native / "capabilities/default.json").write_text(json.dumps({
+            "identifier": "primary", "windows": ["main"], "remote": {"urls": ["https://example.org"]},
+            "permissions": ["core:window:default", {"identifier": "fs:allow-read", "allow": [{"path": "$HOME/**"}]}]
+        }))
+        (native / "Cargo.toml").write_text("""
+[dependencies]
+tauri = "2"
+tauri-plugin-clipboard-manager = { version = "2" }
+[dependencies.serde]
+version = "1"
+[build-dependencies]
+tauri-build = "2"
+""")
+        (native / "src/lib.rs").write_text("""// #[tauri::command] fn hidden() {}
+#[tauri::command]
+pub async fn save(text: String) {}
+fn main() { tauri::generate_handler![save]; }
+""")
+        (self.src / "dist/index.html").write_text('<script type="module" src="main.js"></script>')
+        (self.src / "dist/main.js").write_text("""import { invoke } from '@tauri-apps/api/core';
+await invoke('save', {text: 'note'});
+await window.__TAURI__.core.invoke("read");
+""")
+        return native
+
+    def test_tauri_scope_and_command_port(self):
+        native = self.tauri()
+        (native / "target").mkdir()
+        (native / "target/trap.rs").write_text("#[tauri::command] fn hidden() {}")
+        before = self.snapshot()
+        report = self.migrate(framework="tauri")
+        self.assertEqual(before, self.snapshot())
+        self.assertFalse(self.app.exists())
+        self.migrate(self.app, framework="tauri")
+        self.assertEqual(before, self.snapshot())
+        self.assertIn((self.app / "MIGRATION.md").read_text(encoding="utf-8"), report)
+        for text in ("Multiple Tauri windows", "tauri-plugin-clipboard-manager", ".ClipboardRead", ".SQLite",
+                     "serde", "tauri-build", "fs:allow-read", "allow/deny", "dialog:default", "remote webview",
+                     "src/lib.rs:2", "Rust command save", "generate_handler", "Tauri migration", "Initial serial IPC"):
+            self.assertIn(text, report)
+        self.assertNotIn("hidden", report)
+        self.assertNotIn("$HOME", report)
+        self.assertEqual(cli.config_for(self.app)["name"], "Notes")
+        source = (self.app / "src/main.blood").read_text()
+        for text in ('title: "Draft"', "width: 625", "min_height: 400", "resizable: false",
+                     'commands: ["read", "save"]', "not_migrated"):
+            self.assertIn(text, source)
+        self.assertNotIn("permissions:", source)
+        script = (self.app / "web/main.js").read_text()
+        self.assertIn("capillary.invoke('save', {text: 'note'})", script)
+        self.assertIn('capillary.invoke("read")', script)
+        self.assertNotIn("@tauri-apps", script)
+        self.assertFalse((self.app / "web/src-tauri").exists())
+
+    def test_tauri_v1_and_ambiguous_invokes(self):
+        native = self.tauri()
+        (native / "tauri.conf.json").write_text(json.dumps({
+            "package": {"productName": "Legacy"}, "build": {"distDir": "../dist"},
+            "tauri": {"allowlist": {"clipboard": {"readText": True}}, "windows": [{"title": "$injection"}]}
+        }))
+        script = """import { invoke } from '@tauri-apps/api/tauri';
+invoke('safe'); invoke(dynamic); invoke('cap.clipboard.read'); invoke('plugin:fs|read');
+"""
+        (self.src / "dist/main.js").write_text(script)
+        report = self.migrate(self.app, framework="tauri")
+        self.assertIn("allowlist.clipboard.readText", report)
+        self.assertIn("Ambiguous invoke", report)
+        self.assertEqual((self.app / "web/main.js").read_text(), script)
+        source = (self.app / "src/main.blood").read_text()
+        self.assertIn("commands: []", source)
+        self.assertIn('title: "Legacy"', source)
+        self.assertNotIn("$", source)
+
+    def test_tauri_guided_uses_reachable_calls_only(self):
+        native = self.tauri()
+        (self.src / "sources.ts").write_text("invoke<string>('typedOnly');")
+        (native / "capabilities/more.json").write_text('[{"identifier":"tools","permissions":["shell:allow-open"]}]')
+        (self.src / "dist/main.js").write_text("""
+window.__TAURI__.core.invoke("safe");
+window.__TAURI__.core.invoke("cap.forbidden");
+window.__TAURI__.core.invoke(name);
+window.__TAURI__.core.invoke("tooMany", 1, 2);
+""")
+        with patch("builtins.input", side_effect=["", "", "", "yes"]):
+            report = self.migrate(self.app, framework="tauri", flags=["--interactive"])
+        self.assertIn("invoke typedOnly", report)
+        self.assertIn("shell:allow-open", report)
+        self.assertIn("Port dynamic", report)
+        self.assertIn('commands: ["safe"]', (self.app / "src/main.blood").read_text())
+        self.assertFalse((self.app / "web/sources.ts").exists())
+
+    def test_control_characters_and_remote_versions_do_not_escape_the_report(self):
+        (self.src / "package.json").write_text(json.dumps({
+            "dependencies": {"evil\n## fake\x1b[31m": "https://user:secret@example.org/pkg"},
+        }))
+        report = self.migrate()
+        for token in ("\n## fake", "\x1b", "secret"):
+            self.assertNotIn(token, report)
+
+    def test_tauri_rejects_unsafe_files_and_destinations(self):
+        native = self.tauri()
+        manifest = native / "tauri.conf.json"
+        (self.root / "index.html").write_text("private")
+        for i, dist in enumerate(("../../", "https://example.org", ["/bad"])):
+            manifest.write_text(json.dumps({"build": {"frontendDist": dist}}))
+            app = self.root / str(i)
+            self.assertIn("placeholder", self.migrate(app, framework="tauri"))
+            self.assertNotIn("private", (app / "web/index.html").read_text())
+        self.assertIn("outside", self.migrate(native / "out", success=False, framework="tauri"))
+        for contents in ("invalid", '{"app":{"windows":false}}', '{"tauri":[]}'):
+            manifest.write_text(contents)
+            self.migrate(self.app, success=False, framework="tauri")
+            self.assertFalse(self.app.exists())
+        try:
+            manifest.rename(self.root / "outside")
+            manifest.symlink_to(self.root / "outside")
+        except OSError:
+            self.skipTest("Symbolic links unavailable")
+        self.assertIn("links", self.migrate(self.app, success=False, framework="tauri"))
 
     @unittest.skipUnless(os.environ.get("CAPILLARY_TEST_MIGRATE") == "1", "opt in to desktop smoke")
     def test_native_converted_project(self):

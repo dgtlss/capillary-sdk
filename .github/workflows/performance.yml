@@ -1,0 +1,90 @@
+name: Performance
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  release:
+    types: [published]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: macos-15
+    timeout-minutes: 45
+    outputs:
+      artifact: ${{ steps.archive.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install Blood 0.0.26
+        run: |
+          mkdir "$RUNNER_TEMP/blood"
+          cd "$RUNNER_TEMP/blood"
+          curl -fsSL --retry 3 -o blood.tar.gz https://github.com/anomalyco/blood/releases/download/v0.0.26/blood-0.0.26-macos-arm64.tar.gz
+          echo "d057a989731a975d68da322a5cee546b72dff5a0553ae9a7df0bf3cdbe2bf028  blood.tar.gz" | shasum -a 256 -c -
+          tar xzf blood.tar.gz
+          echo "$PWD" >> "$GITHUB_PATH"
+      - name: Check the harness and prepare matching source downloads
+        run: |
+          python3 -m unittest discover -s benchmarks -p 'test_compare*.py'
+          python3 -m unittest discover -s tests -p benchmark_test.py
+          python3 benchmarks/sources.py
+      - name: Measure 15 launches per framework and check Capillary Ledger
+        id: ledger
+        run: |
+          python3 benchmarks/compare.py --workload ledger --runs 15 --builds 5 --output build/performance/ledger.json
+          python3 benchmarks/check_ledger.py build/performance/ledger.json
+      - name: Check SDK navigation, IPC, native calls and packaged size
+        if: ${{ !cancelled() && (steps.ledger.outcome == 'success' || steps.ledger.outcome == 'failure') }}
+        run: python3 tools/benchmark.py --budget benchmarks/budgets/macos-arm64-hosted.json --output build/performance/sdk.json
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        id: archive
+        if: ${{ !cancelled() }}
+        with:
+          name: performance-${{ github.run_attempt }}
+          path: build/performance/
+          if-no-files-found: error
+          retention-days: 30
+
+  # Write access is restricted to an isolated job that never runs benchmark code.
+  publish:
+    needs: measure
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'release' && !github.event.release.prerelease) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: performance-feed
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Publish validated JSON and sources together on the performance branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.measure.outputs.artifact }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > results.zip
+          files=(ledger.json sdk.json capillary-ledger.zip electron-ledger.zip tauri-ledger.zip)
+          unzip -q results.zip "${files[@]}" -d latest
+          for file in "${files[@]}"; do
+            test -s "latest/$file" && test ! -L "latest/$file" || exit 1
+          done
+          gh auth setup-git
+          git init -b performance
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          existing=$(git ls-remote --heads origin refs/heads/performance)
+          if [[ -n "$existing" ]]; then
+            git fetch --depth=1 origin refs/heads/performance
+            git reset --mixed FETCH_HEAD
+          fi
+          git add "${files[@]/#/latest/}"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git diff --cached --quiet || git commit -m "Ledger measurements for $GITHUB_SHA"
+          git push origin HEAD:refs/heads/performance

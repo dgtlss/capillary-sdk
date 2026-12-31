@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+PackageIdentifier: Dgtlss.Capillary
+PackageVersion: "@VERSION@"
+PackageLocale: en-US
+Publisher: Nathan Langer
+PublisherUrl: https://github.com/dgtlss
+PackageName: Capillary SDK
+PackageUrl: https://github.com/dgtlss/capillary-sdk
+License: MIT
+LicenseUrl: https://github.com/dgtlss/capillary-sdk/blob/v@VERSION@/LICENSE
+ShortDescription: Build native desktop applications with Blood and web technologies.
+ReleaseNotesUrl: https://github.com/dgtlss/capillary-sdk/releases/tag/v@VERSION@
+ManifestType: defaultLocale
+ManifestVersion: 1.10.0

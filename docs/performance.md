@@ -1,6 +1,6 @@
 # Measuring Capillary
 
-See the [public SDK benchmark](ledger-benchmark.md) for the current comparison. Numbered development measurements below retain the labels of the builds tested.
+See the [1.1 Ledger comparison](performance-comparison.md) for Capillary, Electron and Tauri results, CPU time, estimated energy, source downloads and automated release checks. The [1.0.0 benchmark](ledger-benchmark.md) and earlier development measurements retain their original labels.
 
 Run from an SDK checkout with a desktop session.
 

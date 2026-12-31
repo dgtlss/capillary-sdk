@@ -105,7 +105,7 @@ class ComparisonTests(unittest.TestCase):
 
         def sample(app, *args):
             order.append(app)
-            return dict(readyMs=5, roundTripUs=1, sustainedUs=1, maskedUs=9, hostBytes=1, totalBytes=2,
+            return dict(readyMs=5, cpuMs=1, energyJ=2, roundTripUs=1, sustainedUs=1, maskedUs=9, hostBytes=1, totalBytes=2,
                         queryUs=[999, 40, 10, 30][order.count(app) - 1])
 
         with patch.object(compare, "build", build), patch.object(compare, "verified_sample", sample), \

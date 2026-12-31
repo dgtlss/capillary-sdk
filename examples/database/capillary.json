@@ -1,0 +1,7 @@
+{
+  "name": "Quarry",
+  "id": "dev.capillary.quarry",
+  "version": "1.1.0",
+  "profile": "performance",
+  "desktop": { "drop": true }
+}

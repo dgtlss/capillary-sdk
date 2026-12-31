@@ -3,8 +3,11 @@
   "license": "MIT",
   "displayName": "Capillary",
   "description": "Run Capillary desktop projects and complete Blood command and event names in the renderer.",
+  "icon": "icon.png",
+  "homepage": "https://usecapillary.com/",
+  "bugs": { "url": "https://github.com/dgtlss/capillary-sdk/issues" },
   "publisher": "dgtlss",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "engines": { "vscode": "^1.85.0" },
   "repository": { "type": "git", "url": "https://github.com/dgtlss/capillary-sdk.git", "directory": "vscode" },
   "categories": ["Programming Languages", "Other"],
@@ -16,6 +19,9 @@
   },
   "contributes": {
     "commands": [
+      { "category": "Capillary", "command": "capillary.doctor", "title": "Check Toolchain" },
+      { "category": "Capillary", "command": "capillary.studio", "title": "Open Project in Studio" },
+      { "category": "Capillary", "command": "capillary.docs", "title": "Open Developer Guide" },
       { "category": "Capillary", "command": "capillary.dev", "title": "Run in Development" },
       { "category": "Capillary", "command": "capillary.check", "title": "Check Project" },
       { "category": "Capillary", "command": "capillary.test", "title": "Run Blood Tests" },

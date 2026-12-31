@@ -3,3 +3,6 @@ contact_links:
   - name: Report a security issue privately
     url: https://github.com/dgtlss/capillary-sdk/security/advisories/new
     about: Share sensitive reports with the maintainers.
+  - name: Ask a question or show your app
+    url: https://github.com/dgtlss/capillary-sdk/discussions
+    about: Get help, propose a plugin or share something built with Capillary.

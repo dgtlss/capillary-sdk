@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import platform
 import plistlib
+import re
 import select
 import shutil
 import signal
@@ -238,6 +239,28 @@ def launch(command, work, env, workload):
                         time.sleep(0.05)
 
 
+def resource_usage(snapshot, children):
+    counters = [tuple(map(int, line.split())) for line in snapshot.splitlines()]
+    if len(counters) != 1 + len(children) or any(
+            len(row) != 3 or row[0] <= 0 or row[1] <= 0 or row[2] < 0 for row in counters):
+        raise RuntimeError("Incomplete process resource snapshot")
+    sizes, cpu, energy = zip(*counters)
+    # Zero can mean the kernel does not expose energy for this process.
+    return {"hostBytes": sizes[0], "totalBytes": sum(sizes),
+            "helpers": list(zip(children.values(), sizes[1:])),
+            "cpuMs": sum(cpu) / 1e6, "energyJ": sum(energy) / 1e9 if all(energy) else None}
+
+
+def power_state():
+    try:
+        reading = output("pmset", "-g", "batt", timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    source = re.search(r"drawing from '([^']+)'", reading)
+    level = re.search(r"InternalBattery-.*?(\d+)%", reading)
+    return {"source": source[1] if source else None, "batteryPercent": int(level[1]) if level else None}
+
+
 def sample(app, binary, work, env, workload="counter"):
     command = [binary]
     if app == "electron":
@@ -252,8 +275,8 @@ def sample(app, binary, work, env, workload="counter"):
             raise RuntimeError("Inconsistent launch timestamps")
         time.sleep(1)
         children = helpers(app, proc.pid, before)
-        memory = output(work / "footprint", str(proc.pid), *map(str, children))
-        host, *sizes = map(int, memory.splitlines())
+        snapshot = output(work / "footprint", str(proc.pid), *map(str, children))
+        usage = resource_usage(snapshot, children)
     for _ in range(20):
         time.sleep(0.1)
         if not children.keys() & processes().keys():
@@ -262,8 +285,7 @@ def sample(app, binary, work, env, workload="counter"):
         raise AmbiguousHelpers("Helper processes outlived the app. Cannot verify memory attribution.")
     row = {"readyMs": ready, "roundTripUs": round(report["elapsedMs"] * 1000 / report["calls"], 3),
            "sustainedUs": round(report["sustainedMs"] * 1000 / report["sustainedCalls"], 3),
-           "hostBytes": host, "totalBytes": host + sum(sizes),
-           "helpers": list(zip(children.values(), sizes))}
+           **usage}
     if workload == "ledger":
         row["maskedUs"] = round(report["maskedElapsedMs"] * 1000 / report["queryCalls"], 3)
         row["queryUs"] = round(report["queryElapsedMs"] * 1000 / report["queryCalls"], 3)
@@ -288,6 +310,19 @@ def stats(values):
     return {"median": statistics.median(values), "min": min(values), "max": max(values)}
 
 
+METRICS = ("readyMs", "roundTripUs", "sustainedUs", "hostBytes", "totalBytes", "cpuMs")
+LEDGER_METRICS = (*METRICS, "queryUs", "maskedUs")
+
+
+def summarize(result, workload):
+    metrics = LEDGER_METRICS if workload == "ledger" else METRICS
+    summary = {key: stats([row[key] for row in result["samples"]]) for key in metrics}
+    energy = [row["energyJ"] for row in result["samples"]]
+    summary["energyJ"] = stats(energy) if all(energy) else None
+    summary.update(warmBuildMs=stats(result["warmBuildMs"]), installedBytes=result["installedBytes"])
+    return summary
+
+
 def compare(work, apps, runs, builds, env, versions, workload="counter"):
     binaries, results = {}, {}
     for app in apps:
@@ -295,23 +330,21 @@ def compare(work, apps, runs, builds, env, versions, workload="counter"):
     for app in apps:
         results[app]["warmup"] = verified_sample(app, binaries[app], work, env, workload)
         results[app]["samples"] = []
+    start_power = power_state()
     for index in range(runs):
         offset = index % len(apps)
         for app in apps[offset:] + apps[:offset]:
             row = verified_sample(app, binaries[app], work, env, workload)
             results[app]["samples"].append(row)
             print(index + 1, app, row, flush=True)
-    metrics = ["readyMs", "roundTripUs", "sustainedUs", "hostBytes", "totalBytes"]
-    if workload == "ledger":
-        metrics.extend(("queryUs", "maskedUs"))
+    end_power = power_state()
     for app, result in results.items():
-        summary = {key: stats([row[key] for row in result["samples"]])
-                   for key in metrics}
-        summary.update(warmBuildMs=stats(result["warmBuildMs"]), installedBytes=result["installedBytes"])
-        result["summary"] = summary
-        print(app, json.dumps(summary, indent=2))
+        result["summary"] = summarize(result, workload)
+        print(app, json.dumps(result["summary"], indent=2))
     metadata = {"workload": workload} if workload != "counter" else {}
-    return {**metadata, "date": time.strftime("%Y-%m-%d"), "macOS": platform.mac_ver()[0],
+    return {**metadata, "schemaVersion": 1, "date": time.strftime("%Y-%m-%d"), "macOS": platform.mac_ver()[0],
+            "power": {"start": start_power, "end": end_power},
+            "architecture": platform.machine(), "commit": os.getenv("GITHUB_SHA"),
             "build": output("sw_vers", "-buildVersion"), "cpu": output("sysctl", "-n", "machdep.cpu.brand_string"),
             "memoryBytes": int(output("sysctl", "-n", "hw.memsize")), "versions": versions, "results": results}
 

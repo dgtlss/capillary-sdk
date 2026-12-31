@@ -1,0 +1,14 @@
+[
+  {"expect":{"take":"01   Docks at dawn","notes":"Ferry horn at 00:12.\nKeep the gulls at the end.","progress":"0"}},
+  {"control":"take","key":"enter","expect":{"decision":"Keep","progress":"16"}},
+  {"control":"clean","value":"true","expect":{"summary":"01   Docks at dawn   —   Keep · cleanup"}},
+  {"control":"take","value":"02   Station clock","expect":{"decision":"Pending","clean":"false","notes":"Clock chimes twice. Wind on the mic."}},
+  {"control":"notes","value":"Bell at 00:04\nWind 💨","expect":{"notes":"Bell at 00:04\nWind 💨"}},
+  {"control":"decision","value":"Cut","expect":{"progress":"33","summary":"01   Docks at dawn   —   Keep · cleanup\n02   Station clock   —   Cut"}},
+  {"control":"next","expect":{"take":"03   Footbridge","notes":"Footsteps on steel."}},
+  {"control":"query","value":"missing"},
+  {"control":"query","key":"enter","expect":{"message":"No matching takes","take":"03   Footbridge"}},
+  {"control":"query","value":"bell"},
+  {"control":"query","key":"enter","expect":{"take":"02   Station clock","notes":"Bell at 00:04\nWind 💨","decision":"Cut"}},
+  {"control":"take","value":"01   Docks at dawn","expect":{"clean":"true","decision":"Keep","message":"2 of 6 reviewed"}}
+]

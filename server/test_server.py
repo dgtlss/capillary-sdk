@@ -27,7 +27,9 @@ MIME = {"Content-Type": "application/msix", "Cache-Control": "public, max-age=31
 CREATE = {**MIME, "If-None-Match": "*"}
 
 
-class Origin(unittest.TestCase):
+class OriginCase(unittest.TestCase):
+    cloud = False
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -38,7 +40,7 @@ class Origin(unittest.TestCase):
 
     def start(self, enabled=True):
         self.server = main.Server(self.root, 0, self.admin, self.publish,
-                                  licensing=enabled, crashes=enabled, max_upload_mib=1,
+                                  cloud=self.cloud, licensing=enabled, crashes=enabled, max_upload_mib=1,
                                   config=enabled, adoption=enabled, rollouts=enabled, health=self.health)
         self.assertEqual(self.server.server_address[0], "127.0.0.1")
         self.host = "127.0.0.1:%d" % self.server.server_port
@@ -76,6 +78,8 @@ class Origin(unittest.TestCase):
         self.assertEqual(headers["Cache-Control"], "no-store")
         return json.loads(body)
 
+
+class Origin(OriginCase):
     def test_tokens_disabled_features_and_login(self):
         for tokens in [(None, self.publish), (self.admin, self.admin), ("short", self.publish)]:
             with self.assertRaises(ValueError):

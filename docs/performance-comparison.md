@@ -1,0 +1,79 @@
+# Capillary, Electron and Tauri performance
+
+The [Ledger comparison](../benchmarks/compare.py) builds release apps on the same Apple Silicon Mac. The three apps load the same page, generate one million transactions from seed 42 and verify every reply against totals computed independently in Python. This measures these implementations on the recorded machine. The Blood scan can use up to four threads. JavaScript and Rust scan on one thread.
+
+## Capillary 1.1.0 on Apple M5
+
+On 31 December 2026, we ran Capillary 1.1.0 with Blood 0.0.26, Electron 45.8.3 and Tauri 2.13.1 on a 16 GiB Mac running macOS 27.3. The table shows medians with observed ranges. Installed size is a single measurement.
+
+| Measurement | Capillary | Electron | Tauri |
+| --- | ---: | ---: | ---: |
+| Installed bytes | 720,402 | 262,834,558 | 6,445,722 |
+| Host and helpers (MiB) | 77.1 (75.1–113.4) | 102.1 (100.3–118.4) | 84.8 (83.3–92.5) |
+| First reply (ms) | 305 (241–437) | 340 (320–1,141) | 364 (270–467) |
+| Initial serial IPC (µs) | 80.0 (67.0–104.0) | 57.9 (48.5–106.9) | 155.0 (144.0–222.0) |
+| Later serial IPC (µs) | 54.3 (51.7–69.3) | 54.6 (50.3–213.9) | 134.7 (123.3–190.0) |
+| Masked sum (µs) | 156.2 (135.4–229.2) | 1,412.5 (1,217.7–1,849.0) | 458.3 (395.8–552.1) |
+| CPU time (ms) | 897 (647–1,086) | 1,154 (1,008–1,737) | 1,349 (1,099–1,809) |
+| Estimated energy (J) | 2.81 (2.15–3.36) | 4.33 (2.95–4.81) | 5.11 (4.04–6.10) |
+| Warm build (ms) | 277.5 (275.1–1,943.0) | 1,125.5 (1,044.3–1,177.0) | 585.4 (537.8–828.5) |
+
+Capillary recorded the smallest bundle and the lowest median CPU time and process energy estimate. Electron returned the initial serial reads fastest. Later reads were close between Capillary and Electron. The Mac ran on AC power with the battery at 100% at both observations.
+
+The [raw comparison](../benchmarks/results/macos-arm64-ledger-sdk-1.1.0.json) contains 15 measured launches per app. The runner repeated four Capillary and five Tauri launches after ambiguous WebKit helper attribution. The [separate SDK run](../benchmarks/results/macos-arm64-sdk-1.1.0.json) passed both the hosted and local Mac ceilings.
+
+## Reproduce the run
+
+Use a logged-in Apple Silicon Mac with Xcode Command Line Tools, Python 3.9+, Blood 0.0.26, Node 22.12+ with npm, and stable Rust with Cargo. Keep the screen awake and avoid launching other webviews. Allow several minutes, network access and a few GiB of temporary disk. Run from the SDK root.
+
+```sh
+python3 -m unittest discover -s benchmarks -p 'test_compare*.py'
+python3 benchmarks/sources.py
+python3 benchmarks/compare.py --workload ledger --runs 15 --builds 5 \
+  --cache-dir "$HOME/Library/Caches/capillary-comparison" \
+  --output build/performance/ledger.json
+python3 benchmarks/check_ledger.py build/performance/ledger.json
+python3 tools/benchmark.py --budget benchmarks/budgets/macos-arm64-hosted.json \
+  --output build/performance/sdk.json
+```
+
+The cache is optional. It holds Cargo, npm and Electron downloads. Each run uses new build targets and profiles. The SDK check measures navigation, batch and serial reads, native calls and installed Counter size separately. See [SDK timing boundaries](performance.md#what-each-number-means).
+
+## Download the matching apps
+
+The latest passing automated run provides [Capillary source](https://raw.githubusercontent.com/dgtlss/capillary-sdk/performance/latest/capillary-ledger.zip), [Electron source](https://raw.githubusercontent.com/dgtlss/capillary-sdk/performance/latest/electron-ledger.zip) and [Tauri source](https://raw.githubusercontent.com/dgtlss/capillary-sdk/performance/latest/tauri-ledger.zip). Extract a ZIP and follow its README on a Mac. Each includes the generated queries, expected answers, shared page and framework-specific build inputs. The bundles retain the benchmark name `Counter.app` and open a Ledger window. Dependencies are fetched during the build. The ZIPs contain no compiled applications or third-party runtimes.
+
+To inspect the exact projects for a specific SDK revision, run [the exporter](../benchmarks/sources.py) at that revision. It writes the same three ZIPs under `build/performance/` without installing any dependencies.
+
+## Measurement boundaries
+
+Each framework gets one excluded initial build, five timed unchanged builds, one excluded launch and 15 measured launches. Launch order rotates so each framework goes first five times. The harness requests background windows via macOS Launch Services. Its [renderer](../benchmarks/ledger/web/main.js) times serial operations with one request in flight.
+
+| JSON field | Measurement |
+| --- | --- |
+| `installedBytes` | Sum of regular files in the final bundle. Excludes symlinks, shared system libraries and external webviews. |
+| `warmBuildMs` | Unchanged local release build and bundling time. Each tool can reuse different work. |
+| `readyMs` | Start of the launch command to the first verified row count, including data generation. First paint may occur later. |
+| `roundTripUs`, `sustainedUs` | Average microseconds per serial read for 1,000 reads after 50 warmups, then 3,000 reads after both query passes. |
+| `queryUs`, `maskedUs` | Average microseconds per filtered sum including IPC, scan and verification. Both passes check boundaries, warm up 24 times and time 96 requests. The second pass uses masks in all three hosts. |
+| `hostBytes`, `totalBytes` | Physical footprint of the host alone and with its live helpers, sampled one second after the report. Peak and incremental system memory can differ. |
+| `cpuMs` | Cumulative user and kernel CPU time of those processes through that same snapshot, converted from Mach ticks. Parallel threads can accumulate more CPU time than wall time. |
+| `energyJ` | macOS process energy estimate from `proc_pid_rusage` V6 `ri_energy_nj`, summed in joules over the same processes. |
+
+The [snapshot helper](../benchmarks/footprint.c) counts each process once. Electron includes descendants and requires a renderer. For WebKit, exactly one new WebContent, GPU and Networking process must appear. The runner checks that the helpers disappear after closing the host. It retries ambiguous attribution up to three times, records discarded launches and keeps slow samples. Short-lived processes that exit before sampling and work in other services are outside the totals.
+
+Energy is **unavailable** when the SDK or kernel lacks the counter or any sampled process reports zero. Such samples contain `null`. A framework's energy summary is also `null` if any measured launch lacks a value. The runner falls back to V0 for CPU and footprint. These estimates exclude system-wide costs such as display power. They cannot predict battery life.
+
+The optional `power.start` and `power.end` observations come from `pmset -g batt` before and after the interleaved measured launches. They contain the power source and whole-machine battery percentage, each nullable. No per-app battery discharge is inferred. A plugged-in laptop can report 100% throughout the run while consuming power.
+
+## Public data and release checks
+
+Read the latest passing [Ledger JSON](https://raw.githubusercontent.com/dgtlss/capillary-sdk/performance/latest/ledger.json) and [SDK JSON](https://raw.githubusercontent.com/dgtlss/capillary-sdk/performance/latest/sdk.json). A website can fall back to the [1.1.0 snapshot](../benchmarks/results/macos-arm64-ledger-sdk-1.1.0.json) if the feed is unavailable. Display the run date, hardware and versions with each comparison.
+
+Ledger schema version 1 uses `results.capillary`, `results.electron` and `results.tauri`. Each has `warmup`, `samples`, `warmBuildMs`, `installedBytes` and `summary`. Each summarized metric has `median`, `min` and `max`, except for the single numeric installed size and nullable energy described above. Top-level fields include `date`, `macOS`, `build`, `architecture`, `cpu`, `memoryBytes`, `power`, `versions` and `commit` (null outside Actions).
+
+The [performance workflow](https://github.com/dgtlss/capillary-sdk/blob/main/.github/workflows/performance.yml) runs Mondays at 05:17 UTC, on release publication and on manual dispatch. The release event runs after publication. To require a passing check before publishing, call the reusable workflow from a release job and make publication depend on it. Releases created with the default Actions token may suppress downstream events.
+
+The [Ledger validator](../benchmarks/check_ledger.py) checks sample counts, resource totals and summaries for all three apps, then applies the [Ledger budget](../benchmarks/budgets/macos-arm64-ledger.json) only to Capillary. The [hosted SDK budget](../benchmarks/budgets/macos-arm64-hosted.json) allows more timing variation than the [local Mac limits](../benchmarks/budgets/macos-arm64.json). These initial ceilings catch large regressions. Calibrate tighter budgets on consistent hardware. Review energy separately because support varies.
+
+Failed checks preserve available measurements as Actions artifacts for 30 days. Only passing scheduled runs, stable releases and manual runs of the default branch update `performance/latest` in the public repository. Both reports and all three source ZIPs move together in one commit. Branch history retains previous published comparisons. Checked-in versioned samples remain unchanged.

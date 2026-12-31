@@ -29,6 +29,10 @@ pub struct Control {
     items: Vec<str> = []
     enabled: bool = true
     state: str = ""
+    // Native Window.controls only. Consecutive members of a row share its width.
+    row: str = ""
+    height: u32 = 0
+    submit: str = ""
 }
 
 @derive(std.Json)
@@ -117,10 +121,11 @@ priv fn percentage(value: str) -> bool {
 priv fn accepts_value(control: Control, value: str) -> bool {
     if value.len() > 4096 || value.contains("\u{0}") { return false }
     match control.kind {
-        "button" => value.is_empty()
+        "button" | "heading" => value.is_empty()
         "toggle" => value == "true" || value == "false"
-        "select" | "dropdown" => control.items.contains(value)
+        "select" | "dropdown" | "list" => control.items.contains(value)
         "slider" | "progress" => percentage(value)
+        "editor" | "memo" => !value.contains("\r")
         "label" | "text" | "search" => !value.contains("\n") && !value.contains("\r")
         _ => false
     }
@@ -128,13 +133,36 @@ priv fn accepts_value(control: Control, value: str) -> bool {
 
 priv fn valid_group(group: Vec<Control>, mut ids: Set<str>, native: bool) -> bool {
     if group.len() > 64 { return false }
-    for c in group {
+    let rows: Set<str> = Set.new()
+    let columns: u64 = 0
+    for i in 0..group.len() {
+        let c = group[i]
         if !identifier(c.id) || !ids.insert(c.id.clone()) || !label(c.label) { return false }
-        if !native && (c.kind == "label" || c.kind == "dropdown" || c.kind == "slider" || c.kind == "progress") {
+        let tall = c.kind == "list" || c.kind == "editor" || c.kind == "memo"
+        if !native && (tall || c.kind == "heading" || c.kind == "label" || c.kind == "dropdown"
+            || c.kind == "slider" || c.kind == "progress" || !c.row.is_empty() || !c.submit.is_empty()) {
             return false
         }
-        if !c.state.is_empty() && (c.kind == "button" || !state_key(c.state)) { return false }
-        if c.kind == "select" || c.kind == "dropdown" {
+        if c.height != 0 && (!tall || c.height < 64 || c.height > 1024) { return false }
+        if !c.row.is_empty() {
+            if c.kind == "heading" || !identifier(c.row) { return false }
+            if i == 0 || group[i - 1].row != c.row {
+                if !rows.insert(c.row.clone()) { return false }
+                columns = 0
+            }
+            columns += 1
+            if columns > 4 { return false }
+        }
+        if !c.submit.is_empty() {
+            if c.kind != "list" && c.kind != "text" && c.kind != "search" { return false }
+            let found = false
+            for target in group {
+                if target.id == c.submit && target.kind == "button" && target.enabled { found = true }
+            }
+            if !found { return false }
+        }
+        if !c.state.is_empty() && (c.kind == "button" || c.kind == "heading" || !state_key(c.state)) { return false }
+        if c.kind == "select" || c.kind == "dropdown" || c.kind == "list" {
             if c.items.is_empty() || c.items.len() > 128 { return false }
             let choices: Set<str> = Set.new()
             for item in c.items {
@@ -149,7 +177,8 @@ priv fn valid_group(group: Vec<Control>, mut ids: Set<str>, native: bool) -> boo
 priv fn accepts_change(group: Vec<Control>, id: str, value: str, from_user: bool) -> bool {
     for c in group {
         if c.id == id {
-            if from_user && (!c.enabled || c.kind == "label" || c.kind == "progress") { return false }
+            if from_user && (!c.enabled || c.kind == "label" || c.kind == "progress"
+                || c.kind == "memo" || c.kind == "heading") { return false }
             return accepts_value(c, value)
         }
     }

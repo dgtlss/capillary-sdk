@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "packages": [
     {
       "name": "paging",
@@ -17,6 +17,141 @@
       "files": {
         "backoff.blood": "0467e241fa5fc0c2bd3c37414dbb9e61cdb42499976f6cbbbf6a28eb11f17d9d",
         "package.blood": "99b52b79c4b5f89624fea383acc805c7a7bc5253c06ad75b864fb69196475437"
+      }
+    }
+  ],
+  "plugins": [
+    {
+      "name": "sqlite",
+      "version": "1.1.0",
+      "description": "Store JSON documents in named collections with parameterized SQLite queries.",
+      "platforms": [
+        "macos",
+        "windows"
+      ],
+      "permissions": [
+        ".SQLite"
+      ],
+      "settings": [
+        "services.sqlite"
+      ],
+      "files": {
+        "index.js": "8052cde26c19a6766caf25338a8e18ea98f66dc8a3f09cc7e6623d0b1fd21127"
+      }
+    },
+    {
+      "name": "auth",
+      "version": "1.1.0",
+      "description": "Exchange one-time codes over HTTPS and manage sessions in the OS credential store.",
+      "platforms": [
+        "macos",
+        "windows"
+      ],
+      "permissions": [
+        ".Secure",
+        ".HTTP"
+      ],
+      "settings": [
+        "services.secure",
+        "services.http"
+      ],
+      "files": {
+        "index.js": "728aff172beb5f61df7ed88e0ab1f8b25ebe283990821c8e18f3ffb21dfc5daf"
+      }
+    },
+    {
+      "name": "notifications",
+      "version": "1.1.0",
+      "description": "Send native notifications and combine duplicate requests in flight.",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "permissions": [
+        ".Notifications"
+      ],
+      "settings": [
+        "desktop.notifications"
+      ],
+      "files": {
+        "index.js": "10ba4fd75720807e5b203b5a9690f88f3863b32f06c2030c96435269d40dad59"
+      }
+    },
+    {
+      "name": "tray",
+      "version": "1.1.0",
+      "description": "Add native tray actions and route selected Blood menu events to a window.",
+      "platforms": [
+        "macos",
+        "windows"
+      ],
+      "permissions": [],
+      "settings": [
+        "desktop.tray"
+      ],
+      "files": {
+        "index.js": "bd68f333be8daf4c472120a4ab210e0040968c6e9baf38a5bb6d464050800763"
+      }
+    },
+    {
+      "name": "files",
+      "version": "1.1.0",
+      "description": "Read, write and watch JSON records in app-local files.",
+      "platforms": [
+        "macos",
+        "windows"
+      ],
+      "permissions": [
+        ".FileSystem"
+      ],
+      "settings": [
+        "services.fs"
+      ],
+      "files": {
+        "index.js": "93cf06ab843a0baaef52b0bc40edfd9a5598342f500da24f6b0aa56c0ebd2c4a"
+      }
+    }
+  ],
+  "templates": [
+    {
+      "name": "scratchpad",
+      "version": "1.0.0",
+      "description": "Edit a local draft with a native Save shortcut and the Storage permission.",
+      "author": "dgtlss",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "files": {
+        "capillary.json": "6784bac8ca28c8471794da15f6bb1a6f3704084ee58e0424de2af41b91c2dcdf",
+        "src/main.blood": "1ec7df65d6c3dbdc583ae9dddd9dbf579c18bbc9b1cc44c0717260948fc756f3",
+        "src/package.blood": "08e0dcef109bc943b2a9f0d2b75163e7c84116ed1584b981d4a46d8b3312e4dd",
+        "tests/smoke.js": "9841f5bbceb3f775b240dd06c9d27f8afab0020585c7aa3a024bf59839f1789e",
+        "web/index.html": "f634abf42baef6e80d7de09838c2cfc3f53a0595fc748154e6cbcc8bbdf35cb6",
+        "web/main.js": "08568b6039fe81a3247a3c2d03e6bbb112002a6fdde8bb35277c131f95f42927",
+        "web/style.css": "55f36be9ccf04156fe8e7c4cd858ab0ab7d8f58e08651c9b74e58a90f039c406"
+      }
+    },
+    {
+      "name": "focus",
+      "version": "1.0.0",
+      "description": "Run a 25-minute focus timer with pause, resume and a native Reset menu. No window permissions.",
+      "author": "dgtlss",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "files": {
+        "capillary.json": "934ea36e045ffe76070c9ce32f142aa32b86801899d59a62092fa06798d94833",
+        "src/main.blood": "f58889444bff026394d2a051d1d9ad71e4cd53658579a88c07b95346e1addef7",
+        "src/package.blood": "08e0dcef109bc943b2a9f0d2b75163e7c84116ed1584b981d4a46d8b3312e4dd",
+        "tests/smoke.js": "670d6f1ee09b1345c21cf509df3f041abefc2918d0a9af906468f1d0a633f007",
+        "web/index.html": "17668ceb067efe5a02855333d22dcc8c1794ee7119b278e2e0dbf71af16d5529",
+        "web/main.js": "948e4438dacd6249986caad3f64e99e240ffb06f55cdd6a318bd8aa60ce04720",
+        "web/style.css": "1008af23cb139fbdff711828f05246f0c32beee7be6306f091042b5b7e36ebab"
       }
     }
   ]

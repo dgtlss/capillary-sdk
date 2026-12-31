@@ -1,6 +1,6 @@
 # Moving an Electron app to Capillary
 
-Start with one window and one request. Keep the browser-compatible parts of your UI. Move the main process state and handlers into Blood, then replace preload calls with the injected `capillary` API. Capillary does not implement Electron's JavaScript modules or run Node in the packaged app.
+Run the [guided assistant](migrate.md#guided-migration) to inventory the app and generate a separate project. Start with one window and one request. Keep the browser-compatible parts of your UI. Move the main process state and handlers into Blood, then replace preload calls with the injected `capillary` API. Capillary does not implement Electron's JavaScript modules or run Node in the packaged app.
 
 | In Electron | In Capillary |
 | --- | --- |
@@ -17,6 +17,35 @@ Start with one window and one request. Keep the browser-compatible parts of your
 | Bundler output | Set `frontend` to the directory containing the compiled UI. See the [Vite guide](frontends.md) |
 | Application packaging | Run `capillary package` on the target operating system |
 | `autoUpdater` and update IPC | [Configure updates once](updates.md) with `capillary updates URL`. Native platform tools manage checks and installation for signed releases |
+
+## Use the compatibility module
+
+```sh
+capillary migrate electron ./MyApp --compat -o ./MyPort
+```
+
+This includes `web/electron-compat.mjs` in the output. Import it explicitly from a local ES module. For example, in `web/main.js` loaded by a `<script type="module" src="main.js"></script>` tag, use the following pattern after implementing and granting the example’s `read` command.
+
+```js
+import { app, ipcRenderer } from "./electron-compat.mjs";
+
+document.title = app.getName() + " " + app.getVersion();
+const changed = (_event, value) => { document.querySelector("output").value = value; };
+ipcRenderer.on("changed", changed);
+const value = await ipcRenderer.invoke("read");
+document.querySelector("output").value = value;
+window.addEventListener("pagehide", () => ipcRenderer.off("changed", changed));
+```
+
+| Export | Supported behavior |
+| --- | --- |
+| `app` | Synchronous `getName()` and `getVersion()` from the current app metadata |
+| `ipcRenderer.invoke` | One app command and zero or one JSON payload. Pack multiple values into an object. The command must already be granted on the window. |
+| `ipcRenderer.on`, `once`, `off`, `removeListener`, `removeAllListeners` | Listeners receive a frozen empty event object and one payload. Removal affects only subscriptions made through this module. |
+| `clipboard.readText()`, `clipboard.writeText(text)` | **Await both calls.** Only the system clipboard is supported. Grant `.ClipboardRead` or `.ClipboardWrite` as needed. |
+| `dialog.showMessageBox({ title, message, buttons })` | Requires `.Message`. Use the default OK button or an action followed by Cancel. The promise resolves to `{ response, checkboxChecked: false }`. |
+
+The module delegates to the existing window bridge. It adds no permissions or command grants and leaves Electron imports for manual replacement where the [direct conversion](migrate.md#which-electron-renderer-calls-change) could not handle them. Review every call that used synchronous results. Port main-process code, Node imports, `send`, sender metadata, path-returning dialogs and unsupported options explicitly.
 
 ## Port a counter command
 

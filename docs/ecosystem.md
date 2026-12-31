@@ -2,21 +2,23 @@
 
 ## Start a project
 
-Run `capillary new --interactive` and enter a directory, a template name or number, a display name and a reverse DNS app ID. Enter accepts the displayed default. Use a stable ID you control for a distributed app. Providing a path or flag skips the corresponding question. For example, the following command asks for the template and app name.
+Run `capillary new` in a terminal or use `capillary new --interactive` explicitly. Choose a directory, template, frontend where available, display name and reverse DNS app ID. The CLI shows the template’s existing capabilities and main window permissions before asking which ones to add. Enter accepts each default. Use names or numbers and separate multiple selections with commas. A flag skips its corresponding prompt.
 
 ```sh
 capillary new Journal --interactive --id dev.example.journal
+capillary new Score --framework react --template tally
+capillary new Counter --framework vue
 ```
 
-For automation, use `capillary new Journal --template react`. Without `--interactive`, a directory is required and the default template is `counter`. The CLI refuses to overwrite an existing directory.
+For automation, provide a directory and omit `--interactive`. The default is a plain HTML counter without optional grants. With redirected input, omitting the directory requires `--interactive`. The CLI refuses existing destinations and leaves no partial app on cancellation. Choose a stable app ID that you control before distributing an app.
 
 ## Build a frontend
 
-The four Vite templates implement the same tally. Blood owns the count and broadcasts changes from buttons and the native **Actions → Reset Tally** menu. A local JavaScript preview in `web/` makes the app usable immediately. Project creation runs no npm commands. For the framework version, review the source and lockfile, then use a recent Node.js LTS with npm. Run the build in the generated project.
+Use `--template counter` or `--template tally` with `--framework react`, `vue`, `svelte`, `solid`, `vanilla` (Vite) or `html` (no build). Other templates keep their own UI. The older shortcuts still work. For example, `--template svelte` means `--framework svelte --template tally`.
 
 ```sh
-capillary new Score --template svelte
-cd Score
+capillary new Goals --template tally --framework svelte
+cd Goals
 capillary smoke
 npm ci --ignore-scripts
 npm run build
@@ -24,16 +26,30 @@ capillary smoke --minimum --appearance dark
 capillary dev
 ```
 
-| Template | Editable UI entry |
-| --- | --- |
-| [vanilla](../templates/vanilla/ui/main.js) | `ui/index.html` and `ui/main.js` |
-| [react](../templates/react/ui/main.jsx) | `ui/main.jsx` |
-| [vue](../templates/vue/ui/Tally.vue) | `ui/Tally.vue` |
-| [svelte](../templates/svelte/ui/Tally.svelte) | `ui/Tally.svelte` |
+Project creation runs no npm commands. The first smoke test exercises the offline JavaScript preview. The second tests the compiled Svelte component. **Vite replaces the entire `web/` directory.** Edit `ui/` and run `npm run watch` alongside `capillary dev`. See [frontend builds](frontends.md) for component paths and the webview’s content security policy.
 
-**Vite replaces the entire `web/` directory.** Keep edits in `ui/`, including `ui/style.css`. Commit the sources, Vite configuration, `package.json` and `package-lock.json`. Generated projects ignore `web/` and `node_modules/`. Rebuild after cloning and before packaging. The desktop app loads local assets and needs no Node runtime.
+## Choose capabilities and permissions
 
-During development, run `npm run watch` alongside `capillary dev`. See [frontend builds](frontends.md) for routing and content security restrictions. The [Blood guide](blood.md) covers native handlers and commands.
+A capability enables a built-in plugin in `capillary.json`. A permission grants scripts in the main window access through `src/main.blood`. Choose each explicitly. Enabling SQLite alone leaves the window unable to run SQL. The following app can run SQL and write to the clipboard. Other windows retain their original grants.
+
+```sh
+capillary new Desk --framework solid --capability sqlite --permissions SQLite,ClipboardWrite
+capillary plugins Desk
+capillary inspect Desk
+```
+
+Repeat `--capability` and `--permission` or use comma-separated lists. The plural forms also work. An empty interactive answer or `none` keeps the original template settings, including SQLite for [Notes](plugins.md#try-the-notes-app). Service permissions require their matching capability. The wizard offers only applicable grants. The native-only starter has no webview settings.
+
+| Capability | Main window permission | Extra input |
+| --- | --- | --- |
+| `sqlite`, `secure`, `fs` | `SQLite`, `Secure`, `FileSystem` respectively | None |
+| `http` | `HTTP` | Repeat `--host api.example.com` for each exact hostname |
+| `process` | `Process` | Repeat `--executable worker` for each bundled helper |
+| `notifications` | `Notifications` | None |
+| `single-instance` | App-wide | None |
+| `tray` | App-wide | Repeat `--menu reset` for declared menu IDs. A single action is selected automatically in scripts |
+
+The core grants `Window`, `ClipboardRead`, `ClipboardWrite`, `OpenText`, `ImportFile`, `SaveText`, `Message` and `Storage` need no plugin. Run `capillary new --help` for the options. Review [plugin limits](plugins.md), [native services on macOS](services-mac.md) and [Windows services](services-windows.md) before choosing a target. Process allowlists still require you to bundle the trusted executables.
 
 ## Install a reviewed package
 
@@ -71,7 +87,7 @@ Commit the installed package and project manifests. Run `registry verify` agains
 
 ## Use a private index
 
-All three registry commands accept `--index`. A local file can optionally be pinned with `--sha256`. An HTTPS index requires a lowercase SHA-256 digest obtained through a trusted channel. Use a URL ending in `/index.json` without credentials, query or fragment. Downloads use the same base directory and reject redirects. The SDK has no default remote registry.
+The registry commands `list`, `install`, `verify`, `new` and `check` accept `--index`. A local file can optionally be pinned with `--sha256`. An HTTPS index requires a lowercase SHA-256 digest obtained through a trusted channel. Use a URL ending in `/index.json` without credentials, query or fragment. Downloads use the same base directory and reject redirects. The SDK has no default remote registry.
 
 ```sh
 capillary registry list --index ../reviewed/index.json
@@ -80,7 +96,7 @@ capillary registry verify paging@1.0.0 --index ../reviewed/index.json
 capillary registry list --index https://packages.example.org/blood/index.json --sha256 "$REVIEWED_SHA256"
 ```
 
-The format 1 [example index](../registry/index.json) is a JSON object with a `format` number and a `packages` array. Each entry includes a unique name and version pair, a printable description up to 240 characters and a `files` object mapping filenames to lowercase SHA-256 digests of the exact file bytes. Keep line endings stable across copies. Read a file digest with `shasum -a 256 FILE` or PowerShell `(Get-FileHash FILE -Algorithm SHA256).Hash.ToLowerInvariant()`.
+For a package-only index, use a JSON object with `"format": 1` and a `packages` array. The [bundled index](../registry/index.json) uses format 2 and also includes [plugins and community templates](registry.md). Each package entry includes a unique name and version pair, a printable description up to 240 characters and a `files` object mapping filenames to lowercase SHA-256 digests of the exact file bytes. Keep line endings stable across copies. Read a file digest with `shasum -a 256 FILE` or PowerShell `(Get-FileHash FILE -Algorithm SHA256).Hash.ToLowerInvariant()`.
 
 - Store files beneath `NAME/VERSION/` beside the index. Use short lowercase ASCII identifiers starting with a letter and containing letters, digits and underscores. The version consists of three decimal numbers without leading zeroes.
 - Include one `package.blood` containing only `Package { name: "NAME", version: "VERSION" }` and 1–63 UTF-8 Blood source files. Use flat filenames such as `paging.blood`. Links, nested paths, device names, `workspace.blood` and installation hooks are excluded.
@@ -88,7 +104,7 @@ The format 1 [example index](../registry/index.json) is a JSON object with a `fo
 
 ## SDK verification
 
-The offline tests cover prompts, lockfiles, registration, integrity checks, rollback and HTTPS policy. Set `CAPILLARY_TEST_VITE=1` on a desktop with the SDK build tools, npm and dependency access to exercise both the local preview and production webview for every framework. The test compares two consecutive builds byte for byte in a temporary project.
+The offline tests cover prompts, lockfiles, registration, integrity checks, rollback and HTTPS policy. Set `CAPILLARY_TEST_VITE=1` on a desktop with the SDK build tools, npm and dependency access to exercise both the local preview and production webview for Counter and Tally with every Vite frontend. The test compares two consecutive builds byte for byte in a temporary project. On macOS and Windows it also checks that a generated SQLite grant works and that a service without a grant stays inaccessible.
 
 ```sh
 python3 tests/registry_test.py

@@ -28,6 +28,11 @@ class PlainTests(unittest.TestCase):
             dict(id="scale", kind="slider", enabled=True, items=[]),
             dict(id="fill", kind="progress", enabled=True, items=[]),
             dict(id="result", kind="label", enabled=True, items=[]),
+            dict(id="list", kind="list", enabled=True, items=["A", "a"], submit="go"),
+            dict(id="notes", kind="editor", enabled=True, items=[]),
+            dict(id="preview", kind="memo", enabled=True, items=[]),
+            dict(id="title", kind="heading", enabled=True, items=[]),
+            dict(id="search", kind="search", enabled=True, items=[], submit="go"),
         ])
 
     def test_renderer_is_explicit_and_incompatible_with_web_integrations(self):
@@ -52,10 +57,24 @@ class PlainTests(unittest.TestCase):
             {"control": "text", "value": "\x00"}, {"control": "text", "value": "a\nb"},
             {"control": "text"}, {"control": "go", "value": "yes"}, {"expect": {"missing": "no"}},
             {"value": "orphan"}, {"typo": "go"},
+            {"control": "list", "value": "B"}, {"control": "list", "key": "left"},
+            {"control": "list", "key": "enter", "value": "A"}, {"control": "text", "key": "enter"},
+            {"control": "preview", "value": "x"}, {"control": "title", "value": ""},
+            {"control": "notes", "key": "enter"}, {"control": "notes", "value": "a\r\nb"},
+            {"control": "notes", "value": "💧" * 1025}, {"control": "notes", "value": "a\0b"},
         ]:
             self.script.write_text(json.dumps([step]))
             with self.subTest(step=step), self.assertRaises(cli.Problem):
                 plain._steps(self.script, self.window, cli.Problem)
+
+    def test_native_list_multiline_and_keyboard_steps(self):
+        steps = [
+            {"control": "list", "value": "a"}, {"control": "list", "key": "enter"},
+            {"control": "notes", "value": "a\nb", "expect": {"preview": "a\nb"}},
+            {"control": "notes", "value": "💧" * 1024}, {"control": "search", "key": "enter"},
+        ]
+        self.script.write_text(json.dumps(steps))
+        self.assertEqual(plain._steps(self.script, self.window, cli.Problem), steps)
 
     def test_native_form_choices_positions_and_read_only_expectations(self):
         steps = [{"control": "unit", "value": "cm"}, {"control": "scale", "key": "left"}]

@@ -21,6 +21,7 @@ def smoke(project, script, expected):
 
 def electron():
     guide = (ROOT / "docs/electron.md").read_text(encoding="utf-8")
+    guide = guide.split("## Port a counter command", 1)[1].split("## Check dependencies", 1)[0]
     grants, branch, button, listener, test = re.findall(r"```(?:html|blood|js)\n(.*?)\n```", guide, flags=re.S)
     with tempfile.TemporaryDirectory(prefix="capillary-port-") as tmp:
         project = Path(tmp) / "Tally"

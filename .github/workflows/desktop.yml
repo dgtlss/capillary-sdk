@@ -45,6 +45,14 @@ jobs:
           ./capillary doctor
           tools/check-core.sh
           python3 tests/cli_test.py
+          python3 tests/guidance_test.py
+          python3 tests/install_release_test.py
+          python3 tests/migrate_test.py
+          python3 tests/registry_public_test.py
+          python3 tests/scaffolds_test.py
+          python3 -m unittest discover -s studio/tests
+          python3 -m unittest discover -s server -p 'test_*.py'
+          python3 -m unittest discover -s benchmarks -p 'test_compare*.py'
           python3 tests/sdk_test.py
           python3 tests/docs.py
           node --test tests/*.test.mjs
@@ -60,6 +68,10 @@ jobs:
           ./capillary package ../MyApp
           if [[ "$RUNNER_OS" == Linux ]]; then
             dbus-run-session -- xvfb-run -a ./capillary smoke ../MyApp --timeout 60
+            dbus-run-session -- xvfb-run -a ./capillary smoke examples/native --timeout 60
           else
             ./capillary smoke ../MyApp --timeout 60
+            ./capillary smoke examples/native --timeout 60
+            ./capillary smoke examples/editor --timeout 60
+            ./capillary smoke examples/database --timeout 60
           fi

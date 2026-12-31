@@ -1,0 +1,25 @@
+namespace app
+
+@derive(Copy, std.Json)
+pub struct State {}
+pub fn start() -> State { State {} }
+
+pub fn configure() -> capillary.App {
+    capillary.App {
+        windows: [capillary.Window {
+            title: "Focus", width: 460, height: 330, min_width: 320, min_height: 260
+        }]
+        menu: [capillary.MenuItem { id: "reset", label: "Reset Timer", key: "r" }]
+    }
+}
+
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply fails { std.json.Bad } {
+    if req.kind == .Menu && req.name == "reset" { ui.emit("main", "reset", true) }
+    capillary.empty()
+}
+
+test "no window permissions are needed" {
+    let config = configure()
+    assert config.validate().is_none()
+    assert config.windows[0].permissions.len() == 0
+}

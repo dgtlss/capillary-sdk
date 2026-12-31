@@ -1,4 +1,4 @@
-"""Offline Electron inventory and conservative, single-window migration."""
+"""Offline Electron and Tauri inventory and conservative, single-window migration."""
 from bisect import bisect_right
 from collections import defaultdict
 from html.parser import HTMLParser
@@ -10,16 +10,24 @@ import re
 import shutil
 import tempfile
 
+from migrate_report import OPERATIONS, Plan, clean, service
+
 
 def commands(commands):
     parser = commands.add_parser("migrate", help="plan or scaffold a desktop app migration")
-    electron = parser.add_subparsers(required=True).add_parser("electron", help="inspect an Electron project offline")
-    electron.add_argument("path", type=Path, help="directory containing package.json")
-    electron.add_argument("-o", "--output", type=Path, help="write a scaffold into a new directory outside the source")
-    electron.set_defaults(migrate_action=run)
+    actions = parser.add_subparsers(required=True)
+    for kind, manifest in (("Electron", "package.json"), ("Tauri", "src-tauri/tauri.conf.json or tauri.conf.json")):
+        action = actions.add_parser(kind.lower(), help=f"inspect a {kind} project offline")
+        action.add_argument("path", type=Path, help=f"directory containing {manifest}")
+        action.add_argument("-o", "--output", type=Path, help="write into a new directory outside the source")
+        action.add_argument("-i", "--interactive", "--guided", action="store_true",
+                            help="review the plan and choose app details, renderer and destination")
+        if kind == "Electron":
+            action.add_argument("--compat", action="store_true", help="include the Electron renderer compatibility module")
+        action.set_defaults(migrate_action=run, framework=kind)
 
 
-SKIP = {"node_modules", "vendor", "coverage", "release", "out", "__pycache__"}
+SKIP = {"node_modules", "vendor", "coverage", "release", "out", "target", "__pycache__"}
 SCRIPTS = {".js", ".cjs", ".mjs", ".ts", ".tsx", ".jsx", ".mts", ".cts"}
 ASSETS = {".js", ".mjs", ".css", ".png", ".jpg", ".jpeg", ".svg", ".webp", ".ico", ".gif",
           ".avif", ".woff", ".woff2", ".ttf", ".otf", ".mp3", ".mp4", ".webm", ".wav"}
@@ -170,12 +178,18 @@ class Script:
             if name:
                 yield i, name
 
-    def inventory(self, report):
+    def inventory(self, report, permissions):
         for i, name in self.imports():
+            if service(name):
+                permissions.append(f"{self.location(i)}  {name} — {service(name)}")
             if not name.startswith((".", "/")):
                 report.append(f"{self.location(i)}  {name} — {advice(name)}")
         t = self.tokens
         for i, word in enumerate(t):
+            if word in ("nodeIntegration", "contextIsolation", "sandbox", "webSecurity", "allowRunningInsecureContent",
+                        "setPermissionRequestHandler", "setPermissionCheckHandler", "webviewTag"):
+                permissions.append(f"{self.location(i)}  {word} — audit renderer trust boundaries. "
+                                   "Keep isolation and replace privileged access with narrow commands.")
             if word not in ADVICE:
                 continue
             api = word
@@ -187,6 +201,9 @@ class Script:
                         api += " " + (literal(args[0]) or "(dynamic name)")
             elif not i or t[i-1] != "new":
                 continue
+            hint = OPERATIONS.get(api, OPERATIONS.get(word))
+            if hint:
+                permissions.append(f"{self.location(i)}  {api} — {hint}")
             report.append(f"{self.location(i)}  {api} — {ADVICE[word]}")
 
 
@@ -222,7 +239,22 @@ def forwarders(script, report):
     return exports
 
 
-def renderer(script, exports, grants, report):
+def apply_edits(script, edits, plan):
+    parts = []
+    cursor = 0
+    for start, stop, replacement, name in sorted(edits):
+        if name:
+            plan.grants.add(name)
+            plan.conversions.append(f"{script.location(start)}  → capillary.invoke({name})")
+        parts.append(script.source[cursor:script.matches[start].start()])
+        parts.append(replacement)
+        cursor = script.matches[stop-1].end()
+    parts.append(script.source[cursor:])
+    return "".join(parts)
+
+
+def renderer(script, exports, plan):
+    report = plan.actions
     t = script.tokens
     edits, direct = [], []
     binding = None
@@ -261,13 +293,7 @@ def renderer(script, exports, grants, report):
         edits.extend([(*binding, "", None), *direct])
     elif "ipcRenderer" in t:
         report.append(f"{script.name}  Review ipcRenderer manually. Use a sole import, a literal command and at most one payload.")
-    source = script.source
-    for start, stop, replacement, name in sorted(edits, reverse=True):
-        if name:
-            grants.add(name)
-            report.append(f"{script.location(start)}  → capillary.invoke({name})")
-        source = source[:script.matches[start].start()] + replacement + source[script.matches[stop-1].end():]
-    return source
+    return apply_edits(script, edits, plan)
 
 
 class Page(HTMLParser):
@@ -290,10 +316,11 @@ class Page(HTMLParser):
             self.report.append(f"HTML line {self.getpos()[0]}  Review <{tag}> and use local, relative resources.")
 
 
-def inventory(root, report):
+def inventory(root, report, extra=()):
     import cli
 
     files = {}
+    extensions = SCRIPTS | ASSETS | {".html"} | set(extra)
     for folder, dirs, names in os.walk(root):
         dirs[:] = sorted(d for d in dirs if d not in SKIP and not d.startswith(".")
                          and not cli.linked(Path(folder) / d))
@@ -304,7 +331,7 @@ def inventory(root, report):
             relative = path.relative_to(root).as_posix()
             if path.suffix.lower() == ".node":
                 report.append(f"{relative}  Native Node addon. Replace with a Blood service.")
-            if path.suffix.lower() in SCRIPTS | ASSETS | {".html"}:
+            if path.suffix.lower() in extensions:
                 files[relative] = path
     return files
 
@@ -318,8 +345,12 @@ def read_text(path, report):
     report.append(f"{path.name}  Skipped text over 2 MiB or invalid UTF-8. Review separately.")
 
 
+def window_defaults(config):
+    return dict(title=config["name"], width=900, height=600, min_width=320, min_height=240, resizable=True)
+
+
 def window(main, config, report):
-    result = dict(title=config["name"], width=900, height=600, min_width=320, min_height=240, resizable=True)
+    result = window_defaults(config)
     if not main:
         return result, None, None
     parent = posixpath.dirname(main.name)
@@ -337,19 +368,16 @@ def window(main, config, report):
             receiver = t[i-3]
         if len(constructors) > 1:
             report.append("Multiple BrowserWindow calls. Port each additional window with separate grants.")
-    if "title" in options and safe_label(literal(options["title"])):
-        result["title"] = literal(options.pop("title"))
-    if options.get("resizable") in (["true"], ["false"]):
-        result["resizable"] = options.pop("resizable") == ["true"]
-    for key, target, minimum in (("width", "width", 100), ("height", "height", 80),
-                                 ("minWidth", "min_width", 100), ("minHeight", "min_height", 80)):
-        value = options.get(key)
-        if value and len(value) == 1 and re.fullmatch("[0-9]{1,5}", value[0]) and minimum <= int(value[0]) <= 16384:
-            result[target] = int(options.pop(key)[0])
-    for size in ("width", "height"):
-        if result["min_" + size] > result[size]:
-            report.append(f"Reduced minimum {size} to fit the initial window.")
-            result["min_" + size] = result[size]
+    values = {}
+    for key, tokens in options.items():
+        if key == "title":
+            values[key] = literal(tokens)
+        elif tokens in (["true"], ["false"]):
+            values[key] = tokens == ["true"]
+        elif len(tokens) == 1 and re.fullmatch("[0-9]{1,5}", tokens[0]):
+            values[key] = int(tokens[0])
+    for key in window_options(result, values, report):
+        del options[key]
     prefs = fields(options.get("webPreferences", []))
     if prefs:
         del options["webPreferences"]
@@ -371,7 +399,28 @@ def window(main, config, report):
     return result, page, preload
 
 
-def assets(page, files, main, preload, exports, grants, report):
+def window_options(result, options, report):
+    used = set()
+    if isinstance(options.get("title"), str) and safe_label(options["title"]):
+        result["title"] = options["title"]
+        used.add("title")
+    if isinstance(options.get("resizable"), bool):
+        result["resizable"] = options["resizable"]
+        used.add("resizable")
+    for key, target, minimum in (("width", "width", 100), ("height", "height", 80),
+                                 ("minWidth", "min_width", 100), ("minHeight", "min_height", 80)):
+        value = options.get(key)
+        if isinstance(value, (int, float)) and minimum <= value <= 16384 and int(value) == value:
+            result[target] = int(value)
+            used.add(key)
+    for size in ("width", "height"):
+        if result["min_" + size] > result[size]:
+            report.append(f"Reduced minimum {size} to fit the initial window.")
+            result["min_" + size] = result[size]
+    return used
+
+
+def assets(page, files, transform, report, exclude=()):
     import cli
 
     output, pending = {}, [page]
@@ -380,7 +429,7 @@ def assets(page, files, main, preload, exports, grants, report):
         if name in output:
             continue
         path = files.get(name)
-        if (not path or name in (main, preload) or (name != page and path.suffix.lower() not in ASSETS)
+        if (not path or name in exclude or (name != page and path.suffix.lower() not in ASSETS)
                 or not re.fullmatch(r"[\w./ -]+", name) or len(name.encode()) > 1024
                 or path.stat().st_size > cli.MAX_WEB_FILE):
             report.append(f"{name}  Skipped unavailable or unsupported asset. Check the browser build.")
@@ -392,13 +441,17 @@ def assets(page, files, main, preload, exports, grants, report):
         if source is None:
             continue
         if name == page:
-            refs = Page(source, report).references
+            try:
+                refs = Page(source, report).references
+            except AssertionError:
+                report.append(f"{name}  Malformed HTML. Review the page manually.")
+                continue
         elif name.endswith(".css"):
             refs = re.findall(r"""(?:url\(\s*|@import\s+)["']?([^"')\s]+)""", re.sub(r"/\*.*?\*/", "", source, flags=re.S))
         else:
             script = Script(name, source)
             refs = [ref for i, ref in script.imports() if ref.startswith(".") and script.tokens[i] != "require"]
-            source = renderer(script, exports, grants, report)
+            source = transform(script)
         output[name] = source
         for ref in refs:
             if ref.startswith(("data:", "#")):
@@ -473,24 +526,46 @@ test "the migrated window has no native permissions" {{
 '''
 
 
-def analyze(root):
+def read_json(path):
     import cli
 
-    manifest = cli.local(root, "package.json")
-    if not manifest.is_file() or manifest.stat().st_size > MAX_TEXT:
-        raise cli.Problem("Expected an Electron directory with a regular package.json up to 2 MiB.")
-    package = json.loads(manifest.read_text(encoding="utf-8-sig"))
-    if not isinstance(package, dict):
-        raise cli.Problem("package.json must be an object.")
-    config = metadata(package)
-    deps, findings, actions = [], [], []
+    if not path.is_file() or path.stat().st_size > MAX_TEXT:
+        raise cli.Problem(f"Expected a regular {path.name} up to 2 MiB.")
+    try:
+        return json.loads(path.read_text(encoding="utf-8-sig"))
+    except RecursionError:
+        raise cli.Problem(f"{path.name} is too deeply nested.") from None
+
+
+def read_object(path):
+    import cli
+
+    value = read_json(path)
+    if not isinstance(value, dict):
+        raise cli.Problem(f"{path.name} must be an object.")
+    return value
+
+
+def dependencies(package, plan, suggest=advice):
+    import cli
+
     for group in ("dependencies", "devDependencies", "optionalDependencies", "peerDependencies"):
         entries = package.get(group, {})
         if not isinstance(entries, dict):
             raise cli.Problem(f"package.json {group} must be an object.")
         for name, spec in sorted(entries.items()):
             version = f" {spec}" if isinstance(spec, str) and re.fullmatch(r"[0-9.^~*xX|<>= -]+", spec) else ""
-            deps.append(f"{group}  {name}{version} — {advice(name)}")
+            plan.dependency(group, name, suggest(name), version)
+
+
+def analyze(root):
+    import cli
+
+    package = read_object(cli.local(root, "package.json"))
+    config = metadata(package)
+    plan = Plan("Electron", config, "")
+    dependencies(package, plan)
+    findings, actions = plan.findings, plan.actions
     files = inventory(root, findings)
     entry = package.get("main", "index.js")
     if not isinstance(entry, str):
@@ -504,7 +579,7 @@ def analyze(root):
             source = read_text(path, findings)
             if source is not None:
                 script = Script(name, source)
-                script.inventory(findings)
+                script.inventory(findings, plan.permissions)
                 if name == entry:
                     main = script
     if not main:
@@ -521,29 +596,52 @@ def analyze(root):
             exports = forwarders(Script(preload, read_text(files[preload], actions) or ""), actions)
         if not exports:
             actions.append(f"{preload}  No simple preload forwarders found. Port the bridge manually.")
-    grants = set()
-    web = assets(page, files, entry, preload, exports, grants, actions) if page and page.endswith(".html") else {}
-    if page not in web:
-        actions.append("Using a placeholder. Replace web/index.html with a local browser build.")
-        page = "index.html"
-        web = {page: f'<!doctype html><meta charset="utf-8"><title>{config["name"]}</title>'
-                     f'<h1>{config["name"]}</h1><p>See MIGRATION.md to connect your renderer.</p>\n'}
-    options["page"] = page
-    source = blood(options, grants, main, actions)
-    lines = ["# Electron migration report", "", "Offline static analysis. No scripts, builds or package managers were run.",
-             f"Main entry {entry}. One visible window. No native permissions.",
-             json.dumps(options, ensure_ascii=False), ""]
-    for title, items in (("Conversion plan and manual work", actions), ("Dependencies", deps),
-                         ("API and import inventory", findings), ("Renderer files", sorted(web))):
-        lines.extend([f"## {title}", ""])
-        lines.extend("    " + line for line in items or ["None detected."])
-        lines.append("")
-    lines.extend(["## Before running", "",
-                  "Review copied scripts, command grants, app id and dimensions. Port remaining handlers and test each user flow.",
-                  "Static matches can miss aliases, dynamic code, inline scripts and bundled resources. Only one page is planned.",
-                  "After review, run capillary inspect, capillary test and capillary smoke from the output directory.",
-                  "The default smoke checks page and bridge readiness only. Add your own tests/smoke.js for behavior.", ""])
-    return config, source, web, "\n".join(lines)
+    plan.entry = f"Main entry {entry}."
+    plan.main, plan.options = main, options
+    if page and page.endswith(".html"):
+        plan.web = assets(page, files, lambda script: renderer(script, exports, plan),
+                          actions, (entry, preload))
+    plan.options["page"] = page
+    return plan
+
+
+def placeholder(plan):
+    name = plan.config["name"]
+    plan.options["page"] = "index.html"
+    plan.actions.append("Using a placeholder. Replace web/index.html with a local browser build.")
+    plan.web = {"index.html": f'<!doctype html><meta charset="utf-8"><title>{name}</title>'
+                             f'<h1>{name}</h1><p>See MIGRATION.md to connect your renderer.</p>\n'}
+    plan.grants.clear()
+
+
+def guide(plan, args):
+    import cli
+    from scaffolds import ask
+
+    def confirm(prompt, default="no"):
+        while True:
+            answer = ask(prompt, default).lower()
+            if answer in ("yes", "y", "no", "n"):
+                return answer in ("yes", "y")
+            print("Answer yes or no.")
+
+    print(clean(f"{plan.framework} → {plan.config['name']}. {plan.entry}"))
+    if plan.web:
+        print(clean(f"Page: {plan.options['page']}. Commands: {', '.join(sorted(plan.grants)) or 'none'}."))
+        if not confirm("Copy the detected renderer and scaffold these commands", "yes"):
+            plan.conversions.clear()
+            plan.actions.append("Skipped the detected renderer and command migration at your request.")
+            plan.web.clear()
+    name = ask("App name", plan.config["name"])
+    if plan.options["title"] == plan.config["name"]:
+        plan.options["title"] = name
+    plan.config = cli.validate({**plan.config, "name": name, "id": ask("App id", plan.config["id"])})
+    if plan.framework == "Electron" and not args.compat:
+        args.compat = confirm("Include electron-compat.mjs for manual renderer imports")
+    if not args.output:
+        output = ask("New output directory or '-' for analysis only", "-")
+        if output != "-":
+            args.output = Path(output)
 
 
 def run(args):
@@ -551,18 +649,40 @@ def run(args):
 
     root = args.path.resolve()
     if not root.is_dir():
-        raise cli.Problem("Expected an Electron project directory containing package.json.")
-    if args.output:
-        dest = args.output.resolve()
-        if cli.linked(args.output) or dest.exists():
-            raise cli.Problem(f"{args.output} already exists. Choose a new directory.")
-        if any(parent.exists() and parent.samefile(root) for parent in dest.parents):
-            raise cli.Problem("Choose a new output directory outside the Electron source.")
-    config, source, web, report = analyze(root)
+        raise cli.Problem(f"Expected a project directory for {args.framework}.")
+    if args.framework == "Tauri":
+        import migrate_tauri
+        plan = migrate_tauri.analyze(root)
+    else:
+        plan = analyze(root)
+    if args.interactive:
+        guide(plan, args)
+    if not plan.web:
+        placeholder(plan)
+    if getattr(args, "compat", False):
+        name = "electron-compat.mjs"
+        if any(path.split("/")[0].casefold() == name for path in plan.web):
+            raise cli.Problem(f"Cannot add {name} over a renderer asset. Omit --compat.")
+        plan.web[name] = Path(__file__).with_name(name)
+        plan.actions.append("Import { ipcRenderer, clipboard, dialog, app } from web/electron-compat.mjs "
+                            "using a relative module path. Review async semantics. No imports are redirected automatically.")
+    config, web = plan.config, plan.web
+    source = blood(plan.options, plan.grants, plan.main, plan.actions)
+    report = plan.report()
     print(report)
     if not args.output:
         print("Analysis only. Use -o OUTPUT to create a project.")
         return
+    dest = args.output.resolve()
+    if cli.linked(args.output) or dest.exists():
+        raise cli.Problem(f"{args.output} already exists. Choose a new directory.")
+    if any(parent.exists() and parent.samefile(root) for parent in dest.parents):
+        raise cli.Problem(f"Choose a new output directory outside the {args.framework} source.")
+    if args.interactive:
+        from scaffolds import ask
+        if ask(clean(f"Write the reviewed scaffold to {dest}"), "no").lower() not in ("y", "yes"):
+            print("Analysis only. No project created.")
+            return
     dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         project = Path(tmp) / "app"
@@ -579,6 +699,6 @@ def run(args):
             if isinstance(data, Path):
                 shutil.copyfile(data, target)
             else:
-                target.write_text(data, encoding="utf-8")
+                target.write_bytes(data.encode("utf-8"))
         project.rename(dest)
     print(f"Created {dest}. Review MIGRATION.md before running.")

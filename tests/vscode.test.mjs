@@ -76,3 +76,14 @@ test("completion uses generated command or event signatures and replaces the dot
   assert.equal((await complete("capillary.once('"))[0].label, "changed");
   assert.equal(await complete("other.invoke('"), undefined);
 });
+
+test("Studio targets the selected root and help opens the public guide without a task", async t => {
+  const { vscode, tasks, commands, root } = await activate(t);
+  await commands.get("capillary.studio")();
+  assert.deepEqual([...tasks[0].execution.args], ["studio", "."]);
+  assert.equal(tasks[0].execution.cwd, root);
+  vscode.Uri = { parse: url => new URL(url) };
+  vscode.env = { openExternal: url => url.href };
+  assert.equal(await commands.get("capillary.docs")(), "https://usecapillary.com/docs#guide-developer-tools");
+  assert.equal(tasks.length, 1);
+});

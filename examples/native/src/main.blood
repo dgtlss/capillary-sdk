@@ -1,0 +1,134 @@
+namespace app
+
+priv struct Take {
+    name: str
+    notes: str
+    decision: str = "Pending"
+    clean: bool = false
+}
+
+pub struct State {
+    priv takes: Vec<Take>
+    priv selected: u64 = 0
+    priv query: str = ""
+}
+
+pub fn start() -> State {
+    State { takes: [
+        Take { name: "01   Docks at dawn", notes: "Ferry horn at 00:12.\nKeep the gulls at the end." },
+        Take { name: "02   Station clock", notes: "Clock chimes twice. Wind on the mic." },
+        Take { name: "03   Footbridge", notes: "Footsteps on steel." },
+        Take { name: "04   Ferry crossing", notes: "Low engine rumble under the announcement." },
+        Take { name: "05   Market stalls", notes: "Clear voices near the flower stand." },
+        Take { name: "06   Rain on glass", notes: "Loop from 00:18 to 00:42." }
+    ] }
+}
+
+pub fn configure() -> capillary.App {
+    let initial = start()
+    let names: Vec<str> = []
+    for take in initial.takes { names.push(take.name.clone()) }
+    capillary.App {
+        windows: [capillary.Window {
+            title: "Takebook — Harbour walk", width: 740, height: 650, min_width: 520, min_height: 380
+            controls: [
+                capillary.Control { id: "query", kind: "search", label: "Find a take by name or note", submit: "find" },
+                capillary.Control { id: "find", label: "Find Next", row: "navigation" },
+                capillary.Control { id: "next", label: "Next Pending", row: "navigation" },
+                capillary.Control { id: "take", kind: "list", row: "review", label: "Field recordings",
+                    height: 176, items: names, value: initial.takes[0].name.clone(), submit: "keep" },
+                capillary.Control { id: "notes", kind: "editor", row: "review", label: "Listening notes", height: 176 },
+                capillary.Control { id: "decision", kind: "dropdown", row: "status", label: "Decision",
+                    items: ["Pending", "Keep", "Cut"], value: "Pending" },
+                capillary.Control { id: "progress", kind: "progress", row: "status", label: "Reviewed", value: "0" },
+                capillary.Control { id: "keep", label: "Keep Take", row: "actions" },
+                capillary.Control { id: "clean", kind: "toggle", label: "Needs cleanup", row: "actions", value: "false" },
+                capillary.Control { id: "summary", kind: "memo", label: "Edit list", height: 112 },
+                capillary.Control { id: "message", kind: "label", label: "Review status" }
+            ]
+        }]
+        menu: [
+            capillary.MenuItem { id: "find", label: "Find Next", key: "g" },
+            capillary.MenuItem { id: "next", label: "Next Pending", key: "n" },
+            capillary.MenuItem { id: "keep", label: "Keep Take", key: "k" }
+        ]
+    }
+}
+
+// Wrap once, starting after the current take. A miss preserves the selection.
+priv fn advance(mut state: State, pending: bool) -> bool {
+    let query = std.text.lower(state.query.trim())
+    for offset in 0..state.takes.len() {
+        let index = (state.selected + offset + 1) % state.takes.len()
+        let take = state.takes[index]
+        let matches = if pending { take.decision == "Pending" }
+            else { query.is_empty() || std.text.lower(take.name).contains(query) || std.text.lower(take.notes).contains(query) }
+        if matches {
+            state.selected = index
+            return true
+        }
+    }
+    false
+}
+
+priv fn render(state: State, mut ui: capillary.UI, message: str) {
+    let current = state.takes[state.selected]
+    ui.control("main", "take", current.name)
+    ui.control("main", "notes", current.notes)
+    ui.control("main", "decision", current.decision)
+    ui.control("main", "clean", if current.clean { "true" } else { "false" })
+    let count: u64 = 0
+    let summary = ""
+    for take in state.takes {
+        if take.decision == "Pending" { continue }
+        count += 1
+        if !summary.is_empty() { summary.push("\n") }
+        summary.push("${take.name}   —   ${take.decision}")
+        if take.clean && take.decision == "Keep" { summary.push(" · cleanup") }
+    }
+    if count == 0 { summary = "Mark a take Keep or Cut to add it here." }
+    ui.control("main", "summary", summary)
+    ui.control("main", "progress", "${100 * count / state.takes.len()}")
+    ui.control("main", "message", if message.is_empty() { "$count of ${state.takes.len()} reviewed" } else { message })
+}
+
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply fails { std.json.Bad } {
+    let message = ""
+    if req.kind == .Control || req.kind == .Menu {
+        match req.name {
+            "take" => {
+                let name = req.decode<str>()?
+                for i in 0..state.takes.len() {
+                    if state.takes[i].name == name { state.selected = i }
+                }
+            }
+            "query" => { state.query = req.decode<str>()?; return capillary.empty() }
+            "notes" => { state.takes[state.selected].notes = req.decode<str>()?; return capillary.empty() }
+            "decision" => state.takes[state.selected].decision = req.decode<str>()?
+            "clean" => state.takes[state.selected].clean = req.decode<str>()? == "true"
+            "keep" => state.takes[state.selected].decision = "Keep"
+            "find" => { if !advance(mut state, false) { message = "No matching takes" } }
+            "next" => { if !advance(mut state, true) { message = "All takes reviewed" } }
+            _ => return capillary.unknown()
+        }
+    } else if req.kind != .Ready { return capillary.empty() }
+    render(state, mut ui, message)
+    capillary.empty()
+}
+
+test "search wraps through notes and keeps the selection on a miss" {
+    let state = start()
+    state.query = " FERRY "
+    assert advance(mut state, false) && state.selected == 3
+    assert advance(mut state, false) && state.selected == 0
+    state.query = "missing"
+    assert !advance(mut state, false) && state.selected == 0
+}
+
+test "next pending skips decisions and stops once the review is done" {
+    let state = start()
+    state.takes[1].decision = "Keep"
+    assert advance(mut state, true) && state.selected == 2
+    for i in 0..state.takes.len() { state.takes[i].decision = "Cut" }
+    assert !advance(mut state, true) && state.selected == 2
+}

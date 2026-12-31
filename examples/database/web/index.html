@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Quarry</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="main.js"></script>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="folder" viewBox="0 0 20 20"><path d="M2 15V4a1 1 0 0 1 1-1h5l2 2h6a1 1 0 0 1 1 1v2M2 16l2-7h14l-2 7Z"/></symbol>
+  <symbol id="db" viewBox="0 0 20 20"><ellipse cx="10" cy="5" rx="7" ry="3"/><path d="M3 5v10c0 4 14 4 14 0V5M3 10c0 4 14 4 14 0"/></symbol>
+  <symbol id="lock" viewBox="0 0 20 20"><rect x="4" y="8" width="12" height="10" rx="2"/><path d="M6 8V6a4 4 0 1 1 8 0v2m-4 4v2"/></symbol>
+  <symbol id="search" viewBox="0 0 20 20"><circle cx="8" cy="8" r="5.7"/><path d="m12 12 5 5"/></symbol>
+  <symbol id="grid" viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M2 8h16M2 12.5h16M8 8v9"/></symbol>
+  <symbol id="eye" viewBox="0 0 20 20"><path d="M1 10Q10-3 19 10 10 23 1 10Z"/><circle cx="10" cy="10" r="3"/></symbol>
+  <symbol id="key" viewBox="0 0 20 20"><circle cx="13.5" cy="6.5" r="4.5"/><path d="m10 10-7 7m2-2 2 2m1-5 2 2"/></symbol>
+  <symbol id="arrow" viewBox="0 0 20 20"><path d="m7 5 5 5-5 5"/></symbol>
+  <symbol id="edge" viewBox="0 0 20 20"><path d="m5 5 5 5-5 5m10-10v10"/></symbol>
+  <symbol id="plus" viewBox="0 0 20 20"><path d="M10 3v14M3 10h14"/></symbol>
+  <symbol id="close" viewBox="0 0 20 20"><path d="m5 5 10 10M5 15 15 5"/></symbol>
+  <symbol id="code" viewBox="0 0 20 20"><path d="m5 6-4 4 4 4m10-8 4 4-4 4m-3-11L8 17"/></symbol>
+  <symbol id="clock" viewBox="0 0 20 20"><path d="M2 4v5h5m-5 0a8 8 0 1 1 1 5m7-9v5l3 2"/></symbol>
+  <symbol id="play" viewBox="0 0 20 20"><path fill="currentColor" d="m5 3 12 7-12 7Z"/></symbol>
+  <symbol id="exportIcon" viewBox="0 0 20 20"><path d="M3 13v4h14v-4M10 2v11m-4-4 4 4 4-4"/></symbol>
+  <symbol id="panel" viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M12 3v14"/></symbol>
+  <symbol id="check" viewBox="0 0 20 20"><path d="m4 10 4 4 8-9"/></symbol>
+  <symbol id="funnel" viewBox="0 0 20 20"><path d="M2 4h16M5 10h10m-7 6h4"/></symbol>
+  <symbol id="book" viewBox="0 0 20 20"><path d="M5 3h10v14l-5-4-5 4Z"/></symbol>
+</svg>
+<aside>
+  <header>
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path fill="#ec934c" d="M2 20 16 27 30 20v5l-14 7L2 25Z"/><path fill="#ffb55f" d="M2 12 16 19 30 12v5l-14 7L2 17Z"/><path fill="#ffd084" d="M2 9 16 2 30 9l-14 7Z"/></svg>
+    Quarry
+    <button id="open" title="Open SQLite database (⌘O)" aria-label="Open SQLite database" data-icon="folder"></button>
+  </header>
+  <div class="source"><svg><use href="#db"/></svg><div><strong id="name">Connecting…</strong><small id="kind">SQLite</small></div><i></i></div>
+  <label class="search"><svg><use href="#search"/></svg><input id="find" type="search" aria-label="Search schema" placeholder="Search schema"></label>
+  <nav id="tree" aria-label="Database schema"></nav>
+  <section id="examples"><h2>Sample queries</h2><div id="presets"></div></section>
+  <button id="sample" data-icon="db" hidden>Open sample database</button>
+  <footer><svg><use href="#lock"/></svg> Read only <span id="version"></span></footer>
+</aside>
+<main>
+  <header>
+    <div id="tabs" aria-label="Queries"></div>
+    <button id="new" title="New query" aria-label="New query" data-icon="plus"></button>
+    <button id="history" title="Query history (⌘Y)" data-icon="clock" aria-label="Query history"><span>History</span></button>
+    <button id="run" data-icon="play" title="Run SQL (⌘Enter)">Run <kbd>⌘ ↵</kbd></button>
+  </header>
+  <section id="editor">
+    <div id="gutter" aria-hidden="true"></div>
+    <pre aria-hidden="true" id="syntax"></pre>
+    <textarea id="sql" autocomplete="off" autocapitalize="off" spellcheck="false" wrap="off" aria-label="SQL query"></textarea>
+  </section>
+  <div id="split" role="separator" aria-label="Resize SQL editor" tabindex="0" aria-orientation="horizontal"></div>
+  <section id="actions">
+    <strong>Results</strong>
+    <span id="time"></span>
+    <form id="filterForm">
+      <svg><use href="#funnel"/></svg>
+      <select aria-label="Filter column" id="column"><option value="">All columns</option></select>
+      <input type="search" id="filter" placeholder="Filter rows" aria-label="Filter rows" maxlength="512">
+    </form>
+    <button id="export" data-icon="exportIcon" title="Export displayed page (⌘E)" aria-label="Export CSV"><span>CSV</span></button>
+    <button id="inspect" data-icon="panel" aria-label="Row inspector" title="Row inspector" aria-pressed="false"></button>
+  </section>
+  <section id="results">
+    <div id="scroll" tabindex="0" aria-label="Query results"><table><thead></thead><tbody></tbody></table>
+      <div id="empty" hidden></div>
+    </div>
+    <section id="details" hidden><h2>Row inspector</h2><dl></dl></section>
+  </section>
+  <footer>
+    <span id="range" aria-live="polite"></span>
+    <label><select aria-label="Rows per page" id="limit"><option>25</option><option>50</option><option selected>100</option><option>200</option></select> <span>rows per page</span></label>
+    <button id="first" data-icon="edge" aria-label="First page" title="First page"></button>
+    <button id="previous" data-icon="arrow" aria-label="Previous page" title="Previous page"></button>
+    <form id="jump"><input id="page" aria-label="Page number" inputmode="numeric" value="1"><span id="pages"></span></form>
+    <button id="next" data-icon="arrow" aria-label="Next page" title="Next page"></button>
+    <button id="last" data-icon="edge" aria-label="Last page" title="Last page"></button>
+  </footer>
+</main>
+<div id="notice" role="alert" hidden><span></span><button id="dismiss" aria-label="Dismiss" data-icon="close"></button></div>
+<dialog><header><strong>Query history</strong><button id="done" aria-label="Close history" data-icon="close"></button></header><div id="records"></div></dialog>
+</body>
+</html>

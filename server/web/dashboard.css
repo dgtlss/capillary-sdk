@@ -143,3 +143,16 @@ dialog [role=alert] { color:var(--error) }
   #chart { grid-template-columns:repeat(7,1fr); height:240px }
   #chart svg { height:80px }
 }
+#diagnosticMode { justify-content:flex-start; margin-bottom:14px }
+#diagnosticMode button[aria-pressed=true] { color:var(--blue); border-color:currentColor; background:var(--quiet) }
+progress { display:block; width:140px; height:8px; accent-color:var(--feed); margin-top:5px }
+td details { overflow-wrap:anywhere; white-space:normal; min-width:100px }
+td:last-child details { max-width:200px }
+@media(max-width:680px) {
+  td:last-child details { max-width:55% }
+  .title { flex-wrap:wrap }
+}
+@media(min-width:681px) and (max-width:900px) {
+  td,th { padding:12px 8px }
+  td:first-child { min-width:130px }
+}

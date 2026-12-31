@@ -20,6 +20,7 @@ ROOT = STUDIO.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import cli
 import builder
+import profiler
 from dialogs import choose_database, dialog
 from sqlite_browser import Browser, PAGE_SIZE
 from project import CHANNELS, PLUGINS, inspect
@@ -31,7 +32,7 @@ JOBS = {
     "build": "Compile the app and replace the local release build.",
     "package": "Build the app and replace its local archive.",
     "dev": "Run the app and automatically rebuild it as you edit.",
-    "profile": "Build the app and run three isolated measurements.",
+    "profile": "Build the app and measure startup, resource use and release size.",
     "crashes": "Read local crash summaries. Nothing will be sent.",
     "types": "Regenerate the project's TypeScript declarations.",
     "remove": "Disable this plugin in the manifest. Check your window grants afterwards.",
@@ -41,7 +42,7 @@ JOBS = {
 }
 
 
-def arguments(kind, value, root, session):
+def arguments(kind, value, root, session, config=None):
     if kind not in JOBS:
         raise ValueError("Unsupported operation.")
     if kind == "release":
@@ -56,20 +57,25 @@ def arguments(kind, value, root, session):
         if value not in PLUGINS:
             raise ValueError("Unknown plugin.")
         return [kind, value, str(root)]
+    if kind == "profile":
+        return profiler.arguments(root, session, value, config or cli.config_for(root))
     if value:
         raise ValueError("Unexpected argument.")
     result = [kind, str(root)]
     if kind == "inspect":
         result.append("--json")
-    if kind in ("profile", "crashes"):
+    if kind == "crashes":
         result += ["--report", str(session / (kind + ".json"))]
-    if kind == "profile":
-        result += ["--repeat", "3"]
     return result
 
 
 def confirmation(kind, value, root, config):
     detail = JOBS[kind]
+    if kind == "profile":
+        detail += f" Run {profiler.PRESETS[value]} isolated launches."
+        if value.startswith("test-"):
+            detail += f" Each launch will execute {profiler.workload(config)} with the app’s access."
+        value = ""
     if kind == "release":
         detail += (" The signed app and disk image will be sent to Apple for notarization."
                    if cli.SYSTEM == "macos" else " Signing may contact the timestamp service.")
@@ -147,6 +153,8 @@ class Studio:
         self.roots = list(dict.fromkeys(p.resolve() for p in projects))
         self.job = None
         self.browser = None
+        self.profiles = {}
+        self.capture_number = 0
         self.console = deque(maxlen=80)
         self.state = dict(revision=0, sequence=0, selected=0, sdk=cli.VERSION, platform=cli.SYSTEM,
                           blood=cli.BLOOD_VERSION, arch=platform.machine(), running="", notice="",
@@ -165,8 +173,14 @@ class Studio:
         previous = self.state.get("project", {}).get("config")
         if previous and previous != project.get("config"):
             self.state["reports"] = {}
+        self.show_profiles(project.get("config", {}))
         self.state.update(project=project, projects=[dict(name=root.name, path=str(root)) for root in self.roots],
                           defaults=(Path.home() / ".config/capillary/release.json").is_file())
+
+    def show_profiles(self, config):
+        runs = self.profiles.get(self.root, [])
+        self.state["profiles"] = [r for r in runs if r["appId"] == config.get("id")
+                                  and r["renderer"] == config.get("renderer", "web")]
 
     def write(self):
         self.state["revision"] += 1
@@ -225,10 +239,10 @@ class Studio:
             self.state["logs"].append(self.console.popleft())
         self.state["logs"] = self.state["logs"][-80:]
 
-    def dispatch(self, kind, value, index, table=0):
+    def dispatch(self, kind, value, index, table=0, capture=0):
         if self.smoke and kind not in ("refresh", "select"):
             raise ValueError("Only inspection is enabled during smoke tests.")
-        if kind == "stop" and self.job and self.state["running"] == "dev":
+        if kind == "stop" and self.job and self.state["running"] in ("dev", "profile"):
             terminate(self.job)
             self.complete(stopped=True)
             return
@@ -241,6 +255,13 @@ class Studio:
             return
         if self.job:
             raise ValueError("Finish the active task first.")
+        if kind == "export-profile" and not value:
+            run = next((r for r in self.state["profiles"] if r["number"] == capture), None)
+            if not run or type(capture) is not int:
+                raise ValueError("Choose a profile from the current project.")
+            folder = dialog(exporting=True)
+            self.state["notice"] = f"Saved {profiler.export(folder, run)}" if folder else "Cancelled."
+            return
         if kind == "create":
             return self.create(value)
         if kind in ("open", "refresh", "select"):
@@ -266,10 +287,10 @@ class Studio:
         debug = kind == "debug"
         if debug:
             kind = "dev"
-        args = arguments(kind, value, self.root, self.session)
         config = self.state["project"].get("config")
         if not config:
             raise ValueError("Open a valid project first.")
+        args = arguments(kind, value, self.root, self.session, config)
         if kind == "release" and not self.state["defaults"]:
             raise ValueError("Configure local release defaults before signing.")
         prompt = confirmation(kind, value, self.root, config)
@@ -281,6 +302,9 @@ class Studio:
             return
         if self.root.resolve() != self.root or cli.config_for(self.root) != config:
             raise ValueError("The project changed. Refresh and try again.")
+        if kind == "profile" and value.startswith("test-"):
+            # Recheck the fixed workload path after the native prompt.
+            args = profiler.arguments(self.root, self.session, value, config)
         if kind in ("profile", "crashes"):
             (self.session / (kind + ".json")).unlink(missing_ok=True)
             self.state["reports"].pop(kind, None)
@@ -313,12 +337,29 @@ class Studio:
         failed = bool(code and not stopped)
         status = "Stopped" if stopped else f"Failed (exit {code})" if failed else "Completed"
         notice = f"{kind.title()} · {status}"
-        if failed:
+        if failed and kind == "profile":
+            script = " --script " + profiler.workload(self.state["project"]["config"]) if self.state["detail"].startswith("test-") else ""
+            notice += f". Check the build and first visible window. Run capillary profile{script} in the project for details."
+        elif failed:
             notice += f". See capillary {kind} --help for requirements."
         self.state.update(running="", failed=failed, notice=notice)
         self.state["history"] = [dict(kind=kind, detail=self.state["detail"], started=self.state["started"],
                                      status=status)] + self.state["history"][:19]
+        config = self.state["project"].get("config")
         self.refresh()
+        if kind == "profile" and not (failed or stopped):
+            try:
+                if config != self.state["project"].get("config"):
+                    raise ValueError("The project changed during measurement. Run the profile again.")
+                run = profiler.capture(self.session / "profile.json", self.state, config, self.capture_number + 1)
+            except (ValueError, OSError, RecursionError):
+                self.state["history"][0]["status"] = "Invalid report"
+                raise
+            self.capture_number += 1
+            history = self.profiles.setdefault(self.root, deque(maxlen=profiler.HISTORY_LIMIT))
+            history.appendleft(run)
+            self.show_profiles(config)
+            self.state["notice"] = f"Profile #{self.capture_number} · {len(run['samples'])} launches completed"
         if kind == "inspect" and not failed:
             path = self.session / "windows.json"
             try:
@@ -330,7 +371,7 @@ class Studio:
                 self.state["windows"] = windows
             finally:
                 path.unlink(missing_ok=True)
-        if kind in ("profile", "crashes"):
+        if kind == "crashes":
             path = self.session / (kind + ".json")
             if path.is_file() and path.stat().st_size <= 1024 * 1024:
                 self.state["reports"][kind] = summarize(kind, json.loads(path.read_text(encoding="utf-8")))
@@ -347,7 +388,8 @@ class Studio:
                 request.unlink()
                 self.state.update(sequence=packet["sequence"], notice="", failed=False)
                 action = packet["action"]
-                self.dispatch(action["kind"], action["value"], action["project"], action.get("table", 0))
+                self.dispatch(action["kind"], action["value"], action["project"],
+                              action.get("table", 0), action.get("capture", 0))
             elif self.state["running"] == "dev" and (self.events or self.console):
                 if self.events:
                     self.state.update(watcher=self.events.popleft())
@@ -364,9 +406,7 @@ def summarize(kind, data):
     if kind == "crashes":
         return [{k: row[k] for k in ("date", "cause", "version") if k in row}
                 for row in data["crashes"][:100]]
-    metrics = data["metrics"]
-    return dict(startup=metrics["startupMs"], size=metrics["installedBytes"],
-                peak=metrics["peakMemoryBytes"], samples=[s["startupMs"] for s in data["samples"][:3]])
+    raise ValueError("Unknown report.")
 
 
 def launch(args):

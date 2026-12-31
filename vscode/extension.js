@@ -27,6 +27,9 @@ async function project() {
 
 async function run(verb) {
   if (!vscode.workspace.isTrusted) return;
+  if (verb === "docs") {
+    return vscode.env.openExternal(vscode.Uri.parse("https://usecapillary.com/docs#guide-developer-tools"));
+  }
   const folder = await project();
   if (!folder) return;
   const configured = vscode.workspace.getConfiguration("capillary").get("executable");
@@ -37,7 +40,7 @@ async function run(verb) {
   const executable = configured || (process.platform === "win32" ? "capillary.cmd" : "capillary");
   // Windows uses a batch launcher. Pass fixed arguments separately, never a shell command string.
   const Execution = process.platform === "win32" ? vscode.ShellExecution : vscode.ProcessExecution;
-  const execution = new Execution(executable, [verb], { cwd: folder.uri.fsPath });
+  const execution = new Execution(executable, verb === "studio" ? [verb, "."] : [verb], { cwd: folder.uri.fsPath });
   const task = new vscode.Task({ type: "capillary", verb }, folder, verb, "Capillary", execution);
   task.presentationOptions = { reveal: vscode.TaskRevealKind.Always, panel: vscode.TaskPanelKind.Dedicated };
   await vscode.tasks.executeTask(task);

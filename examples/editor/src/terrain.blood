@@ -1,0 +1,80 @@
+namespace app
+
+// Deterministic height field. Coordinates are in grid cells, heights in metres.
+priv fn elevation(x: f64, y: f64) -> u64 {
+    let ridge = x * 0.022 + y * 0.017 + (y * 0.048).sin() * 0.55
+    let folds = (x * 0.065 - y * 0.041 + (x * 0.057).sin()).cos()
+    let rock = (x * 0.13 + (y * 0.089).sin()).sin() * (y * 0.127).cos()
+    (1520.0 + 900.0 * ridge.sin() + 380.0 * folds + 140.0 * rock).to_u64()
+}
+
+priv fn terrain() -> str {
+    let code = r#"// Ridgeline · elevation model in metres
+// Grid origin is the north-west corner of the tile.
+
+export type Point = { x: number; y: number }
+export type Band = "valley" | "alpine" | "summit"
+
+const SIZE = 256
+const CELL = 30
+const clamp = (n: number) => Math.max(0, Math.min(SIZE - 1, n))
+const mix = (a: number, b: number, t: number) => a + (b - a) * t
+
+export function elevationAt(x: number, y: number): number {
+  const row = clamp(Math.floor(y))
+  const col = clamp(Math.floor(x))
+  return heights[row * SIZE + col]
+}
+
+// Interpolate between the four nearest samples.
+export function sampleHeight({ x, y }: Point): number {
+  const dx = x - Math.floor(x)
+  const dy = y - Math.floor(y)
+
+  const north = mix(elevationAt(x, y), elevationAt(x + 1, y), dx)
+  const south = mix(elevationAt(x, y + 1), elevationAt(x + 1, y + 1), dx)
+
+  return mix(north, south, dy)
+}
+
+export function classify(height: number): Band {
+  if (height > 2400) return "summit"
+  if (height > 1600) return "alpine"
+  return "valley"
+}
+
+// Central differences give the local slope in degrees.
+export function slope({ x, y }: Point): number {
+  const east = elevationAt(x + 1, y) - elevationAt(x - 1, y)
+  const south = elevationAt(x, y + 1) - elevationAt(x, y - 1)
+  const grade = Math.hypot(east, south) / (2 * CELL)
+  return Math.atan(grade) * 180 / Math.PI
+}
+
+export function profile(start: Point, end: Point, steps = 64) {
+  const points: number[] = []
+  for (let i = 0; i <= steps; i++) {
+    const x = mix(start.x, end.x, i / steps)
+    const y = mix(start.y, end.y, i / steps)
+    points.push(sampleHeight({ x, y }))
+  }
+  return points
+}
+
+// Row-major elevation samples · 256 × 256
+export const heights = new Uint16Array([
+"#
+    for i in 0..65536 {
+        let height = elevation((i % 256).to_f64(), (i / 256).to_f64())
+        code.push("  $height,\n")
+    }
+    code.push("])\n")
+    move code
+}
+
+test "terrain has a complete tile and fits the native save panel" {
+    let code = terrain()
+    assert code.contains("export function sampleHeight")
+    assert code.len() > 400000 && code.len() < 600000
+    assert code.ends_with("])\n")
+}

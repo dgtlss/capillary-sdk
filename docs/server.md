@@ -1,4 +1,6 @@
-# Capillary Cloud 3 · Self-hosted server
+# Capillary Cloud · Self-hosted server
+
+For the SDK 1.1 managed hosting workflow, see [Deploy Capillary Cloud](cloud.md). Run `./capillary server --cloud` with the two tokens below to automatically stage feed replacements, link remote build receipts and preview monthly usage. Crash collection requires a separate opt-in.
 
 Run an optional, single-tenant origin for [published releases](publishing.md), staged updates, feature flags, remote configuration, download counts, version adoption, [crash summaries](diagnostics.md) and online device licenses. One instance can host several apps and channels. One publisher and one administrator have access across the whole instance. Desktop applications can still use ordinary static hosting without running this service.
 
@@ -33,13 +35,15 @@ The direct entry point is `python3 server/main.py` with the same options. The se
 | `--data-dir PATH` | Dedicated private state directory. On POSIX an existing directory must be owned by the service user with mode 0700. On Windows protect it with an ACL. |
 | `--port PORT` | Change the loopback port from 8787 |
 | `--max-upload-mib N` | Cap each release upload, default 4096 MiB |
+| `--cloud` | Manage all feeds, prevent versioned download replacement, accept build registrations and meter monthly usage |
+| `--pricing PATH` | Load a [preview rate file](cloud.md#preview-monthly-usage) at startup with `--cloud` |
 | `--crashes` | Enable unauthenticated POST to `/v1/crashes` and the reporting view |
 | `--licensing` | Enable issuance, revocation and the device APIs |
 | `--config` | Enable administrator-managed flags and settings and public reads by app ID |
 | `--adoption` | Accept opt-in version reports and show 30-day counts |
 | `--rollouts` | Enable per-feed staging controls and, with a health token, authenticated probes |
 
-All five features default to off. Disabled endpoints return 404 after any required admin authentication. Disabling a feature leaves its existing records on disk. Restarting without `--rollouts` preserves enrolled feed percentages and blocks new versions there. It disables management and health processing. Removing the health token also stops automatic rollback. Check your service configuration and monitor after every restart.
+The optional features default to off. Cloud enables rollout management. Disabled endpoints return 404 after any required admin authentication. Disabling a feature leaves its existing records on disk. Restarting without either `--rollouts` or `--cloud` preserves enrolled feed percentages and blocks new versions there. It disables management and health processing. Removing the health token also stops automatic rollback. Check your service configuration and monitor after every restart.
 
 All `/v1/admin/` requests require `Authorization: Bearer <admin token>`. The dashboard uses `GET /v1/admin/overview` for its data. Send API POST requests as uncompressed `application/json` with Content-Length, at most 64 KiB. Bad credentials return 401 on bearer-protected endpoints. Clients should reject redirects, use HTTPS outside loopback and keep sensible defaults when the origin is offline.
 
@@ -118,6 +122,8 @@ curl -i -r 0-9 https://downloads.example.org/releases/ink/Ink-0.1.0-windows-x64.
 ```
 
 ## Stage and release an update
+
+In Cloud mode every feed stays enrolled. Skip manual enrollment and unenrollment below. New paths go live on first publication, and **all subsequent changes stage at 0%**. Use an isolated hostname for private test builds.
 
 1. Start with `--rollouts`. Publish and verify a known-good baseline for each app, channel and platform. Under **Rollouts**, select **Enroll** beside the exact `.xml` or `.appinstaller` path **before** publishing the replacement. The first publication on a new path is always public. Managed feeds are limited to 1 MiB.
 2. Upload the versioned downloads before the feed. The next distinct feed PUT stages the candidate at 0% in the same transaction as publication. If you also use the publisher's `--stage`, the feed only reaches the server when you promote it. Publisher reads and the **Releases** checksum reflect the candidate. The public URL still serves the baseline.
@@ -229,7 +235,7 @@ Enable `--crashes` only after deciding who may submit and how to handle the data
 ./capillary crashes examples/ink --send https://downloads.example.org/v1/crashes
 ```
 
-The endpoint accepts up to 64 KiB of JSON and 1–100 events per request. It accepts only the CLI's app ID, platform, day, optional numeric version and known cause fields, including `unknown`. An invalid event rejects the batch. Valid submissions return 204. The dashboard shows up to 100 groups ordered by event day from the last 30 days of submissions. Counts include duplicate submissions. Anyone with access can submit invented events, so restrict the collector at the proxy where appropriate. No app sends automatically.
+The endpoint accepts up to 64 KiB of JSON and 1–100 events per request. It accepts only the CLI's app ID, platform, day, optional numeric version and known cause fields, including `unknown`. An invalid event rejects the batch. Valid submissions return 204. **Diagnostics → By issue** groups reports by app, platform, version and cause. Compare the last seven UTC receipt days with the previous seven and the 30-day total. **By event date** shows up to 100 groups ordered by event day from the last 30 days of submissions. Counts include duplicate submissions. Anyone with access can submit invented events, so restrict the collector at the proxy where appropriate. No app sends automatically.
 
 ## Optional online device licensing
 
@@ -285,5 +291,7 @@ try {
 ```
 
 The client checks the app ID, revision, names and scalar types. Set application-specific bounds and safe defaults locally. Use flags for presentation and experiments. Never grant permissions or run code supplied by a configuration response.
+
+For user-reviewed summaries, see [send a crash report](cloud.md#send-a-crash-report).
 
 Call `await client.adoption({consent: true})` only after the user opts in. Pick one reporting window. Successful reports record the most recent version per channel locally. Duplicates can occur if storage is cleared, concurrent windows race or the response is lost. No installation ID accompanies these reports. Use `await client.license("validate", key, deviceId)` for an existing activation. The other actions are `activate` and `deactivate`. Keep keys in protected storage and handle rejected requests separately from successful deactivation. Never ship admin, health or publishing tokens in an app.

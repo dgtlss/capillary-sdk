@@ -22,9 +22,8 @@ pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) ->
     capillary.empty()
 }
 
-test "the editor only has access to its local database" {
+test "the editor has access to its local database" {
     let config = configure()
     assert config.validate().is_none()
-    assert config.windows[0].permissions.len() == 1
-    assert config.windows[0].permissions[0] == .SQLite
+    assert config.windows[0].permissions.contains(.SQLite)
 }

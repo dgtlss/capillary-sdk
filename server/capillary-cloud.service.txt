@@ -1,0 +1,25 @@
+[Unit]
+Description=Capillary Cloud update origin
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=capillary-cloud
+StateDirectoryMode=0700
+UMask=0077
+WorkingDirectory=/opt/capillary
+EnvironmentFile=/etc/capillary-cloud/tokens
+ExecStart=/usr/bin/python3 -B server/main.py --cloud --pricing /etc/capillary-cloud/pricing.json --data-dir /var/lib/capillary-cloud
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

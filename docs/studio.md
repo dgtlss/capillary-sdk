@@ -19,7 +19,7 @@ Open a project folder with the folder button or Command-O. The project selector 
 - **Manifest** shows the validated configuration. Generate TypeScript declarations or increment a major, minor or patch version. The SDK rewrites the manifest on a version change.
 - **Plugins** enables and disables SQLite, file system access, secure storage, notifications and single instance mode. Grant required permissions separately in the Blood window declaration. Manage HTTP hosts, bundled helpers and local packages with the CLI.
 - **Development** shows the SDK watcher, optional [debug console](#debug-a-running-app) and recent tasks for the current selection. Stylesheets and accepted [module edits](hot.md) can update the current page. Other web edits reload it. Blood edits rebuild the app. Stop the session before changing projects. Closing Studio interrupts the active SDK task.
-- **Performance** runs three isolated launches and reports navigation time, installed size and peak host memory. **Crash reports** scans for local SDK summaries. No crash upload is available. Measurements stay in the session and clear on project or configuration changes.
+- **Performance** opens the [profiler](#profile-an-app) for the selected project. **Crash reports** scans for local SDK summaries. Studio never uploads measurements or crashes.
 
 ## Design a window and review permissions
 
@@ -53,6 +53,22 @@ In **Development**, choose **Run with console…** and review the native prompt.
 
 Only start debug capture for a trusted app. Console text may include private data. Studio keeps up to 80 entries, each shortened to 512 characters, in its private session snapshot. Stopping the watcher leaves the entries available for review. **Clear**, switching projects, starting a new dev run or closing Studio removes the captured entries. Ordinary **Run Dev** shows only watcher status. For full compiler diagnostics, run `capillary dev` from a terminal.
 
+## Profile an app
+
+1. Open **Performance**. Choose **Startup** for the SDK readiness check or **Project smoke test** to exercise the app with its own `tests/smoke.js` (web) or `tests/smoke.json` (native). The test must be a regular file in the project. Each launch runs it once.
+2. Select 3, 5 or 10 launches and choose **Run profile…**. Review the project path and workload in the native confirmation. Run only trusted code. Tests can access resources available to the app. Stop any dev session first.
+3. Studio runs [`capillary profile`](diagnostics.md#set-performance-budgets) with temporary release and smoke builds. Each launch starts with fresh test storage and has a 30-second timeout. The app needs an initially visible window. **Stop profile** cancels the task. Failed and stopped measurements leave previous results intact.
+4. Use the chart menu to switch between startup, host CPU, elapsed time and host memory. The sample table shows the same launches in order. On instrumented macOS web hosts, each startup bar also shows the measured phases of that launch. Phase labels show separate medians, so they can sum to a different value than median startup.
+5. Make a change and repeat the same workload under similar system load. **History** selects the result to review. **Baseline** defaults to the previous matching run. Choose another matching run or **None**. Deltas show the selected value minus the baseline. The dashed line marks the baseline summary for the current chart.
+
+Startup is the median time to navigation completion or native widget readiness, excluding compilation. Navigation can finish before first paint. CPU and elapsed time are the largest per-launch values, including the workload and shutdown. Host memory is the highest observed resident peak. Separate renderer and GPU processes are excluded from host CPU and memory. Release size counts installed files in the temporary release build. See [measurement details and platform limits](diagnostics.md#set-performance-budgets).
+
+**What to investigate** identifies the longest median phase when available. It flags a launch more than 25% and at least 10 ms above the median, and the largest relative increase of at least 5% against a positive baseline. These are investigation prompts. Repeat the measurement to check for system load or one-time setup costs. On hosts without phase timings, compare elapsed time with startup to decide where to look first.
+
+Studio keeps the last 12 successful profiles per project folder in the current session, including across project switches. It shows only records for the current app ID and renderer. Comparisons also require the same launch count and workload type. Check for changes to the test itself before comparing app versions.
+
+**Export JSON…** saves the selected profile to a new file in a folder you choose. It includes the app ID and version, SDK and platform details, release profile, start time, workload type, metrics, samples and available phases. It excludes project paths, test source and output, logs and environment variables. Review identifying details before sharing. Closing Studio clears session history. Exported files remain on disk.
+
 ## Browse local data
 
 **Database** shows offline [database helper](database.md) metadata when present. Studio reads up to 1 MiB of configuration and migration files, with limits of 256 migrations and 512 named statements. Only the driver, pool settings, migration filenames and statement names reach the page. Studio never connects to a remote database.
@@ -80,8 +96,9 @@ The [launcher](../studio/launch.py) owns project paths and uses a private tempor
 ./capillary test studio
 python3 -m unittest discover -s studio/tests
 python3 studio/tests/builder_smoke.py
+python3 studio/tests/profiler_smoke.py
 ./capillary studio examples/ink --smoke --appearance light --snapshot studio/.capillary/light.png
 ./capillary studio examples/pace --smoke --minimum --appearance dark --snapshot studio/.capillary/dark.png
 ```
 
-The connected smoke test exercises every view, keyboard navigation, native appearance synchronization, draft editing and validation, interactive preview, channel selection, project switching and refresh. It checks rejection of database paths, SQL and publish arguments. Launcher actions in smoke mode are limited to project selection and refresh. The Python tests use disposable projects and SQLite fixtures and simulate native confirmations. Install Node to include renderer export tests. The separate [builder smoke test](../studio/tests/builder_smoke.py) drives Studio with a temporary destination, creates Field Kit, verifies its real dev logs after an edit, then tests the generated Blood and native controls. A direct `capillary smoke studio` checks the disconnected launch state.
+The connected smoke test exercises every view, keyboard navigation, native appearance synchronization, draft editing and validation, interactive preview, channel selection, project switching and refresh. It checks rejection of database paths, SQL and publish arguments. Launcher actions in smoke mode are limited to project selection and refresh. The Python tests use disposable projects and SQLite fixtures and simulate native confirmations. Install Node to include renderer export tests. The separate [builder smoke test](../studio/tests/builder_smoke.py) drives Studio with a temporary destination, creates Field Kit, verifies its real dev logs after an edit, then tests the generated Blood and native controls. The [profiler smoke test](../studio/tests/profiler_smoke.py) measures Counter twice at startup and once with its smoke workload, checks baseline selection and compares a selected export with the measured report. Pass `--minimum`, `--appearance dark` or `--snapshot build/profiler.png` to check the layout. A direct `capillary smoke studio` checks the disconnected launch state.

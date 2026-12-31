@@ -1,0 +1,10 @@
+{
+  "installedBytes": 760000,
+  "totalBytes": 157286400,
+  "readyMs": 1250,
+  "roundTripUs": 250,
+  "sustainedUs": 200,
+  "maskedUs": 800,
+  "cpuMs": 3500,
+  "warmBuildMs": 2000
+}

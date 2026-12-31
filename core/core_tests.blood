@@ -245,10 +245,11 @@ test "native form controls validate events, effects and state before delivery" {
 }
 
 test "native form widgets cannot enter hybrid groups" {
-    for kind in ["dropdown", "slider", "progress"] {
+    for kind in ["dropdown", "slider", "progress", "list", "editor", "memo", "heading"] {
         let app = fixture()
         let c = Control { id: "field", label: "Field", kind: kind.clone(), value: "1" }
-        if kind == "dropdown" { c.items = ["1", "2"] }
+        if kind == "heading" { c.value = "" }
+        if kind == "dropdown" || kind == "list" { c.items = ["1", "2"] }
         app.windows[0].controls = [c.clone()]
         assert app.validate().is_none()
         app.windows[0].controls = []
@@ -385,4 +386,77 @@ test "state patch scanner preserves JSON values and rejects shape changes" {
     assert changed_fields(first, r#"{"old":{},"label":"A }","other":[0]}"#)?.is_empty()
     assert changed_fields("{}", first)?.is_empty()
     assert changed_fields(first, first)? == "{}"
+}
+
+test "native rows and submit actions validate before a host starts" {
+    let app = fixture()
+    app.windows[0].controls = [
+        Control { id: "title", label: "Review", kind: "heading" },
+        Control { id: "take", label: "Take", kind: "list", row: "work", height: 64,
+            items: ["A", "a"], value: "A", submit: "apply" },
+        Control { id: "notes", label: "Notes", kind: "editor", row: "work", height: 1024 },
+        Control { id: "apply", label: "Apply" },
+        Control { id: "search", label: "Find", kind: "search", submit: "apply" }
+    ]
+    assert app.validate().is_none()
+    app.windows[0].controls[3].enabled = false
+    assert app.validate().is_some()
+    app.windows[0].controls[3].enabled = true
+    for target in ["notes", "missing"] {
+        app.windows[0].controls[1].submit = target.clone()
+        assert app.validate().is_some()
+    }
+    app.windows[0].controls[1].submit = ""
+    app.windows[0].controls[2].submit = "apply"
+    assert app.validate().is_some()
+    app.windows[0].controls[2].submit = ""
+    app.windows[0].controls[2].height = 63
+    assert app.validate().is_some()
+    app.windows[0].controls[2].height = 1025
+    assert app.validate().is_some()
+    app.windows[0].controls[2].height = 0
+    app.windows[0].controls[4].row = "work"
+    assert app.validate().is_some()
+    app.windows[0].controls[3].row = "work"
+    assert app.validate().is_none()
+    app.windows[0].controls.push(Control { id: "extra", label: "Extra", row: "work" })
+    assert app.validate().is_some()
+}
+
+test "native lists and multiline fields enforce their input and binding contracts" {
+    let app = fixture()
+    app.windows[0].controls = [
+        Control { id: "list", label: "List", kind: "list", items: ["A", "a"], value: "A" },
+        Control { id: "edit", label: "Edit", kind: "editor", value: "Line one\nLine two", state: "notes" },
+        Control { id: "copy", label: "Copy", kind: "memo", state: "notes" },
+        Control { id: "title", label: "Title", kind: "heading" }
+    ]
+    assert app.validate().is_none()
+    let req = Request { kind: .Control, window: "main", name: "list", data: std.json.encode("a") }
+    assert app.route(req) is .Handle
+    req.data = std.json.encode("B")
+    assert app.route(req) is .Reject(_)
+    req.name = "edit"
+    req.data = std.json.encode("one\ntwo")
+    assert app.route(req) is .Handle
+    req.name = "copy"
+    assert app.route(req) is .Reject(_)
+    req.name = "title"
+    req.data = std.json.encode("")
+    assert app.route(req) is .Reject(_)
+    let store = Store.new()
+    let ui = UI.new()
+    ui.publish("notes", "one\ntwo")
+    let actions = std.json.decode<Batch>(app.commit(mut store, empty(), move ui).bytes)?.effects
+    assert actions.len() == 2 && actions[1].data == "one\ntwo"
+    req.name = "edit"
+    for bad in ["a\rb", "a\u{0}b"] {
+        req.data = std.json.encode(bad)
+        assert app.route(req) is .Reject(_)
+        let invalid = UI.new()
+        invalid.control("main", "copy", bad)
+        assert app.finish(empty(), move invalid).tag == 0
+    }
+    app.windows[0].controls[0].items = ["A", "A"]
+    assert app.validate().is_some()
 }

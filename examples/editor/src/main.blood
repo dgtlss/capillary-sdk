@@ -1,0 +1,206 @@
+namespace app
+
+priv const LIMIT: u64 = 16777216
+priv const BLOCK: u64 = 393216
+
+@derive(std.Json)
+priv struct FileInfo { id: u64, name: str, size: u64 }
+
+priv struct File {
+    info: FileInfo
+    path: str
+    stamp: str
+}
+
+pub struct State {
+    priv current: Option<File> = .None
+    priv pending: Option<File> = .None
+    priv serial: u64 = 0
+    priv expected: Option<u64> = .None
+    priv buffer: str = ""
+}
+
+pub fn start() -> State { State {} }
+
+pub fn configure() -> capillary.App {
+    capillary.App {
+        windows: [capillary.Window {
+            title: "Contour", width: 1190, height: 776, min_width: 680, min_height: 440
+            commands: ["sample", "read", "activate", "begin", "append", "commit"]
+            permissions: [.ImportFile, .SaveText, .Message, .Window]
+        }]
+        menu: [
+            capillary.MenuItem { id: "new", label: "New File", key: "n" },
+            capillary.MenuItem { id: "open", label: "Open…", key: "o" },
+            capillary.MenuItem { id: "sample", label: "Open Sample Terrain" },
+            capillary.MenuItem { id: "save", label: "Save", key: "s" },
+            capillary.MenuItem { id: "copy", label: "Save a Copy…", key: "s", shift: true },
+            capillary.MenuItem { id: "find", menu: "Navigate", label: "Find…", key: "f" },
+            capillary.MenuItem { id: "next", menu: "Navigate", label: "Find Next", key: "g" },
+            capillary.MenuItem { id: "previous", menu: "Navigate", label: "Find Previous", key: "g", shift: true },
+            capillary.MenuItem { id: "jump", menu: "Navigate", label: "Go to Line…", key: "l" },
+            capillary.MenuItem { id: "outline", menu: "View", label: "Toggle Sidebar", key: "b" }
+        ]
+    }
+}
+
+priv fn inspect(path: str, id: u64) -> Option<File> needs { std.sys.Fs } {
+    if !std.path.is_abs_in(std.path.host_flavor(), path) || path.contains("\0") { return .None }
+    let fd = std.sys.Fs.open(path, .ReadNonBlockNoFollow) ?? return .None
+    defer { std.sys.Fs.close(move fd) ?? () }
+    let stat = std.sys.Fs.stat_fd(fd) ?? return .None
+    if stat.kind != .File || stat.len > LIMIT { return .None }
+    let name = std.path.file_name_in(std.path.host_flavor(), path) ?? return .None
+    .Some(File {
+        info: FileInfo { id, name, size: stat.len }, path: path.clone()
+        stamp: "${stat.dev}.${stat.inode}.${stat.inode_hi}.${stat.modified.ns}.${stat.len}"
+    })
+}
+
+priv fn changed() -> capillary.Reply {
+    capillary.error("changed", "The file changed on disk or is unavailable. Reopen it or save a copy.")
+}
+
+@derive(Copy, std.Json)
+priv struct Range { id: u64, offset: u64 }
+
+@derive(std.Json)
+priv struct Chunk { text: str, next: u64 }
+
+// Never split a Unicode scalar between bridge replies.
+priv fn chunk(bytes: [u8], at: u64, last: bool) -> capillary.Reply {
+    let n = bytes.len()
+    if !last {
+        n -= 1
+        for _ in 0..3 {
+            if n == 0 || bytes[n] < 128 || bytes[n] >= 192 { break }
+            n -= 1
+        }
+    }
+    let text = std.text.from_utf8_slice(bytes[..n]) ?? return capillary.error("encoding", "Choose a UTF-8 text file.")
+    if text.contains("\0") { return capillary.error("binary", "Binary files cannot be edited.") }
+    capillary.ok(Chunk { text, next: at + n })
+}
+
+priv fn read(file: File, span: Range) -> capillary.Reply needs { std.sys.Fs } {
+    if span.id != file.info.id || span.offset >= file.info.size { return capillary.invalid() }
+    let fd = std.sys.Fs.open(file.path, .ReadNonBlockNoFollow) ?? return changed()
+    defer { std.sys.Fs.close(move fd) ?? () }
+    let size = std.num.min(BLOCK + 1, file.info.size - span.offset)
+    let data = std.bytes.Bytes.with_capacity(size)
+    let count = std.sys.Fs.read_at(fd, span.offset, size, mut data) ?? return changed()
+    if count != size { return changed() }
+    chunk(data, span.offset, span.offset + size == file.info.size)
+}
+
+@derive(std.Json)
+priv struct Part { id: u64, text: str }
+
+@derive(Copy, std.Json)
+priv struct Write { id: u64, size: u64 }
+
+priv fn save(mut s: State, req: capillary.Request) -> capillary.Reply
+    needs { std.sys.Fs } fails { std.json.Bad } {
+    let .Some(file) = s.current else { return capillary.denied() }
+    if req.name == "append" {
+        let part = req.decode<Part>()?
+        let .Some(size) = s.expected else { return capillary.denied() }
+        if part.id != file.info.id || part.text.contains("\0") { return capillary.invalid() }
+        if part.text.len() + s.buffer.len() > size {
+            s.expected = .None
+            s.buffer = ""
+            return capillary.invalid()
+        }
+        s.buffer.push(part.text)
+        return capillary.empty()
+    }
+    if req.name == "begin" {
+        let write = req.decode<Write>()?
+        if write.id != file.info.id || write.size > LIMIT { return capillary.invalid() }
+        s.buffer = ""
+        s.expected = .Some(write.size)
+        return capillary.empty()
+    }
+    if req.name != "commit" { return capillary.unknown() }
+    let id = req.decode<u64>()?
+    if id != file.info.id { return capillary.denied() }
+    if s.expected != .Some(s.buffer.len()) { return capillary.error("incomplete", "Incomplete transfer. Retry Save.") }
+    let .Some(now) = inspect(file.path, id) else { return changed() }
+    if file.stamp != now.stamp { return changed() }
+    let bytes: [u8] = s.buffer
+    std.sys.Fs.write(file.path, std.slice.to_vec(bytes)) ?? return capillary.error("write", "Save failed. Check disk space and permissions.")
+    s.expected = .None
+    s.buffer = ""
+    s.current = inspect(now.path, id)
+    capillary.empty()
+}
+
+pub fn handle(mut s: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply
+    needs { std.sys.Fs } fails { std.json.Bad } {
+    if req.kind == .Menu { ui.emit("main", "action", req.name) }
+    if req.kind == .Activated && req.name == "import" {
+        let paths = req.decode<Vec<str>>()?
+        s.serial += 1
+        if paths.len() == 1 && inspect(paths[0], s.serial) is .Some(file) {
+            ui.emit("main", "opened", file.info)
+            s.pending = .Some(move file)
+        } else { ui.emit("main", "problem", "Choose a readable, regular UTF-8 file up to 16 MiB.") }
+    }
+    if req.kind != .Invoke { return capillary.empty() }
+    if req.name == "sample" { return capillary.ok(terrain()) }
+    if req.name == "read" {
+        let .Some(file) = s.pending else { return capillary.denied() }
+        return read(file, req.decode<Range>()?)
+    }
+    if req.name == "activate" {
+        let id = req.decode<u64>()?
+        if id == 0 { s.current = .None }
+        else {
+            let .Some(file) = s.pending else { return capillary.denied() }
+            if file.info.id != id { return capillary.denied() }
+            let .Some(now) = inspect(file.path, id) else { return changed() }
+            if file.stamp != now.stamp { return changed() }
+            s.current = .Some(move now)
+        }
+        s.pending = .None
+        s.expected = .None
+        s.buffer = ""
+        return capillary.empty()
+    }
+    save(mut s, req)?
+}
+
+test "a Unicode scalar straddling a reply is read with the next chunk" {
+    let reply = chunk("AB🌋", 0, false)
+    assert configure().finish(move reply, capillary.UI.new()).bytes.contains(r#""next":2"#)
+    let binary = chunk("AB\0CD", 0, true)
+    assert configure().finish(move binary, capillary.UI.new()).bytes.contains("binary")
+}
+
+test "a partial transfer cannot replace the current document" {
+    provide { std.sys.MemFs } {
+        std.sys.write_text("/test.ts", "original")?
+        let s = start()
+        let ui = capillary.UI.new()
+        let req = capillary.Request { kind: .Activated, window: "main", name: "import", data: r#"["/test.ts"]"# }
+        let _ = handle(mut s, req, mut ui)?
+        req.kind = .Invoke
+        req.name = "activate"
+        req.data = "1"
+        let _ = handle(mut s, req, mut ui)?
+        req.name = "begin"
+        req.data = r#"{"id":1,"size":5}"#
+        let _ = handle(mut s, req, mut ui)?
+        req.name = "append"
+        req.data = r#"{"id":2,"text":"no"}"#
+        let _ = handle(mut s, req, mut ui)?
+        req.data = r#"{"id":1,"text":"yes"}"#
+        let _ = handle(mut s, req, mut ui)?
+        assert s.buffer == "yes"
+        req.name = "commit"
+        req.data = "1"
+        let result = handle(mut s, req, mut ui)?
+        assert configure().finish(move result, capillary.UI.new()).bytes.contains("incomplete")
+        assert std.sys.Fs.read_text("/test.ts")? == "original"
+    }
+}

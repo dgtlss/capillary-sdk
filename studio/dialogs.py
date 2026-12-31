@@ -5,8 +5,10 @@ import subprocess
 import sys
 
 
-def dialog(message=None, *, creating=False):
+def dialog(message=None, *, creating=False, exporting=False):
     title = "Choose the parent folder for the new project" if creating else "Open a Capillary project"
+    if exporting:
+        title = "Choose a folder for the new profile JSON report"
     if sys.platform == "darwin":
         script = """on run argv
             activate

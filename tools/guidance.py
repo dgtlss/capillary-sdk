@@ -1,0 +1,26 @@
+"""Attach a recovery step and a stable reference to a CLI error."""
+
+GUIDES = {
+    "doctor": ("installation", "Check the platform requirements and the Blood version on PATH."),
+    "new": ("ecosystem", "Run capillary new --help to check templates and options."),
+    "migrate": ("migrate", "Review the migration report before changing the destination project."),
+    "registry": ("registry", "Run capillary registry list to confirm the name and version."),
+    "release": ("publishing", "Check the target platform, signing configuration and destination."),
+    "package": ("signing", "Try capillary build in the project to isolate packaging errors."),
+    "smoke": ("developer-tools", "Check the test script and try capillary run in a desktop session."),
+    "types": ("developer-tools", "Run capillary inspect to check the declared commands and events."),
+    "sdk": ("sdk", "Check the archive version and SHA-256 against the release."),
+    "studio": ("studio", "Run capillary doctor and check the project folder."),
+}
+
+
+def guidance(command, message):
+    if "capillary.json" in message:
+        guide, hint = "cli", "Check the project directory and the JSON settings in capillary.json."
+    elif "Blood " in message and ("BLOOD" in message or "PATH" in message):
+        guide, hint = GUIDES["doctor"]
+    elif command == "release" and any(word in message.lower() for word in ("signing", "certificate", "notar")):
+        guide, hint = "signing", "Check your signing identity and platform tools."
+    else:
+        guide, hint = GUIDES.get(command, ("cli", f"Check capillary {command} --help for usage."))
+    return f"{hint}\nhttps://usecapillary.com/docs#guide-{guide}"

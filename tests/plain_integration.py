@@ -68,6 +68,40 @@ pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) ->
 """
 
 
+ROWS = """namespace app
+
+pub struct State { count: u64 = 0 }
+pub fn start() -> State { State {} }
+
+pub fn configure() -> capillary.App {
+    capillary.App { windows: [capillary.Window {
+        title: "Drafts"
+        controls: [
+            capillary.Control { id: "section", kind: "heading", label: "Compose" },
+            capillary.Control { id: "subject", kind: "text", label: "Subject", submit: "save" },
+            capillary.Control { id: "body", kind: "editor", label: "Body", state: "content", row: "draft" },
+            capillary.Control { id: "copy", kind: "memo", label: "Preview", state: "content", row: "draft" },
+            capillary.Control { id: "save", label: "Save", row: "actions" },
+            capillary.Control { id: "clear", label: "Clear", row: "actions" },
+            capillary.Control { id: "events", kind: "label", label: "Edit count", value: "0" }
+        ]
+    }] }
+}
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply fails { std.json.Bad } {
+    if req.kind == .Control {
+        if req.name == "body" {
+            state.count += 1
+            ui.control("main", "events", "${state.count}")
+            ui.publish("content", req.decode<str>()?)
+        }
+        if req.name == "save" && req.decode<str>()?.is_empty() { ui.publish("content", "Saved") }
+        if req.name == "clear" { ui.publish("content", "") }
+    }
+    capillary.empty()
+}
+"""
+
+
 def exercise(project, source, steps, *args):
     (project / "src/main.blood").write_text(source, encoding="utf-8")
     script = project / "tests/smoke.json"
@@ -76,11 +110,19 @@ def exercise(project, source, steps, *args):
 
 
 if __name__ == "__main__":
+    cli("smoke", ROOT / "examples/native", "--minimum")
     with tempfile.TemporaryDirectory(prefix="capillary-plain-") as temp:
         project = Path(temp) / "Test"
         cli("new", project, "--template", "plain")
         assert not (project / "web").exists()
         cli("smoke", project, "--minimum")
+        exercise(project, ROWS, [
+            {"control": "body", "value": "a\nb", "expect": {"copy": "a\nb", "events": "1"}},
+            {"control": "subject", "key": "enter", "expect": {"copy": "Saved", "body": "Saved", "events": "1"}},
+            {"control": "clear", "expect": {"copy": "", "body": "", "events": "1"}},
+            {"control": "body", "value": "💧" * 1024, "expect": {"copy": "💧" * 1024, "events": "2"}},
+            {"control": "clear", "expect": {"copy": "", "body": "", "events": "2"}},
+        ])
         doc = (ROOT / "docs/plain.md").read_text(encoding="utf-8")
         example = re.search(r"```blood\n(.*?)\n```", doc, re.S).group(1)
         exercise(project, example, [{"control": "add", "expect": {"total": "1"}}])

@@ -1,4 +1,5 @@
 """Capillary Server 3. One local database and immutable content-addressed files."""
+from contextlib import closing
 import datetime as dt
 import hashlib
 import json
@@ -10,7 +11,8 @@ import secrets
 import sqlite3
 import sys
 import tempfile
-from contextlib import closing
+
+import meter
 
 # Share the command-line tools' wire formats, including their privacy allowlist.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
@@ -27,6 +29,14 @@ PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS files (
     path TEXT PRIMARY KEY, sha256 TEXT NOT NULL, size INTEGER NOT NULL,
     published TEXT NOT NULL, paused INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS usage (
+    month TEXT, metric TEXT, amount INTEGER NOT NULL, PRIMARY KEY (month, metric)
+);
+CREATE TABLE IF NOT EXISTS builds (
+    workflowRun INTEGER PRIMARY KEY, app TEXT NOT NULL, version TEXT NOT NULL,
+    channel TEXT NOT NULL, platform TEXT NOT NULL, sourceCommit TEXT NOT NULL,
+    feed TEXT NOT NULL, sha256 TEXT NOT NULL, fingerprint TEXT NOT NULL, registered TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS traffic (
     day TEXT, path TEXT, requests INTEGER NOT NULL, bytes INTEGER NOT NULL,
@@ -89,7 +99,7 @@ def connect(root):
     return db
 
 
-def initialize(root):
+def initialize(root, *, cloud=False):
     if sqlite3.sqlite_version_info < (3, 24, 0):
         raise ValueError("Capillary Server requires SQLite 3.24 or later.")
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -99,17 +109,26 @@ def initialize(root):
     with closing(connect(root)) as db:
         db.executescript(SCHEMA)
         prune(db)
+        if cloud:
+            with db:
+                db.execute("BEGIN IMMEDIATE")
+                for row in db.execute("""SELECT path,sha256,size FROM files
+                        WHERE (path GLOB '*.xml' OR path GLOB '*.appinstaller')
+                        AND path NOT IN (SELECT path FROM rollouts)"""):
+                    verify_feed(root, row["sha256"], row["size"])
+                    enroll(db, *row)
 
 
 def prune(db):
     oldest = (now().date() - dt.timedelta(days=29)).isoformat()
     with db:
+        db.execute("DELETE FROM usage WHERE month < ?", (now().date().isoformat()[:7],))
         db.execute("DELETE FROM traffic WHERE day < ?", (oldest,))
         db.execute("DELETE FROM adoption WHERE day < ?", (oldest,))
         db.execute("DELETE FROM crashes WHERE received < ?", (oldest,))
 
 
-def upload(db, root, path, stream, length, expected, *, rollouts=False):
+def upload(db, root, path, stream, length, expected, *, rollouts=False, cloud=False):
     # No writer lock while a publisher is streaming a potentially large package.
     checksum = hashlib.sha256()
     folder = root / "blobs"
@@ -130,8 +149,13 @@ def upload(db, root, path, stream, length, expected, *, rollouts=False):
             db.execute("BEGIN IMMEDIATE")
             current = db.execute("SELECT sha256,size FROM files WHERE path=?", (path,)).fetchone()
             require(expected == (current[0] if current else None), 412, "Publication changed.")
-            if expected and expected != digest and path.endswith((".xml", ".appinstaller")):
+            feed = path.endswith((".xml", ".appinstaller"))
+            if cloud:
+                require(feed or expected in (None, digest), 409, "Use a new versioned download URL.")
+                require(not feed or length <= FEED_LIMIT, 413, "Managed feeds must fit in 1 MiB.")
+            if expected and expected != digest and feed:
                 policy = db.execute("SELECT * FROM rollouts WHERE path=?", (path,)).fetchone()
+                require(not cloud or policy, 409, "Missing managed feed baseline.")
                 if policy:
                     require(rollouts, 409, "Rollout controls are disabled.")
                     require(policy["status"] != "active" or policy["percent"] == 100,
@@ -158,17 +182,22 @@ def upload(db, root, path, stream, length, expected, *, rollouts=False):
                           ON CONFLICT(path) DO UPDATE SET sha256=excluded.sha256,
                           size=excluded.size, published=excluded.published""",
                        (path, digest, length, now().isoformat(timespec="seconds")))
+            if cloud and feed and current is None:
+                enroll(db, path, digest, length)
     return digest
 
 
-def count_transfer(db, path, size):
+def count_transfer(db, path, size, *, cloud=False):
+    day = now().date().isoformat()
     with db:
-        db.execute("""INSERT INTO traffic VALUES(date('now'),?,1,?)
+        db.execute("""INSERT INTO traffic VALUES(?,?,1,?)
                       ON CONFLICT(day,path) DO UPDATE SET requests=requests+1, bytes=bytes+excluded.bytes""",
-                   (path, size))
+                   (day, path, size))
+        if cloud:
+            meter.record(db, day, requests=1, bytes=size)
 
 
-def submit(db, data):
+def submit(db, data, *, cloud=False):
     require(data.keys() == {"appId", "platform", "crashes"})
     app, platform, events = check_app(data["appId"]), data["platform"], data["crashes"]
     require(isinstance(platform, str) and platform in CAUSES)
@@ -189,6 +218,8 @@ def submit(db, data):
         db.executemany("""INSERT INTO crashes VALUES(?,?,?,?,?,?,1)
                           ON CONFLICT(received,app,platform,day,version,cause)
                           DO UPDATE SET reports=reports+1""", entries)
+        if cloud:
+            meter.record(db, received, crashes=len(entries))
 
 
 def issue(db, data):
@@ -247,7 +278,7 @@ def availability(db, data):
         require(changed.rowcount, 409, "File changed. Refresh the dashboard.")
 
 
-def overview(db, crashes, licensing, *, config=False, adoption=False, rollouts=False, health=False):
+def overview(db, crashes, licensing, *, config=False, adoption=False, rollouts=False, health=False, rates=None):
     def rows(sql):
         return [dict(row) for row in db.execute(sql)]
 
@@ -280,7 +311,22 @@ def overview(db, crashes, licensing, *, config=False, adoption=False, rollouts=F
                         LEFT JOIN rollouts r ON files.path=r.path
                         WHERE files.path GLOB '*.xml' OR files.path GLOB '*.appinstaller'
                         ORDER BY files.path""") if rollouts else None
-        return dict(today=now().date().isoformat(), files=files, days=days, crashes=reports, licenses=licenses,
+        diagnostics = rows("""SELECT app,platform,version,cause,sum(reports) AS reports,
+                              min(received) AS firstSeen,max(received) AS lastSeen,
+                              sum(CASE WHEN received>=date('now','-6 days') THEN reports ELSE 0 END) AS recent,
+                              sum(CASE WHEN received BETWEEN date('now','-13 days') AND date('now','-7 days')
+                                  THEN reports ELSE 0 END) AS previous
+                              FROM crashes WHERE received>=date('now','-29 days')
+                              GROUP BY app,platform,version,cause
+                              ORDER BY recent DESC,reports DESC,lastSeen DESC LIMIT 100""") if crashes else None
+        builds = rows("""SELECT b.app,b.platform,b.channel,b.version,b.workflowRun,b.sourceCommit,
+                         b.feed,b.sha256,b.registered, f.sha256=b.sha256 AS currentFeed
+                         FROM builds b LEFT JOIN files f ON b.feed=f.path
+                         ORDER BY registered DESC LIMIT 100""") if rates else None
+        today = now().date().isoformat()
+        usage = meter.preview(db, today[:7], rates) if rates else None
+        return dict(today=today, files=files, days=days, crashes=reports, licenses=licenses,
+                    diagnostics=diagnostics, builds=builds, usage=usage,
                     settings=settings, adoption=versions, rollouts=feeds, health=health)
 
 
@@ -368,7 +414,12 @@ def restore(db, root, row, status):
                (status, secrets.token_hex(16), changed, row["path"]))
 
 
-def rollout(db, root, data, *, health=False):
+def enroll(db, path, digest, size):
+    db.execute("""INSERT INTO rollouts(path,revision,baseline,baseline_size,status,changed)
+                  VALUES(?,?,?,?,'ready',?)""", (path, secrets.token_hex(16), digest, size, now().isoformat()))
+
+
+def rollout(db, root, data, *, health=False, cloud=False):
     require({"path", "sha256", "revision", "action"} <= data.keys())
     path, action = data["path"], data["action"]
     require(isinstance(path, str) and path.isascii() and path.endswith((".xml", ".appinstaller")))
@@ -395,11 +446,11 @@ def rollout(db, root, data, *, health=False):
         if action == "enroll":
             require(not row, 409, "Already enrolled.")
             verify_feed(root, file["sha256"], file["size"])
-            db.execute("""INSERT INTO rollouts(path,revision,baseline,baseline_size,status,changed)
-                          VALUES(?,?,?,?,'ready',?)""", (path, revision, file["sha256"], file["size"], changed))
+            enroll(db, path, file["sha256"], file["size"])
             return
         require(row, 409, "Feed is not enrolled.")
         if action == "remove":
+            require(not cloud, 409, "Cloud feeds must stay enrolled.")
             require(row["status"] != "active" or row["percent"] == 100,
                     409, "Finish or roll back the rollout before removing controls.")
             db.execute("DELETE FROM rollouts WHERE path=?", (path,))
@@ -419,3 +470,49 @@ def rollout(db, root, data, *, health=False):
             if rolled_back:
                 restore(db, root, row, "autoRolledBack")
             return dict(rolledBack=rolled_back, failures=failures, sequence=data["sequence"])
+
+
+def register_build(db, data):
+    """Link one publisher-reported remote run to the current hosted file set."""
+    require(data.keys() == {"appId", "version", "platform", "channel", "directory",
+                             "sourceCommit", "workflowRun", "sha256"})
+    app, version, platform = check_app(data["appId"]), data["version"], data["platform"]
+    channel, directory = data["channel"], data["directory"]
+    run, commit, hashes = data["workflowRun"], data["sourceCommit"], data["sha256"]
+    require(type(run) is int and 0 < run < 2**53)
+    require(isinstance(commit, str) and re.fullmatch("[a-f0-9]{40}", commit))
+    require(platform in ("macos", "windows") and channel in ("stable", "beta", "nightly"))
+    require(isinstance(version, str) and re.fullmatch(r"[0-9]{1,6}(?:\.[0-9]{1,6}){2}", version))
+    require(isinstance(directory, str) and re.fullmatch(
+        r"/releases(?:/[A-Za-z0-9_~-][A-Za-z0-9._~-]{0,99})*", directory))
+    require(channel == "stable" or directory.endswith("/" + channel))
+    require(isinstance(hashes, dict) and all(
+        re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._ -]{0,254}", name)
+        and isinstance(value, str) and re.fullmatch("[a-f0-9]{64}", value)
+        for name, value in hashes.items()))
+    mac = platform == "macos"
+    feed = app + (".xml" if mac else ".appinstaller")
+    archives = [name for name in hashes if name.endswith(".zip")]
+    require(len(archives) == 1)
+    base = archives[0][:-4]
+    require(base.endswith("-" + version + ("-macos-arm64" if mac else "-windows-x64")))
+    required = {base + ".zip", base + (".dmg" if mac else ".msix"), feed}
+    if mac:
+        required.update(name for name in hashes if re.fullmatch(
+            re.escape(base) + r"-from-[0-9]+\.[0-9]+\.[0-9]+\.delta", name))
+    require(hashes.keys() == required)
+    fingerprint = hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        existing = db.execute("SELECT fingerprint FROM builds WHERE workflowRun=?", (run,)).fetchone()
+        if existing:
+            require(existing[0] == fingerprint, 409, "Run already registered with different metadata.")
+            return
+        for name, digest in hashes.items():
+            row = db.execute("SELECT sha256 FROM files WHERE path=?", (directory + "/" + name,)).fetchone()
+            require(row and row[0] == digest, 409, "Hosted files must match the published receipt.")
+        stamp = now().isoformat()
+        db.execute("INSERT INTO builds VALUES(?,?,?,?,?,?,?,?,?,?)",
+                   (run, app, version, channel, platform, commit, directory + "/" + feed,
+                    hashes[feed], fingerprint, stamp))
+        meter.record(db, stamp, builds=1)

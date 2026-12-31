@@ -60,6 +60,7 @@ static void write_widget(Control &, const string &);
 #if CAP_TEST
 static void act(Control &, const string &);
 static void arrow(Control &, bool right);
+static void enter(Control &);
 #endif
 
 static uint64_t session;
@@ -103,19 +104,35 @@ static void update(Control &control, const string &value) {
     control.updating = false;
 }
 
-#if !defined(_WIN32)
+static size_t row_end(const Json &controls, size_t start) {
+    const auto &row = controls.at(start).at("row");
+    size_t end = start + 1;
+    if (row != "") while (end < controls.size() && controls.at(end).at("row") == row) ++end;
+    return end;
+}
+
+static int widget_height(const Json &spec) {
+    int height = spec.at("height");
+    return height ? height : 144;
+}
+
+static void submit(Control &c) {
+    const string target = c.spec.at("submit");
+    if (c.form->open && c.spec.at("enabled").get<bool>() && !target.empty())
+        send_event(CAP_CONTROL, c.form, target, Json("").dump());
+}
+
 static void changed(Control &control) {
     if (control.updating || !control.form->open || !control.spec.at("enabled").get<bool>()) return;
     string value = read_widget(control);
-    if (value.size() > 4096 || value.find_first_of("\r\n") != string::npos) {
+    if (value.size() > 4096 || value.find('\r') != string::npos ||
+        (control.kind != "editor" && value.find('\n') != string::npos)) {
         update(control, control.accepted);
         return;
     }
     control.accepted = value;
     send_event(CAP_CONTROL, control.form, control.id, Json(value).dump());
 }
-
-#endif
 
 static void apply_effects(const Json &effects) {
     for (const auto &effect : effects) {
@@ -199,9 +216,12 @@ static void smoke() {
     for (const auto &step : steps) {
         if (step.contains("control")) {
             auto &control = form.controls.at(step.at("control").get<string>());
-            if (!control.spec.at("enabled").get<bool>() || control.kind == "label" || control.kind == "progress")
-                std::exit(1);
-            if (step.contains("key")) {
+            if (!control.spec.at("enabled").get<bool>() || control.kind == "label" || control.kind == "progress" ||
+                control.kind == "memo" || control.kind == "heading") std::exit(1);
+            if (step.value("key", "") == "enter") {
+                if (control.spec.at("submit") == "") std::exit(1);
+                enter(control);
+            } else if (step.contains("key")) {
                 if (control.kind != "slider") std::exit(1);
                 arrow(control, step.at("key") == "right");
             } else act(control, step.at("value"));

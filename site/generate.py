@@ -15,22 +15,25 @@ SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
 REPO = "https://github.com/dgtlss/capillary-sdk"
 GROUPS = {
-    "Get started": "index sdk releases cli studio ecosystem electron migrate",
-    "Example apps": "example-torrent example-ink example-ledger example-pace example-pulse example-plain example-buffers example-compute example-dataset example-search example-scene example-trace example-servicekit example-jobs",
+    "Get started": "index installation sdk releases cli studio ecosystem registry migrate electron",
+    "Example apps": "example-editor example-database example-native example-torrent example-ink example-ledger example-pace example-pulse example-plain example-buffers example-compute example-dataset example-search example-scene example-trace example-servicekit example-jobs",
     "Data and compute": "buffers compute dataset grid search scene trace servicekit jobs",
     "Build an app": "blood renderer state hybrid ui frontends hot live-blood plugins database network desktop-background",
     "Platforms": "plain windows hybrid-mac hybrid-windows hybrid-linux desktop-mac desktop-windows services-mac services-windows",
-    "Test and debug": "developer-tools diagnostics startup performance ledger-benchmark",
-    "Distribution": "installers signing updates publishing multibuild server",
+    "Test and debug": "developer-tools diagnostics startup performance performance-comparison ledger-benchmark",
+    "Distribution": "installers signing updates publishing multibuild cloud server",
     "Reference": "architecture",
     "Development archive": "comparison-5 comparison-4-1 comparison-4 comparison roadmap-5 roadmap-4-1 roadmap-4 roadmap-3 roadmap-2 roadmap",
 }
 LABELS = {
+    "installation": "Quick installation", "registry": "Plugins and templates",
+    "example-editor": "Contour · Code editor", "example-database": "Quarry · Database client",
+    "example-native": "Takebook · Native controls", "performance-comparison": "Compare desktop frameworks",
     "example-torrent": "Torrent · Data explorer", "roadmap-5": "Milestone 5.0", "grid": "Virtual data grid",
     "releases": "Release notes", "ledger-benchmark": "Desktop benchmarks",
     "index": "Overview", "sdk": "Install the SDK", "cli": "Projects and CLI", "studio": "Capillary Studio",
     "ecosystem": "Templates and packages", "electron": "Port an Electron app", "migrate": "Migration assistant",
-    "desktop-background": "Background work", "server": "Capillary Cloud",
+    "desktop-background": "Background work", "cloud": "Deploy Capillary Cloud", "server": "Cloud server API",
     "example-pulse": "Pulse · Live topics",
     "example-ink": "Ink · Palette editor", "example-ledger": "Ledger · Cashbook", "example-pace": "Pace · Speech timer",
     "blood": "Blood API", "hybrid": "Native controls", "frontends": "Front-end builds", "hot": "Hot updates",

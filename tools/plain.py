@@ -98,17 +98,20 @@ def _steps(path, window, problem):
             continue
         name = step.get("control")
         control = controls.get(name) if isinstance(name, str) else None
-        if not control or not control["enabled"] or control["kind"] in ("label", "progress"):
+        if not control or not control["enabled"] or control["kind"] in ("label", "progress", "heading", "memo"):
             raise problem(f"{error}. Unknown or disabled input {name!r}.")
         kind = control["kind"]
         if "key" in step:
-            if kind != "slider" or "value" in step or step["key"] not in ("left", "right"):
-                raise problem(f"{error}. Use either a slider arrow key (left or right) or a value.")
+            slider = kind == "slider" and step["key"] in ("left", "right")
+            submit = kind in ("text", "search", "list") and control.get("submit") and step["key"] == "enter"
+            if "value" in step or not (slider or submit):
+                raise problem(f"{error}. Use a slider arrow or enter on a control with submit, without a value.")
             continue
         value = step.setdefault("value", "") if kind == "button" else step.get("value")
-        choices = control["items"] if kind in ("select", "dropdown") else {
+        choices = control["items"] if kind in ("select", "dropdown", "list") else {
             "button": [""], "toggle": ["true", "false"]}.get(kind)
-        if (not isinstance(value, str) or len(value.encode()) > 4096 or any(c in value for c in "\0\r\n")
+        if (not isinstance(value, str) or len(value.encode()) > 4096 or "\0" in value or "\r" in value
+                or (kind != "editor" and "\n" in value)
                 or (kind == "slider" and not re.fullmatch(r"0|[1-9][0-9]?|100", value))
                 or (choices is not None and value not in choices)):
             raise problem(f"{error}. Invalid value for {name}.")

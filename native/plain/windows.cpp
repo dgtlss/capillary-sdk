@@ -1,4 +1,4 @@
-// Reuse the existing Win32 form controls, DPI layout and scrolling. These
+// Reuse the existing Win32 controls and DPI helpers. These
 // header-only widgets have no dependency on a browser, COM or the web host.
 #include "../windows/hybrid.hpp"
 using Widget = cap::hybrid::Control *;
@@ -7,12 +7,36 @@ using cap::hybrid::pixels;
 using cap::wide;
 
 static string read_widget(Control &c) {
+    if (c.kind == "heading") return {};
+    if (c.kind == "list") {
+        auto index = SendMessageW(c.view->hwnd, LB_GETCURSEL, 0, 0);
+        return index == LB_ERR ? "" : c.spec.at("items").at(size_t(index)).get<string>();
+    }
+    if (c.kind == "editor" || c.kind == "memo") {
+        // EDIT uses CRLF. Blood and the other two hosts use LF.
+        auto value = c.view->value();
+        for (size_t i = 0; (i = value.find("\r\n", i)) != string::npos; ++i) value.erase(i, 1);
+        return value;
+    }
     if (c.kind == "slider") return std::to_string(SendMessageW(c.view->hwnd, TBM_GETPOS, 0, 0));
     if (c.kind == "progress") return std::to_string(SendMessageW(c.view->hwnd, PBM_GETPOS, 0, 0));
     return c.view->value();
 }
 static void write_widget(Control &c, const string &value) {
-    if (c.kind == "slider") SendMessageW(c.view->hwnd, TBM_SETPOS, TRUE, std::stoi(value));
+    if (c.kind == "heading") return;
+    if (c.kind == "list") {
+        const auto &items = c.spec.at("items");
+        size_t index = 0;
+        while (items.at(index) != value) ++index;
+        SendMessageW(c.view->hwnd, LB_SETCURSEL, index, 0);
+    } else if (c.kind == "editor" || c.kind == "memo") {
+        std::wstring text;
+        for (auto ch : wide(value)) {
+            if (ch == L'\n') text += L'\r';
+            text += ch;
+        }
+        if (!SetWindowTextW(c.view->hwnd, text.c_str())) throw std::runtime_error("Cannot update " + c.id);
+    } else if (c.kind == "slider") SendMessageW(c.view->hwnd, TBM_SETPOS, TRUE, std::stoi(value));
     else if (c.kind == "progress") SendMessageW(c.view->hwnd, PBM_SETPOS, std::stoi(value), 0);
     else if (!c.view->set(value)) throw std::runtime_error("Could not update " + c.id);
 }
@@ -33,8 +57,22 @@ static void arrow(Control &c, bool right) {
     if (IsWindow(slider)) SendMessageW(slider, WM_KEYUP, key, 0xC0000001);
 }
 
+static bool key_event(Form &, MSG &);
+static void enter(Control &c) {
+    MSG message{};
+    message.hwnd = c.view->hwnd;
+    message.message = WM_KEYDOWN;
+    message.wParam = VK_RETURN;
+    if (!key_event(*c.form, message)) std::exit(1);
+}
+
 static void act(Control &c, const string &value) {
-    if (c.kind == "slider") {
+    if (c.kind == "editor" || c.kind == "list") {
+        // Multiline EDIT does not send EN_CHANGE for WM_SETTEXT.
+        update(c, value);
+        auto code = c.kind == "editor" ? EN_CHANGE : LBN_SELCHANGE;
+        SendMessageW(GetParent(c.view->hwnd), WM_COMMAND, MAKEWPARAM(0, code), LPARAM(c.view->hwnd));
+    } else if (c.kind == "slider") {
         write_widget(c, value);
         SendMessageW(GetParent(c.view->hwnd), WM_HSCROLL, TB_THUMBPOSITION, LPARAM(c.view->hwnd));
     } else if (!c.view->act(value)) std::exit(1);
@@ -79,6 +117,51 @@ static RECT frame_size(Form &form, bool minimum, UINT dpi, DWORD style) {
     return rect;
 }
 
+// The browser host only needs a single strip of controls. Here each row
+// advances by its tallest field, with the same DPI transform for scrolling.
+static void arrange(Form &form) {
+    auto &panel = *form.panel;
+    auto px = [&](int n) { return pixels(n, panel.dpi); };
+    RECT area{};
+    GetClientRect(panel.hwnd, &area);
+    int y = 10;
+    int scroll = GetScrollPos(panel.hwnd, SB_VERT);
+    for (size_t i = 0; i < panel.controls.size();) {
+        size_t end = row_end(form.rows, i);
+        int count = int(end - i);
+        int step = (area.right - px(10)) / count;
+        int tallest = 0;
+        for (int col = 0; i < end; ++i, ++col) {
+            auto &widget = panel.controls[i];
+            int x = px(10) + col * step, width = std::max(1, step - px(10));
+            int caption = widget.caption ? 22 : 0;
+            int height = widget.kind == "list" || widget.kind == "editor" || widget.kind == "memo"
+                ? widget_height(widget.spec) : 30;
+            if (widget.caption) MoveWindow(widget.caption, x, px(y) - scroll, width, px(caption), TRUE);
+            MoveWindow(widget.hwnd, x, px(y + caption) - scroll, width,
+                       px(widget.kind == "select" ? 240 : height), TRUE);
+            tallest = std::max(tallest, height + caption);
+        }
+        y += tallest + 10;
+    }
+    panel.length = y;
+}
+
+static void scroll_to(Form &form, int pos) {
+    SetScrollPos(form.panel->hwnd, SB_VERT, pos, TRUE);
+    arrange(form);
+}
+
+static void reveal(Form &form, HWND focus) {
+    HWND panel = form.panel->hwnd;
+    RECT rect{}, area{};
+    GetWindowRect(focus, &rect);
+    MapWindowPoints(nullptr, panel, reinterpret_cast<POINT *>(&rect), 2);
+    GetClientRect(panel, &area);
+    if (rect.top < 0 || rect.bottom > area.bottom)
+        scroll_to(form, GetScrollPos(panel, SB_VERT) + (rect.top < 0 ? rect.top : rect.bottom - area.bottom));
+}
+
 static void layout(Form &form) {
     if (!form.panel || !form.panel->hwnd) return;
     RECT rect{};
@@ -93,7 +176,13 @@ static void layout(Form &form) {
         if (form.font) DeleteObject(form.font);
         form.font = font;
     }
-    form.panel->place(0, 0, rect.right, rect.bottom, dpi);
+    auto &panel = *form.panel;
+    panel.dpi = dpi;
+    MoveWindow(panel.hwnd, 0, 0, rect.right, rect.bottom, TRUE);
+    if (!panel.length) arrange(form);
+    SCROLLINFO info{sizeof info, SIF_RANGE | SIF_PAGE, 0, pixels(panel.length, dpi) - 1, UINT(rect.bottom), 0, 0};
+    SetScrollInfo(panel.hwnd, SB_VERT, &info, TRUE);
+    arrange(form);
 }
 
 static LRESULT CALLBACK window_proc(HWND window, UINT msg, WPARAM w, LPARAM l) {
@@ -124,6 +213,15 @@ static LRESULT CALLBACK window_proc(HWND window, UINT msg, WPARAM w, LPARAM l) {
             for (auto &entry : form->controls) {
                 auto &c = entry.second;
                 if (c.view->hwnd != HWND(l) || c.kind == "label" || c.kind == "slider" || c.kind == "progress") continue;
+                if (c.kind == "memo" || c.kind == "heading") return 0;
+                if (c.kind == "list" || c.kind == "editor") {
+                    if (c.kind == "list" && HIWORD(w) == LBN_DBLCLK) submit(c);
+                    else if (HIWORD(w) == (c.kind == "list" ? LBN_SELCHANGE : EN_CHANGE)) {
+                        // An EDIT may notify between UTF-16 surrogate halves.
+                        try { changed(c); } catch (const std::system_error &) { return 0; }
+                    }
+                    return 0;
+                }
                 if (auto value = c.view->change(HIWORD(w)))
                     send_event(CAP_CONTROL, form, c.id, Json(*value).dump());
                 return 0;
@@ -162,23 +260,62 @@ static LRESULT CALLBACK panel_proc(HWND hwnd, UINT msg, WPARAM w, LPARAM l, UINT
         }
         return 0;
     }
-    return cap::hybrid::Panel::proc(hwnd, msg, w, l, id, DWORD_PTR(form.panel.get()));
+    if (msg == WM_COMMAND) return SendMessageW(GetParent(hwnd), msg, w, l);
+    if (msg == WM_MOUSEWHEEL || msg == WM_VSCROLL) {
+        SCROLLINFO info{};
+        info.cbSize = sizeof info;
+        info.fMask = SIF_ALL;
+        GetScrollInfo(hwnd, SB_VERT, &info);
+        int line = pixels(40, form.panel->dpi);
+        if (msg == WM_MOUSEWHEEL) info.nPos -= MulDiv(GET_WHEEL_DELTA_WPARAM(w), line, WHEEL_DELTA);
+        else switch (LOWORD(w)) {
+            case SB_LINEUP: info.nPos -= line; break;
+            case SB_LINEDOWN: info.nPos += line; break;
+            case SB_PAGEUP: info.nPos -= info.nPage; break;
+            case SB_PAGEDOWN: info.nPos += info.nPage; break;
+            case SB_THUMBTRACK: case SB_THUMBPOSITION: info.nPos = info.nTrackPos; break;
+            default: return 0;
+        }
+        scroll_to(form, info.nPos);
+        return 0;
+    }
+    return DefSubclassProc(hwnd, msg, w, l);
 }
 
 static void create_panel(Form &form) {
     using cap::hybrid::child;
     auto &panel = *form.panel;
-    panel.hwnd = child(form.window, WC_STATICW, nullptr, WS_CLIPCHILDREN | SS_NOTIFY);
+    panel.length = 0;
+    panel.hwnd = child(form.window, WC_STATICW, nullptr, WS_CLIPCHILDREN | WS_VSCROLL | SS_NOTIFY);
     if (!SetWindowSubclass(panel.hwnd, panel_proc, 1, DWORD_PTR(&form)))
         throw std::runtime_error("Cannot create native control panel");
     for (auto &widget : panel.controls) {
         bool slider = widget.kind == "slider";
-        if (slider || widget.kind == "progress") {
+        bool multiline = widget.kind == "editor" || widget.kind == "memo";
+        bool custom = slider || widget.kind == "progress" || widget.kind == "list" || multiline;
+        if (widget.kind == "heading") {
+            widget.hwnd = child(panel.hwnd, WC_STATICW, widget.label.c_str(),
+                                SS_NOPREFIX | SS_CENTERIMAGE | SS_ENDELLIPSIS);
+        } else if (custom) {
             // The preceding static caption names its sibling for MSAA and UI Automation.
             widget.caption = child(panel.hwnd, WC_STATICW, widget.label.c_str(),
                                    SS_NOPREFIX | SS_CENTERIMAGE | SS_ENDELLIPSIS);
             DWORD style = widget.spec.at("enabled").get<bool>() ? 0 : WS_DISABLED;
-            if (slider) {
+            if (widget.kind == "list") {
+                widget.hwnd = child(panel.hwnd, WC_LISTBOXW, nullptr,
+                    style | WS_TABSTOP | WS_VSCROLL | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT, WS_EX_CLIENTEDGE);
+                for (const auto &item : widget.spec.at("items")) {
+                    auto text = wide(item.get<string>());
+                    if (SendMessageW(widget.hwnd, LB_ADDSTRING, 0, LPARAM(text.c_str())) < 0)
+                        throw std::runtime_error("Cannot add native list item");
+                }
+            } else if (multiline) {
+                widget.hwnd = child(panel.hwnd, WC_EDITW, nullptr, style | WS_TABSTOP | ES_MULTILINE |
+                    ES_WANTRETURN | ES_AUTOVSCROLL | WS_VSCROLL | (widget.kind == "memo" ? ES_READONLY : 0),
+                    WS_EX_CLIENTEDGE);
+                // Worst case: each of 4096 LF bytes becomes two UTF-16 code units.
+                SendMessageW(widget.hwnd, EM_SETLIMITTEXT, 8192, 0);
+            } else if (slider) {
                 widget.hwnd = child(panel.hwnd, TRACKBAR_CLASSW, widget.label.c_str(),
                                     style | WS_TABSTOP | TBS_NOTICKS | TBS_TOOLTIPS);
                 SendMessageW(widget.hwnd, TBM_SETRANGE, TRUE, MAKELPARAM(0, 100));
@@ -193,7 +330,7 @@ static void create_panel(Form &form) {
             if (widget.kind == "label") SendMessageW(widget.hwnd, EM_SETREADONLY, TRUE, 0);
         }
         auto &c = form.controls.emplace(widget.id, Control{&form, widget.id, widget.kind, widget.spec, &widget}).first->second;
-        if (slider || widget.kind == "progress") update(c, widget.spec.at("value"));
+        if (custom) update(c, widget.spec.at("value"));
     }
 }
 
@@ -220,12 +357,21 @@ static void create_window(Form &form) {
 
 static bool key_event(Form &form, MSG &message) {
     if (message.message != WM_KEYDOWN) return false;
+    if (message.wParam == VK_RETURN) {
+        for (auto &entry : form.controls) {
+            auto &c = entry.second;
+            if (c.view->hwnd == message.hwnd && c.spec.at("submit") != "") {
+                submit(c);
+                return true;
+            }
+        }
+    }
     if (message.wParam == VK_TAB) {
         HWND focus = GetNextDlgTabItem(form.panel->hwnd, GetFocus() == form.window ? nullptr : GetFocus(),
                                       GetKeyState(VK_SHIFT) < 0);
         if (focus) {
             SetFocus(focus);
-            form.panel->reveal(focus);
+            reveal(form, focus);
         }
         return true;
     }

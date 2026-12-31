@@ -19,6 +19,7 @@ VERSION_FIELDS = {
     "vscode/package.json": '"version": "{}"',
     "studio/capillary.json": '"version": "{}"',
     "docs/developer-tools.md": "capillary-{}.vsix",
+    "docs/installation.md": "{}",
     "docs/sdk.md": "capillary-sdk-{}",
     **{path + "/package.blood": 'version: "{}"' for path in (
         "core", "bridge", "engine/dataset", "engine/scene", "engine/search",
@@ -31,12 +32,16 @@ DIRECTORIES = {
 }
 FILES = {"CONTRIBUTING.md", "SECURITY.md", "THIRD_PARTY_NOTICES.md", ".github/workflows/desktop.yml",
          ".github/workflows/windows.yml", "README.md", "VERSION", "LICENSE", "LICENSE.md", "LICENSE.txt", "capillary",
-         "capillary.cmd", "workspace.blood", "vscode/.vscodeignore", "benchmarks/tauri/src-tauri/Cargo.lock"}
+         "capillary.cmd", "workspace.blood", "vscode/.vscodeignore", "vscode/LICENSE", ".github/workflows/performance.yml", "benchmarks/tauri/src-tauri/Cargo.lock"}
 EXTENSIONS = set("""
 blood c cjs cmd cpp cc mm bin swift css go h hpp html inl js json jsx m manifest md mjs mod nsi png ps1
-py rs sh sum svelte toml svg ts tsx txt vue webp yaml yml
+py rs sh sql sum svelte toml svg ts tsx txt vue webp yaml yml
 """.split())
 REQUIRED = {
+    "examples/database/web/sample.sql", "examples/database/web/reader.py", "tools/guidance.py", "vscode/icon.png", "vscode/LICENSE", "registry/index.json",
+    "examples/editor/capillary.json", "examples/database/capillary.json", "examples/native/capillary.json",
+    "templates/solid/capillary.json", "studio/profiler.py", "tools/migrate_tauri.py", "server/meter.py",
+    "tools/install_release.py", "benchmarks/check_ledger.py", "benchmarks/sources.py",
     *VERSION_FIELDS, "docs/releases.md", "LICENSE", "THIRD_PARTY_NOTICES.md",
     "renderer/grid.js", "renderer/grid.css", "renderer/grid.d.ts", "renderer/application.js", "renderer/application.d.ts",
     "tools/state.py", "core/state.blood", "docs/grid.md", "docs/startup.md", "docs/roadmap-5.md",

@@ -47,6 +47,7 @@ VERSION = (ROOT / "VERSION").read_text(encoding="ascii").strip()
 SYSTEM = {"darwin": "macos", "win32": "windows"}.get(sys.platform, sys.platform)
 DEFAULT = ROOT / "templates/basic"
 TEMPLATES = {"counter": DEFAULT, "notes": ROOT / "templates/notes", "pace": ROOT / "examples/pace", "ink": ROOT / "examples/ink"}
+TEMPLATES["tally"] = ROOT / "templates/vanilla"
 TEMPLATES.update({key: ROOT / "templates" / key for key in scaffolds.VITE})
 TEMPLATES["ledger"] = ROOT / "examples/ledger"
 ENGINES = ("dataset", "search", "scene")
@@ -213,10 +214,17 @@ def validate(config):
     if "trace" in config and type(config["trace"]) is not bool:
         raise Problem("trace must be a boolean.")
     optimization(config)
-    unknown = config.keys() - {"name", "id", "version", "profile", "frontend", "icon", "packages", "updates",
+    allowed = {"name", "id", "version", "profile", "frontend", "icon", "packages", "updates",
                                "desktop", "services", "compute", "buffers", "engines", "renderer", "trace", "scalarReads", "modules"}
+    unknown = config.keys() - allowed
     if unknown:
-        raise Problem("Unknown capillary.json settings: " + ", ".join(sorted(unknown)))
+        from difflib import get_close_matches
+        message = "Unknown capillary.json settings: " + ", ".join(sorted(unknown))
+        if len(unknown) == 1:
+            match = get_close_matches(next(iter(unknown)), sorted(allowed), n=1, cutoff=0.7)
+            if match:
+                message += f". Did you mean '{match[0]}'?"
+        raise Problem(message)
     return config
 
 
@@ -224,7 +232,11 @@ def config_for(project):
     manifest = local(project.resolve(), "capillary.json")
     if not manifest.is_file():
         raise Problem(f"No capillary.json in {project}. Run capillary new MyApp to create a project.")
-    return validate(json.loads(manifest.read_text(encoding="utf-8")))
+    try:
+        config = json.loads(manifest.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise Problem(f"{manifest}:{error.lineno}:{error.colno}: {error.msg}") from error
+    return validate(config)
 
 
 def write_types(folder):
@@ -249,10 +261,16 @@ def scaffold(args):
     template = TEMPLATES[args.template]
     original = config_for(template)
     config = validate({**original, "name": name, "id": args.id or f"local.capillary.{slug}", "version": "0.1.0"})
+    framework = getattr(args, "framework", None)
+    if hasattr(args, "capabilities"):
+        scaffolds.configure(args, config, template)
     dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         folder = Path(tmp) / "app"
-        shutil.copytree(template, folder, ignore=shutil.ignore_patterns(".capillary", ".DS_Store", "__pycache__", "node_modules"))
+        ignored = [".capillary", ".DS_Store", "__pycache__", "node_modules"]
+        if args.template == "tally":
+            ignored.extend(("ui", "vite.config.js", "package*.json"))
+        shutil.copytree(template, folder, ignore=shutil.ignore_patterns(*ignored))
         for filename in ("src/main.blood", "web/index.html"):
             path = folder / filename
             if original.get("renderer") == "native" and filename == "web/index.html":
@@ -263,6 +281,7 @@ def scaffold(args):
             source = source.replace("<title>" + original["name"] + "</title>", "<title>" + name + "</title>")
             path.write_text(source, encoding="utf-8")
         (folder / "capillary.json").write_text(json.dumps(config, indent=2) + "\n")
+        setup = ""
         if original.get("renderer") == "native":
             edit = ("Edit the widgets and command handlers in `src/main.blood`. "
                     "Use `capillary smoke` to run the steps in `tests/smoke.json`.")
@@ -270,25 +289,43 @@ def scaffold(args):
             write_types(folder)
             edit = ("Edit `src/main.blood` for commands, windows and permissions. The local UI lives in `web/`. "
                     "Web edits reload in place. Use `capillary smoke` to test the webview.")
+        if framework in scaffolds.VITE:
+            setup = "npm ci --ignore-scripts\nnpm run build\ncapillary smoke\n"
+            edit = (f"Edit `ui/` for {framework.capitalize()} and `src/main.blood` for native commands and permissions. "
+                    "The initial `web/` is a plain JavaScript preview. **Vite replaces all of `web/` on each build.** "
+                    "Use a current Node.js LTS and review dependencies before installing. "
+                    "Commit `ui/`, the Vite configuration and both npm manifests. Rebuild after cloning and before "
+                    "packaging. Run `npm run watch` alongside `capillary dev` for live edits.")
         (folder / ".gitignore").write_text(".capillary/\n.DS_Store\n")
         doctor_command = "capillary doctor --native" if original.get("renderer") == "native" else "capillary doctor"
         repo = "https://github.com/dgtlss/capillary-sdk"
-        guide = f"{repo}/tree/main/{template.relative_to(ROOT).as_posix()}"
+        example = TEMPLATES[framework] if args.template == "tally" and framework in scaffolds.VITE else template
+        guide = f"{repo}/tree/main/{example.relative_to(ROOT).as_posix()}"
         (folder / "README.md").write_text(
             f"# {name}\n\nBuilt with [Capillary {VERSION}]({repo}) and Blood {BLOOD_VERSION}. "
             f"Start with the [{original['name']} example]({guide}).\n\n"
             "With the Capillary SDK on your PATH, run these commands from this directory.\n\n"
-            f"```sh\n{doctor_command}\ncapillary inspect\ncapillary dev\n```\n\n"
+            f"```sh\n{doctor_command}\ncapillary inspect\n{setup}capillary dev\n```\n\n"
             f"{edit} Run `capillary test` for Blood tests.\n\n"
             "Then run `capillary package` and look in `.capillary/release/` for the app and its archive.\n",
             encoding="utf-8",
         )
-        scaffolds.finish(args, folder)
+        if getattr(args, "permissions", None):
+            scaffolds.grant(folder, args.template, args.permissions)
+        if framework in scaffolds.VITE:
+            scaffolds.frontend(folder, framework, args.template, name)
         folder.rename(dest)
     if SYSTEM == "windows":
-        print(f'Created {dest}\n  cd /d "{dest}"\n  "{ROOT / "capillary.cmd"}" dev')
+        change_dir, command = f'cd /d "{dest}"', f'"{ROOT / "capillary.cmd"}"'
     else:
-        print(f"Created {dest}\n  cd {shlex.quote(str(dest))}\n  {shlex.quote(str(ROOT / 'capillary'))} dev")
+        change_dir, command = f"cd {shlex.quote(str(dest))}", shlex.quote(str(ROOT / "capillary"))
+    print(f"Created {dest}")
+    if framework in scaffolds.VITE:
+        print(f"Offline preview ready. Build {framework} from ui/ with Node.js LTS. Vite replaces web/.")
+    print(f"  {change_dir}")
+    if framework in scaffolds.VITE:
+        print("  npm ci --ignore-scripts\n  npm run build")
+    print(f"  {command} dev")
 
 
 def is_link(info):
@@ -1098,11 +1135,7 @@ def main(argv=None):
     verify = commands.add_parser("verify-signature", help="check a signed Mac .app or Windows app folder")
     verify.add_argument("bundle", type=Path)
     new = commands.add_parser("new", help="create a standalone app from a template")
-    new.add_argument("--template", choices=tuple(TEMPLATES))
-    new.add_argument("--interactive", action="store_true")
-    new.add_argument("project", type=Path, nargs="?")
-    new.add_argument("--name")
-    new.add_argument("--id")
+    scaffolds.arguments(new, TEMPLATES)
     info = commands.add_parser("inspect", help="print declared windows, permissions, commands and menus")
     info.add_argument("project", type=Path, nargs="?", default=Path.cwd())
     info.add_argument("--json", action="store_true", help="print the validated Blood configuration as JSON")
@@ -1198,7 +1231,9 @@ def main(argv=None):
     except KeyboardInterrupt:
         return 130
     except (Problem, OSError, ValueError, subprocess.SubprocessError) as error:
+        from guidance import guidance
         print(f"Capillary: {error}", file=sys.stderr)
+        print(guidance(args.command, str(error)), file=sys.stderr)
         return 1
     finally:
         if getattr(args, "log", None):

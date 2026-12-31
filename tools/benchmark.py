@@ -29,6 +29,8 @@ def release_size(project):
 
 
 def stats(values):
+    if not values or any(type(x) not in (float, int) or not 0 < x < math.inf for x in values):
+        raise ValueError("Expected positive finite measurements.")
     return {"median": statistics.median(values), "min": min(values), "max": max(values)}
 
 
@@ -54,6 +56,7 @@ def regressions(summary, budget):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runs", type=int, default=10, help="measured samples, after one warmup")
+    parser.add_argument("--output", type=Path, help="report path (default under build/)")
     parser.add_argument("--budget", type=Path, help="fail after saving results if any JSON limit is exceeded")
     args = parser.parse_args()
     try:
@@ -75,6 +78,9 @@ def main():
         cli.run(*CLI, "smoke", cli.DEFAULT, "--repeat", args.runs + 1,
                 "--script", ROOT / "tests/benchmark.js", "--report", path)
         warmup, *web = json.loads(path.read_text())
+    if len(web) != args.runs or any(r["result"]["calls"] != 1000 or r["result"]["batchSize"] != 32
+                                     for r in [warmup, *web]):
+        raise ValueError("Incomplete renderer benchmark.")
     summary = {
         "readyMs": stats([r["readyMs"] for r in web]),
         "roundTripUs": stats([r["result"]["roundTripUs"] for r in web]),
@@ -83,18 +89,20 @@ def main():
         "release": {name: release_size(project) for name, project in cli.TEMPLATES.items()
                     if name in ("counter", "ink", "pace", "notes")},
     }
+    failures = regressions(summary, budget)
     details = {
+        "budget": budget, "regressions": failures,
         "capillary": cli.VERSION,
         "blood": cli.run(cli.blood(), "--version", capture=True).strip(),
         "os": platform.platform(),
         "compiler": cli.run("clang", "--version", capture=True).splitlines()[0],
         "summary": summary, "native": native, "warmup": warmup, "web": web,
     }
-    report = ROOT / "build" / f"benchmark-{cli.SYSTEM}-{platform.machine()}.json"
-    report.write_text(json.dumps(details, indent=2) + "\n")
+    report = args.output or ROOT / "build" / f"benchmark-{cli.SYSTEM}-{platform.machine()}.json"
+    report.parent.mkdir(parents=True, exist_ok=True)
+    report.write_text(json.dumps(details, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))
     print("Results and samples saved to", report)
-    failures = regressions(summary, budget)
     if failures:
         raise SystemExit("Performance budget exceeded\n" + "\n".join(failures))
 
