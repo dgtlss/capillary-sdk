@@ -72,10 +72,12 @@ def _tree(root, *, web):
                     raise ValueError("Too many directory entries.")
                 if web and child.name.startswith("."):  # cli.copy_tree skips dotfiles
                     continue
-                info = child.stat(follow_symlinks=False)
+                path = Path(child.path)
+                # Windows DirEntry.stat reports zero for st_nlink. Read the
+                # actual count without following links before validating files.
+                info = path.lstat()
                 if cli.is_link(info):
                     raise ValueError("Linked project path.")
-                path = Path(child.path)
                 if stat.S_ISDIR(info.st_mode):
                     pending.append(path)
                 else:

@@ -158,6 +158,11 @@ class WardenTest(unittest.TestCase):
         (self.web / "key.pfx").touch()
         self.assertEqual(ids(self.audit(spec=inventory())), {"W-CREDENTIAL", "W-FRONTEND"})
 
+    def test_tree_distinguishes_single_files_from_hard_links(self):
+        self.assertNotIn("W-FRONTEND", ids(self.audit()))
+        os.link(self.page, self.project / "other.html")
+        self.assertIn("W-FRONTEND", ids(self.audit()))
+
     def test_bounded_read_and_no_follow(self):
         with patch.object(warden, "MAX_ENTRIES", 0):
             self.assertIn("W-FRONTEND", ids(self.audit()))
