@@ -2,6 +2,7 @@
 """Build and measure matching local release apps on Apple Silicon."""
 import argparse
 from contextlib import contextmanager
+from functools import lru_cache
 import json
 import math
 import os
@@ -81,7 +82,7 @@ def prepare(work, apps, workload="counter", cache=None):
     # Optional dependency cache. App sources, targets and profiles stay disposable.
     cache = cache or work
     env = dict(os.environ, HOME=str(work), CFFIXED_USER_HOME=str(work),
-               CARGO_HOME=str(cache / "cargo"), CARGO_BUILD_JOBS="1",
+               CARGO_HOME=str(cache / "cargo"), CARGO_BUILD_JOBS=os.environ.get("CAPILLARY_CARGO_JOBS", "1"),
                RUSTUP_HOME=os.getenv("RUSTUP_HOME", str(Path.home() / ".rustup")),
                npm_config_cache=str(cache / "npm"), ELECTRON_CACHE=str(cache / "downloads"))
     for key in ("ELECTRON_RUN_AS_NODE", "CARGO_TARGET_DIR", "CAPILLARY_NO_CACHE"):
@@ -134,9 +135,14 @@ def build(app, work, env, runs):
 
 
 def processes():
-    rows = output("ps", "-axo", "pid=,ppid=,comm=").splitlines()
+    rows = output("ps", "-axww", "-o", "pid=,ppid=,comm=").splitlines()
     return {int(pid): (int(parent), Path(command).name)
             for pid, parent, command in (line.split(None, 2) for line in rows)}
+
+
+@lru_cache(maxsize=1)
+def virtual_mac():
+    return sys.platform == "darwin" and "(Virtual)" in output("sysctl", "-n", "machdep.cpu.brand_string")
 
 
 def helpers(app, pid, before):
@@ -155,8 +161,15 @@ def helpers(app, pid, before):
         # which also goes away with this app, or reject the measurement.
         expected = {"com.apple.WebKit." + name for name in ("WebContent", "GPU", "Networking")}
         children = {p for p in current.keys() - before.keys() if current[p][1] in expected}
-        if len(children) != 3 or {current[p][1] for p in children} != expected:
-            raise AmbiguousHelpers("Ambiguous WebKit helpers. Close other launching apps and retry.")
+        # Hosted Apple Silicon VMs use software rendering without a GPU XPC
+        # service. Never omit an observed GPU, even if it predates the launch.
+        gpu = "com.apple.WebKit.GPU"
+        if len(children) == 2 and virtual_mac() and not any(name == gpu for _, name in current.values()):
+            expected.remove(gpu)
+        if len(children) != len(expected) or {current[p][1] for p in children} != expected:
+            observed = sorted(name for pid, (_, name) in current.items()
+                              if pid not in before and name.startswith("com.apple.WebKit."))
+            raise AmbiguousHelpers(f"Ambiguous WebKit helpers {observed}. Close other launching apps and retry.")
     return {p: current[p][1] for p in sorted(children)}
 
 

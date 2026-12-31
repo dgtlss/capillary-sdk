@@ -35,9 +35,11 @@ jobs:
           python3 benchmarks/sources.py
       - name: Measure 15 launches per framework and check Capillary Ledger
         id: ledger
+        env:
+          CAPILLARY_CARGO_JOBS: "3"
         run: |
           python3 benchmarks/compare.py --workload ledger --runs 15 --builds 5 --output build/performance/ledger.json
-          python3 benchmarks/check_ledger.py build/performance/ledger.json
+          python3 benchmarks/check_ledger.py build/performance/ledger.json --budget benchmarks/budgets/macos-arm64-ledger-hosted.json
       - name: Check SDK navigation, IPC, native calls and packaged size
         if: ${{ !cancelled() && (steps.ledger.outcome == 'success' || steps.ledger.outcome == 'failure') }}
         run: python3 tools/benchmark.py --budget benchmarks/budgets/macos-arm64-hosted.json --output build/performance/sdk.json

@@ -1,7 +1,7 @@
 {
-  "installedBytes": 330000,
-  "readyMs": 800,
-  "roundTripUs": 300,
+  "installedBytes": 345000,
+  "readyMs": 2200,
+  "roundTripUs": 360,
   "batchCommandUs": 16,
   "nativeNs": 750
 }

@@ -25,6 +25,12 @@ class ComparisonTests(unittest.TestCase):
                 compare.verified_sample(*args)
             sample.assert_called_once()
 
+    def test_process_snapshot_reads_long_executable_paths(self):
+        path = "/System/Library/" + "Frameworks/" * 12 + "com.apple.WebKit.WebContent"
+        with patch.object(compare, "output", return_value=f"345 1 {path}") as read:
+            self.assertEqual(compare.processes(), {345: (1, "com.apple.WebKit.WebContent")})
+            read.assert_called_once_with("ps", "-axww", "-o", "pid=,ppid=,comm=")
+
     def test_webkit_requires_one_new_set_of_services(self):
         before = {1: (0, "launchd"), 2: (1, "com.apple.WebKit.WebContent")}
         services = {3: "com.apple.WebKit.WebContent", 4: "com.apple.WebKit.GPU",
@@ -38,6 +44,23 @@ class ComparisonTests(unittest.TestCase):
             del current[3]
             with self.assertRaisesRegex(RuntimeError, "Ambiguous"):
                 compare.helpers("tauri", 10, before)
+
+    def test_software_rendering_requires_a_virtual_mac_and_no_gpu_service(self):
+        current = {3: (1, "com.apple.WebKit.WebContent"), 4: (1, "com.apple.WebKit.Networking")}
+        with patch.object(compare, "processes", return_value=current), patch.object(compare, "virtual_mac") as vm:
+            vm.return_value = False
+            with self.assertRaises(compare.AmbiguousHelpers):
+                compare.helpers("capillary", 9, {})
+            vm.return_value = True
+            self.assertEqual(set(compare.helpers("capillary", 9, {})), {3, 4})
+            current[5] = (1, "com.apple.WebKit.GPU")
+            self.assertEqual(set(compare.helpers("tauri", 9, {})), {3, 4, 5})
+            with self.assertRaises(compare.AmbiguousHelpers):
+                compare.helpers("tauri", 9, {5: current[5]})
+            del current[5]
+            current[4] = current[3]
+            with self.assertRaises(compare.AmbiguousHelpers):
+                compare.helpers("capillary", 9, {})
 
     def test_electron_includes_descendants_and_requires_renderer(self):
         current = {1: (0, "launchd"), 2: (1, "Counter"), 3: (2, "Helper"),
