@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "name": "@capillary/csv",
+  "version": "1.0.0",
+  "title": "CSV",
+  "description": "Parse and write delimited text with quoted fields and multiline records.",
+  "license": "MIT",
+  "repository": "https://github.com/dgtlss/capillary-sdk",
+  "category": "Productivity",
+  "platforms": [
+    "macos",
+    "windows",
+    "linux"
+  ],
+  "sdk": "^1.2.0",
+  "permissions": [],
+  "dependencies": {},
+  "renderer": "renderer/index.js"
+}

@@ -10,24 +10,24 @@ Download the ZIP and its matching checksum from [GitHub Releases](https://github
 
 ## Verify the download
 
-Get `capillary-sdk-1.1.0.zip` and its SHA-256 digest from a trusted distributor. Before extracting or running anything, compare the full digest with the value from a trusted channel. A checksum delivered alongside the ZIP can detect accidental corruption. Anyone able to replace both files could also replace that checksum.
+Get `capillary-sdk-1.2.0.zip` and its SHA-256 digest from a trusted distributor. Before extracting or running anything, compare the full digest with the value from a trusted channel. A checksum delivered alongside the ZIP can detect accidental corruption. Anyone able to replace both files could also replace that checksum.
 
 On macOS run the following command in the download directory.
 
 ```sh
-shasum -a 256 capillary-sdk-1.1.0.zip
+shasum -a 256 capillary-sdk-1.2.0.zip
 ```
 
-On Linux use `sha256sum capillary-sdk-1.1.0.zip`. On Windows use PowerShell.
+On Linux use `sha256sum capillary-sdk-1.2.0.zip`. On Windows use PowerShell.
 
 ```powershell
-Get-FileHash .\capillary-sdk-1.1.0.zip -Algorithm SHA256
+Get-FileHash .\capillary-sdk-1.2.0.zip -Algorithm SHA256
 ```
 
-If you already have a trusted checkout of the same SDK version, you can also check the archive structure, launcher permissions, version and file integrity. Supply the expected digest or place `capillary-sdk-1.1.0.zip.sha256` next to the ZIP and omit the flag.
+If you already have a trusted checkout of the same SDK version, you can also check the archive structure, launcher permissions, version and file integrity. Supply the expected digest or place `capillary-sdk-1.2.0.zip.sha256` next to the ZIP and omit the flag.
 
 ```sh
-./capillary sdk verify capillary-sdk-1.1.0.zip --sha256 "$EXPECTED_SHA256"
+./capillary sdk verify capillary-sdk-1.2.0.zip --sha256 "$EXPECTED_SHA256"
 ```
 
 ## Run your first app
@@ -35,8 +35,8 @@ If you already have a trusted checkout of the same SDK version, you can also che
 After verification, extract to a writable location. On macOS or Linux use the following commands.
 
 ```sh
-unzip capillary-sdk-1.1.0.zip
-cd capillary-sdk-1.1.0
+unzip capillary-sdk-1.2.0.zip
+cd capillary-sdk-1.2.0
 ./capillary --version
 ./capillary doctor
 ./capillary run templates/basic
@@ -45,7 +45,7 @@ cd capillary-sdk-1.1.0
 On Windows extract the entire ZIP in Explorer. From its parent directory in the x64 Native Tools Command Prompt run these commands.
 
 ```bat
-cd capillary-sdk-1.1.0
+cd capillary-sdk-1.2.0
 .\capillary.cmd --version
 .\capillary.cmd doctor
 .\capillary.cmd run templates\basic
@@ -76,7 +76,7 @@ Maintainers need Git and a full SDK checkout. Review the Git index before packag
 ```sh
 git diff --cached --stat
 ./capillary sdk package
-./capillary sdk verify build/sdk/capillary-sdk-1.1.0.zip
+./capillary sdk verify build/sdk/capillary-sdk-1.2.0.zip
 ```
 
 The default output directory is `build/sdk/`. Use `./capillary sdk package --output /path/to/destination` to choose another directory. The ZIP and adjacent SHA-256 file use the CLI version. Extract into a fresh directory and test the CLI and docs before distribution. These commands run locally and do not publish files.

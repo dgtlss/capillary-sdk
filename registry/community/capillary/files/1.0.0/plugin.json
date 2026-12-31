@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "name": "@capillary/files",
+  "version": "1.0.0",
+  "title": "Files",
+  "description": "Read, write and watch JSON records in app-local files.",
+  "license": "MIT",
+  "repository": "https://github.com/dgtlss/capillary-sdk",
+  "category": "Storage",
+  "platforms": [
+    "macos",
+    "windows"
+  ],
+  "sdk": "^1.2.0",
+  "permissions": [
+    "FileSystem"
+  ],
+  "dependencies": {},
+  "renderer": "renderer/index.js"
+}

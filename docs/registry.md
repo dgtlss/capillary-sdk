@@ -1,5 +1,7 @@
 # Public registry and community templates
 
+For SDK 1.2, [browse plugins](https://usecapillary.com/plugins), [install a scoped package](plugin-manager.md), [create a plugin](plugin-authoring.md) or [submit one for review](plugin-registry.md). Studio shows package details and requested permissions before you install from the CLI. The earlier built-in and registry commands remain available.
+
 Capillary 1.1 ships with an offline copy of the [public catalog](../registry/index.json). Browse the [sources on GitHub](https://github.com/dgtlss/capillary-sdk/tree/main/registry) before you install anything. The CLI only contacts a registry when you supply an HTTPS index.
 
 ```sh

@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "name": "@capillary/analytics",
+  "version": "1.0.0",
+  "title": "Analytics",
+  "description": "Count allowed events locally after explicit opt-in.",
+  "license": "MIT",
+  "repository": "https://github.com/dgtlss/capillary-sdk",
+  "category": "Developer Tools",
+  "platforms": [
+    "macos",
+    "windows",
+    "linux"
+  ],
+  "sdk": "^1.2.0",
+  "permissions": [],
+  "dependencies": {},
+  "renderer": "renderer/index.js"
+}

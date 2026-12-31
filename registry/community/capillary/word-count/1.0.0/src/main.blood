@@ -1,0 +1,13 @@
+namespace capillary_word_count
+
+/// Count runs of non-whitespace without allocating a string for each word.
+pub fn count(text: str) -> i64 {
+    let words: i64 = 0
+    let between = true
+    for c in text.chars() {
+        let space = std.text.is_whitespace(c)
+        if between && !space { words += 1 }
+        between = space
+    }
+    words
+}

@@ -151,6 +151,8 @@ class ScaffoldTests(unittest.TestCase):
                 self.assertEqual(cli.config_for(app)["name"], "Demo")
                 self.assertFalse((app / "node_modules").exists())
                 self.assertIn("node_modules/", (app / ".gitignore").read_text())
+                self.assertTrue((app / "capillary-vite.js").is_file())
+                self.assertIn('from "./capillary-vite.js"', (app / "vite.config.js").read_text())
                 self.assertIn("npm run build", (app / "README.md").read_text(encoding="utf-8"))
                 for path in ("ui/index.html", "web/index.html"):
                     self.assertIn("<title>Demo</title>", (app / path).read_text(encoding="utf-8"))

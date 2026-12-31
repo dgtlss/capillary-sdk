@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "name": "@capillary/auth",
+  "version": "1.0.0",
+  "title": "Auth",
+  "description": "Exchange one-time codes over HTTPS and manage sessions in the OS credential store.",
+  "license": "MIT",
+  "repository": "https://github.com/dgtlss/capillary-sdk",
+  "category": "Security",
+  "platforms": [
+    "macos",
+    "windows"
+  ],
+  "sdk": "^1.2.0",
+  "permissions": [
+    "Secure",
+    "HTTP"
+  ],
+  "dependencies": {},
+  "renderer": "renderer/index.js"
+}

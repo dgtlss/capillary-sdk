@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "name": "@capillary/word-count",
+  "version": "1.0.0",
+  "title": "Word Count",
+  "description": "Count words in Unicode text with a single pass in Blood.",
+  "license": "MIT",
+  "repository": "https://github.com/dgtlss/capillary-sdk",
+  "category": "Productivity",
+  "platforms": [
+    "macos",
+    "windows",
+    "linux"
+  ],
+  "sdk": "^1.2.0",
+  "permissions": [],
+  "dependencies": {},
+  "blood": "capillary_word_count",
+  "renderer": "renderer/index.js",
+  "commands": {
+    "count": {
+      "input": "str",
+      "output": "i64"
+    }
+  }
+}

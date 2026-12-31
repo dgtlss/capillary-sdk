@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "name": "@capillary/pdf",
+  "version": "1.0.0",
+  "title": "PDF",
+  "description": "Generate paginated plain-text PDF documents in memory.",
+  "license": "MIT",
+  "repository": "https://github.com/dgtlss/capillary-sdk",
+  "category": "Productivity",
+  "platforms": [
+    "macos",
+    "windows",
+    "linux"
+  ],
+  "sdk": "^1.2.0",
+  "permissions": [],
+  "dependencies": {},
+  "renderer": "renderer/index.js"
+}

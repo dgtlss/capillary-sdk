@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "name": "@capillary/system-info",
+  "version": "1.0.0",
+  "title": "System Info",
+  "description": "Read physical memory and logical CPU count in a separate native process.",
+  "license": "MIT",
+  "repository": "https://github.com/dgtlss/capillary-sdk",
+  "category": "Utilities",
+  "platforms": [
+    "macos",
+    "windows"
+  ],
+  "sdk": "^1.2.0",
+  "permissions": [
+    "Process"
+  ],
+  "dependencies": {},
+  "native": {
+    "macos": "native/macos/main.c",
+    "windows": "native/windows/main.c"
+  }
+}

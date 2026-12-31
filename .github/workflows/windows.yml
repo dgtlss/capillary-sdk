@@ -76,6 +76,9 @@ jobs:
         run: |
           call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
           python tests\sdk_test.py || exit /b 1
+          python tools\plugin_registry.py --check || exit /b 1
+          python -m unittest discover -s tests -p "plugin*_test.py" || exit /b 1
+          python tests\plugin_official.py || exit /b 1
           call capillary.cmd sdk package || exit /b 1
           set /p VERSION=<VERSION
           call capillary.cmd sdk verify build\sdk\capillary-sdk-%VERSION%.zip || exit /b 1

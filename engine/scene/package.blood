@@ -1,1 +1,1 @@
-Package { name: "scene", version: "1.1.0", test_caps: [.Scheduler] }
+Package { name: "scene", version: "1.2.0", test_caps: [.Scheduler] }

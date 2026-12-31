@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "name": "@capillary/image-processing",
+  "version": "1.0.0",
+  "title": "Image Processing",
+  "description": "Crop, resize and convert RGBA pixels to grayscale.",
+  "license": "MIT",
+  "repository": "https://github.com/dgtlss/capillary-sdk",
+  "category": "Media",
+  "platforms": [
+    "macos",
+    "windows",
+    "linux"
+  ],
+  "sdk": "^1.2.0",
+  "permissions": [],
+  "dependencies": {},
+  "renderer": "renderer/index.js"
+}

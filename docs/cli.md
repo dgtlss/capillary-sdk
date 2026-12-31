@@ -1,5 +1,7 @@
 # Projects and the CLI
 
+For SDK 1.2, [browse plugins](https://usecapillary.com/plugins), [install a scoped package](plugin-manager.md), [create a plugin](plugin-authoring.md) or [submit one for review](plugin-registry.md). Studio shows package details and requested permissions before you install from the CLI. The earlier built-in and registry commands remain available.
+
 Use `./capillary` from the SDK checkout or `.\capillary.cmd` on Windows. Alternatively put that directory on your PATH and run `capillary` from an application directory. Commands accept a project path and default to the current directory. Only build projects whose source you trust. Packaging compiles and executes the app’s configuration and startup code.
 
 If `~/.local/bin` is already on your PATH, you can link the launcher there from the SDK checkout. Keep the checkout in place. The launcher follows its link to find the SDK.

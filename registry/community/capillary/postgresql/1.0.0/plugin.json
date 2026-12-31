@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "name": "@capillary/postgresql",
+  "version": "1.0.0",
+  "title": "PostgreSQL",
+  "description": "Run named PostgreSQL queries and transactions through a project-specific capillary-db helper.",
+  "license": "MIT",
+  "repository": "https://github.com/dgtlss/capillary-sdk",
+  "category": "Databases",
+  "platforms": [
+    "macos",
+    "windows"
+  ],
+  "sdk": "^1.2.0",
+  "permissions": [
+    "Process"
+  ],
+  "dependencies": {
+    "@capillary/database": "1.0.0"
+  },
+  "renderer": "renderer/index.js"
+}

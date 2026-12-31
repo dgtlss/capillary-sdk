@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import cli
 import builder
 import profiler
+import plugin_directory
 from dialogs import choose_database, dialog
 from sqlite_browser import Browser, PAGE_SIZE
 from project import CHANNELS, PLUGINS, inspect
@@ -158,7 +159,8 @@ class Studio:
         self.console = deque(maxlen=80)
         self.state = dict(revision=0, sequence=0, selected=0, sdk=cli.VERSION, platform=cli.SYSTEM,
                           blood=cli.BLOOD_VERSION, arch=platform.machine(), running="", notice="",
-                          failed=False, identities=None, reports={}, history=[], logs=[])
+                          failed=False, identities=None, reports={}, history=[], logs=[],
+                          directory=plugin_directory.snapshot())
         self.refresh()
 
     @property

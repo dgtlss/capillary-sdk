@@ -1,5 +1,12 @@
 # Capillary releases
 
+## 1.2.0
+
+- [Create plugins](plugin-authoring.md) in Blood, JavaScript or native C. Generate typed bridges and compile platform helpers without changing the SDK.
+- [Search and install packages](plugin-manager.md), review permissions, commit a lockfile, restore exact sources, check for upgrades and audit installed code. Built-ins, local packages and the 1.1 registry remain available.
+- Explore plugins in Studio or [search the public directory](https://usecapillary.com/plugins). Try [Word Count](plugin-build.md) in a desktop app. New Vite projects can import scoped plugin names directly.
+- [Submit for review](plugin-registry.md) or host a signed catalog on your own infrastructure. Existing apps keep their grants. Applications using scoped plugins need SDK 1.2 or newer.
+
 ## 1.1.0
 
 Install the new SDK alongside 1.0 and run `capillary doctor`. Rebuild your app with the new SDK. Existing projects keep their app versions and permissions.

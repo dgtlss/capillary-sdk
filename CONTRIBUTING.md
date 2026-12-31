@@ -20,7 +20,7 @@ By contributing, you agree to license your contribution under the project's [MIT
 Join [Discussions](https://github.com/dgtlss/capillary-sdk/discussions) to find a collaborator or ask for feedback before opening a pull request.
 
 - **First app.** Follow the installation guide on a clean machine. Share the platform, the command that was unclear and the documentation change that helped you. A small reproducible example makes an excellent first contribution.
-- **Registry contributors.** Start with the [registry guide](docs/registry.md). Include a short demo, a licence, the smallest necessary permission set, checksums, tests and a list of platforms you verified. Changes are reviewed in the SDK repository before inclusion.
+- **Registry contributors.** Start with the [plugin review guide](docs/plugin-registry.md) and [submit a plugin](https://usecapillary.com/plugins#submit). For templates, use the [registry guide](docs/registry.md). Include a short demo, a licence, the smallest necessary permission set, checksums, tests and a list of platforms you verified. Changes are reviewed in the SDK repository before inclusion.
 - **Built with Capillary.** Share your app in [Show and tell](https://github.com/dgtlss/capillary-sdk/discussions/categories/show-and-tell). Include a public project link, the SDK version, a screenshot with sample data and a short description of what runs in Blood. Tell us if we may feature the screenshot and description on the website. Closed-source apps are welcome.
 
 To contribute performance results, follow the [comparison guide](docs/performance-comparison.md). Share the raw samples, hardware, power source and any changes to the workload. Keep measurements from different machines separate.

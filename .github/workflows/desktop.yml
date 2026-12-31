@@ -50,6 +50,9 @@ jobs:
           python3 tests/install_release_test.py
           python3 tests/migrate_test.py
           python3 tests/registry_public_test.py
+          python3 tools/plugin_registry.py --check
+          python3 -m unittest discover -s tests -p 'plugin*_test.py'
+          if [ "$GITHUB_EVENT_NAME" = push ]; then python3 tests/plugin_official.py; fi
           python3 tests/scaffolds_test.py
           python3 -m unittest discover -s studio/tests
           python3 -m unittest discover -s server -p 'test_*.py'

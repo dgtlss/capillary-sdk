@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "name": "@capillary/keychain",
+  "version": "1.0.0",
+  "title": "Keychain",
+  "description": "Group credentials by namespace in macOS Keychain or Windows Credential Manager.",
+  "license": "MIT",
+  "repository": "https://github.com/dgtlss/capillary-sdk",
+  "category": "Security",
+  "platforms": [
+    "macos",
+    "windows"
+  ],
+  "sdk": "^1.2.0",
+  "permissions": [
+    "Secure"
+  ],
+  "dependencies": {},
+  "renderer": "renderer/index.js"
+}

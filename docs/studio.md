@@ -1,5 +1,7 @@
 # Capillary Studio
 
+For SDK 1.2, [browse plugins](https://usecapillary.com/plugins), [install a scoped package](plugin-manager.md), [create a plugin](plugin-authoring.md) or [submit one for review](plugin-registry.md). Studio shows package details and requested permissions before you install from the CLI. The earlier built-in and registry commands remain available.
+
 Studio is a desktop control panel built with [Blood](../studio/src/main.blood) and the Capillary webview. Run it from a configured [SDK checkout](cli.md#requirements) with a desktop session.
 
 ```sh

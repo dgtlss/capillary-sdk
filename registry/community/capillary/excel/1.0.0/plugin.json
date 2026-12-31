@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "name": "@capillary/excel",
+  "version": "1.0.0",
+  "title": "Excel",
+  "description": "Export rows of text, numbers and booleans to an Excel XLSX workbook.",
+  "license": "MIT",
+  "repository": "https://github.com/dgtlss/capillary-sdk",
+  "category": "Productivity",
+  "platforms": [
+    "macos",
+    "windows",
+    "linux"
+  ],
+  "sdk": "^1.2.0",
+  "permissions": [],
+  "dependencies": {},
+  "renderer": "renderer/index.js"
+}

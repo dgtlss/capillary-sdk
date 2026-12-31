@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "name": "@capillary/clipboard",
+  "version": "1.0.0",
+  "title": "Clipboard",
+  "description": "Copy and paste lists of lines or JSON values as plain text.",
+  "license": "MIT",
+  "repository": "https://github.com/dgtlss/capillary-sdk",
+  "category": "Desktop",
+  "platforms": [
+    "macos",
+    "windows",
+    "linux"
+  ],
+  "sdk": "^1.2.0",
+  "permissions": [
+    "ClipboardRead",
+    "ClipboardWrite"
+  ],
+  "dependencies": {},
+  "renderer": "renderer/index.js"
+}

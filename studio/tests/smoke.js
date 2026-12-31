@@ -23,7 +23,7 @@ for (const button of document.querySelectorAll("nav button")) {
   check(document.body.dataset.page===button.dataset.page,"Navigation failed");
   check($("#scroll").scrollWidth<=$("#scroll").clientWidth+1,"Overflow on "+button.dataset.page);
 }
-for (const [kind,value] of [["db-open","other.db"],["db-table","SELECT 1"],["inspect","../"],["create","../app"],["debug","--publish"],["profile","--script"],["export-profile","../report.json"]]) {
+for (const [kind,value] of [["add","@capillary/auth"],["db-open","other.db"],["db-table","SELECT 1"],["inspect","../"],["create","../app"],["debug","--publish"],["profile","--script"],["export-profile","../report.json"]]) {
   const code = await capillary.invoke("studio.request",{kind,value}).then(()=>false,e=>e.code);
   check(code==="invalid_argument","Untrusted argument permitted for "+kind);
 }
@@ -84,6 +84,43 @@ const output = $("#blood").textContent;
 check(output.includes("permissions: [.SQLite]") && output.includes('kind: "search"') &&
   output.includes('vibrancy: true') && output.includes('titlebar: "unified"') &&
   output.includes('\\u{24}') && !$(".proof-title svg"),"Window export missing edits or unsafe string");
+go("Plugins");
+const {directory} = JSON.parse(await capillary.invoke("studio.read",null));
+check(directory?.length && $("#plugin-search"),"Bundled plugin directory missing");
+const search = text=>{
+  $("#plugin-search").value = text;
+  $("#plugin-search").dispatchEvent(new Event("input",{bubbles:true}));
+};
+search("missing <svg> plugin");
+check($("#plugin-clear") && !$("#plugin-copy"),"Empty plugin results kept a stale action");
+$("#plugin-clear").click();
+for (const plugin of directory) {
+  $(`[data-plugin="${plugin.name}"]`).click();
+  const access = $(".plugin-access")?.textContent || "";
+  check(plugin.permissions.every(name=>access.includes(name)) && plugin.commands.every(name=>access.includes(name)),
+    "Missing declared permissions or commands");
+  if (plugin.permissions.includes("SQLite")) check(access.includes("In window draft"),"Window draft comparison missing");
+  check(!$(".plugin-detail [data-action]") && !$(".plugin-detail [data-grant]"),"Directory exposed an SDK action");
+  check($(".plugin-command code").textContent===`capillary add ${plugin.name}@${plugin.version}`,"Wrong install target");
+  check($("#scroll").scrollWidth<=$("#scroll").clientWidth+1,"Plugin detail overflow");
+}
+key($('[data-plugin][aria-pressed=true]'),"Home");
+check(document.activeElement.dataset.plugin===directory[0].name,"Plugin keyboard navigation failed");
+const plugin = directory[directory.length-1];
+search(plugin.name.toUpperCase());
+check($(`[data-plugin="${plugin.name}"]`) && (directory.length===1 || document.querySelectorAll("[data-plugin]").length<directory.length),
+  "Plugin search failed");
+search("");
+$("#plugin-category").value = plugin.category;
+$("#plugin-category").dispatchEvent(new Event("change",{bubbles:true}));
+check([...document.querySelectorAll("[data-plugin] span")].every(item=>item.textContent===plugin.category)
+  && $(`[data-plugin="${plugin.name}"]`),"Category filter failed");
+$('[data-plugin-view="Submit a plugin"]').click();
+check($(".plugin-command code").textContent==="capillary plugin publish","Submission guidance missing");
+$('[data-plugin-view="Built-in services"]').click();
+check($('[data-value="sqlite"]'),"Built-in controls missing");
+go("Designer");
+check($("#blood").textContent===output,"Plugin review changed window grants or commands");
 go("Database");
 check($("[data-action=db-open]") && !$("#db-table"),"File opened without selection");
 go("Releases");

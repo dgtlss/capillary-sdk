@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "name": "@capillary/sqlite",
+  "version": "1.0.0",
+  "title": "SQLite",
+  "description": "Store JSON documents in named collections with parameterized SQLite queries.",
+  "license": "MIT",
+  "repository": "https://github.com/dgtlss/capillary-sdk",
+  "category": "Database",
+  "platforms": [
+    "macos",
+    "windows"
+  ],
+  "sdk": "^1.2.0",
+  "permissions": [
+    "SQLite"
+  ],
+  "dependencies": {},
+  "renderer": "renderer/index.js"
+}

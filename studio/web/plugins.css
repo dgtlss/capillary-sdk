@@ -1,0 +1,33 @@
+.plugin-views,.plugin-tools,.plugin-command { display:flex; align-items:center; gap:8px }
+.plugin-views { padding:3px; background:var(--rail); border-radius:9px; gap:2px }
+.plugin-views button { padding:4px 10px; background:none; border-color:transparent; box-shadow:none; color:var(--sub) }
+.plugin-views button[aria-pressed=true] { background:var(--panel); color:var(--fg); border-color:var(--line); box-shadow:var(--shadow) }
+.plugin-tools { margin:20px 0 12px }
+.plugin-tools input { flex:1; min-width:0 }
+.plugin-tools select { max-width:40%; height:34px }
+.plugin-grid { display:grid; grid-template-columns:minmax(170px,30%) minmax(0,1fr); gap:16px; align-items:start }
+.plugin-list { position:sticky; top:12px; max-height:calc(100vh - 215px); overflow:auto }
+.plugin-list [role=status] { padding:8px 14px; background:var(--rail); font-size:12px; color:var(--sub); font-weight:550 }
+.plugin-list button { width:100%; flex-direction:column; gap:2px; align-items:start; text-align:left; white-space:normal;
+  padding:10px 14px; border:0; border-top:1px solid var(--faint); border-radius:0; box-shadow:none }
+.plugin-list button:focus-visible { outline-offset:-3px }
+.plugin-list button[aria-pressed=true],.plugin-list button[aria-pressed=true]:hover { color:var(--blue); background:var(--active); box-shadow:inset 3px 0 var(--blue) }
+.plugin-list button span,.plugin-meta,.plugin-access span,#plugin-note { color:var(--sub); font-size:12px }
+.plugin-detail { font-size:13px; scroll-margin-top:12px }
+.plugin-detail > h2 { font-size:20px; margin-top:4px }
+.plugin-detail > code { color:var(--sub) }
+.plugin-detail p { margin:8px 0 }
+.plugin-detail .section { margin:18px 0 4px; flex-wrap:wrap; gap:2px }
+.plugin-detail .section .link { padding-inline:0 }
+.plugin-detail summary { color:var(--blue); cursor:pointer; padding:10px 0 4px }
+.plugin-access { list-style:none; padding:0; margin:0 }
+.plugin-access li { padding:8px 0; border-top:1px solid var(--faint) }
+.plugin-access span { display:block; margin-top:3px }
+.plugin-command { justify-content:space-between; background:var(--rail); padding:7px 7px 7px 12px; border-radius:9px }
+.plugin-command code { user-select:all; -webkit-user-select:all }
+#plugin-note:not(:empty) { margin-top:5px }
+@media(max-width:960px) {
+  .plugin-grid { gap:10px }
+  .plugin-list button { padding:9px 11px }
+  .plugin-list { max-height:calc(100vh - 200px) }
+}

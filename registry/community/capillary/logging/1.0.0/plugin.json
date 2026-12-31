@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "name": "@capillary/logging",
+  "version": "1.0.0",
+  "title": "Logging",
+  "description": "Keep bounded, structured logs in renderer memory and export JSON Lines.",
+  "license": "MIT",
+  "repository": "https://github.com/dgtlss/capillary-sdk",
+  "category": "Developer Tools",
+  "platforms": [
+    "macos",
+    "windows",
+    "linux"
+  ],
+  "sdk": "^1.2.0",
+  "permissions": [],
+  "dependencies": {},
+  "renderer": "renderer/index.js"
+}

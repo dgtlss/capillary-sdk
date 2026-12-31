@@ -231,9 +231,11 @@ class Contracts:
 
 def generate(project, window=None):
     import cli
+    import plugin_build
     config = cli.config_for(project)
     with tempfile.TemporaryDirectory(prefix="capillary-types-") as folder:
-        work = cli.stage_sources(project, Path(folder), config)
+        installed = plugin_build.installed(project, config)
+        work = cli.stage_sources(project, Path(folder), config, installed=installed)
         spec = cli.declarations(work)
         cli.check_declarations(config, spec)
         windows = spec["windows"]
@@ -248,6 +250,10 @@ def generate(project, window=None):
         extra = contracts.overrides.keys() - {name for view in windows for name in view["commands"]}
         if extra:
             raise cli.Problem("Undeclared @command: " + ", ".join(sorted(extra)))
+        # render() selects only the commands granted to the requested window.
+        for manifest, _ in installed:
+            for _, name, arg, result in plugin_build.commands(manifest):
+                contracts.overrides[name] = (arg, result)
         # The host handles scalar reads before dispatching to the app.
         for name, read in config.get("scalarReads", {}).items():
             contracts.overrides[name] = ("()", "u64" if read["type"] == "length" else read["type"])

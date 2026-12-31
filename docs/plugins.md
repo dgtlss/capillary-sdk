@@ -1,5 +1,7 @@
 # Plugins
 
+For SDK 1.2, [browse plugins](https://usecapillary.com/plugins), [install a scoped package](plugin-manager.md), [create a plugin](plugin-authoring.md) or [submit one for review](plugin-registry.md). Studio shows package details and requested permissions before you install from the CLI. The earlier built-in and registry commands remain available.
+
 ## Official registry plugins
 
 Run `capillary registry list --kind plugin` to see the versioned modules. Review the [public registry](registry.md) sources before passing `--trust`. Install from the project root, or put the project directory immediately after the version. Pick the integrations you need.

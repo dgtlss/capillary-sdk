@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "name": "@capillary/qr-code",
+  "version": "1.0.0",
+  "title": "QR Code",
+  "description": "Generate small QR Code matrices and SVGs for text and URLs.",
+  "license": "MIT",
+  "repository": "https://github.com/dgtlss/capillary-sdk",
+  "category": "Productivity",
+  "platforms": [
+    "macos",
+    "windows",
+    "linux"
+  ],
+  "sdk": "^1.2.0",
+  "permissions": [],
+  "dependencies": {},
+  "renderer": "renderer/index.js"
+}

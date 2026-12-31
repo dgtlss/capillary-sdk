@@ -217,8 +217,12 @@ def frontend(folder, framework, template, name):
     import cli
 
     source = cli.ROOT / "templates" / framework
-    for filename in ("package.json", "package-lock.json", "vite.config.js"):
+    for filename in ("package.json", "package-lock.json"):
         shutil.copyfile(source / filename, folder / filename)
+    shutil.copyfile(source.parent / "capillary-vite.js", folder / "capillary-vite.js")
+    vite = (source / "vite.config.js").read_text(encoding="utf-8")
+    (folder / "vite.config.js").write_text(
+        vite.replace("../capillary-vite.js", "./capillary-vite.js"), encoding="utf-8")
     ui = folder / "ui"
     if template == "counter" and framework == "vanilla":
         shutil.copytree(folder / "web", ui)

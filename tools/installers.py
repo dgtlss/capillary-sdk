@@ -71,10 +71,19 @@ def universal(bundle, project, config, stage, signer, verify_intel):
                            services=bool(config.get("services")), hybrid=cli.hybrid(declared), shared_bridge=lib,
                            compute_flags=cli.compute.flags(config), buffers="buffers" in config,
                            scalars_enabled="scalarReads" in config)
-    for path in (lib, exe):
+    helpers = []
+    for plugin, root in cli.plugin_build.installed(project, config):
+        if "native" in plugin:
+            helper = exe.parent / cli.plugin_build.helper_name(plugin)
+            if not helper.is_file() or cli.linked(helper):
+                raise ValueError(f"Missing staged helper {helper.name}.")
+            cli.run("clang", "-std=c11", host_opt, "-mmacosx-version-min=15", "-arch", "arm64",
+                    "-arch", "x86_64", root / plugin["native"]["macos"], "-o", helper)
+            helpers.append(helper)
+    for path in (lib, exe, *helpers):
         if set(cli.run("lipo", "-archs", path, capture=True).split()) != {"arm64", "x86_64"}:
             raise ValueError(f"Expected both Apple Silicon and Intel slices in {path.name}.")
-    for path in (lib, bundle):
+    for path in (lib, *helpers, bundle):
         if signer:
             signing.sign_mac(cli.run, path, signer)
         else:

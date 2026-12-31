@@ -86,7 +86,7 @@ function overview(project, c) {
     <div class="columns">${composition(project.files)}
     <section class="panel workspace">${head("Workspace")}
       ${item("Manifest","Manifest","capillary.json")}
-      ${item("Plugins","Plugins",Object.values(services(c)).filter(enabled).length+" enabled")}
+      ${item("Plugins","Plugins",c.plugins ? Object.keys(c.plugins).length+" declared" : Object.values(services(c)).filter(enabled).length+" enabled")}
       ${item("Development","Dev session",state.running === "dev" ? "Active" : "Idle")}
       ${item("Signing","Release defaults",signedPlatform() ? state.defaults ? "Found":"Missing" : "Unavailable")}
       ${item("Updates","Updates",c.updates ? "Configured":"Off")}
@@ -94,7 +94,7 @@ function overview(project, c) {
     ${head("Recent outputs",jump("Builds","View builds"))}${builds(project.builds.slice(0,4))}`;
 }
 
-function plugins(c) {
+function builtins(c) {
   const values = services(c);
   return `<p>Enable a plugin in the manifest, then grant access to each trusted window in <code>src/main.blood</code>.</p>` +
     jump("Permissions","Edit window permissions") + table(["Plugin","Window grant","Manifest",""], pluginList.map(([key,label,grant])=>{
@@ -210,7 +210,7 @@ function content() {
     case "Permissions": return permissions(c);
     case "Database": return databaseView(c);
     case "Releases": return title + releases(project,c);
-    case "Plugins": return title + plugins(c);
+    case "Plugins": return plugins(c);
     case "Development": return title + consoleView() + head("Live reload") +
       `<div class="panel settings">${pair("Dev session",state.running === "dev" ? state.watcher : "Idle")}
         ${pair("Frontend",c.frontend || "web")}${pair("Blood sources","src/")}
@@ -266,6 +266,7 @@ function render() {
   $("article").innerHTML = content();
   if ($("#window-id")) refreshDraft();
   if ($("#logs")) refreshConsole();
+  if ($(".plugin-list")) revealPlugin();
   $("article").inert = Boolean($("#window-id") && running==="inspect");
   if (restoreFocus) {
     const replacement = focus.id ? document.getElementById(focus.id) :

@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "name": "@capillary/audio",
+  "version": "1.0.0",
+  "title": "Audio",
+  "description": "Measure interleaved PCM levels, adjust gain and encode 16-bit WAV files.",
+  "license": "MIT",
+  "repository": "https://github.com/dgtlss/capillary-sdk",
+  "category": "Media",
+  "platforms": [
+    "macos",
+    "windows",
+    "linux"
+  ],
+  "sdk": "^1.2.0",
+  "permissions": [],
+  "dependencies": {},
+  "renderer": "renderer/index.js"
+}

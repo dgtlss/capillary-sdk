@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "name": "@capillary/crash-reporting",
+  "version": "1.0.0",
+  "title": "Crash Reporting",
+  "description": "Collect JavaScript errors and unhandled rejections in renderer memory.",
+  "license": "MIT",
+  "repository": "https://github.com/dgtlss/capillary-sdk",
+  "category": "Developer Tools",
+  "platforms": [
+    "macos",
+    "windows",
+    "linux"
+  ],
+  "sdk": "^1.2.0",
+  "permissions": [],
+  "dependencies": {},
+  "renderer": "renderer/index.js"
+}

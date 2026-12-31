@@ -1,4 +1,4 @@
-# Capillary 1.1.0
+# Capillary 1.2.0
 
 [Website](https://usecapillary.com/) · [Documentation](https://usecapillary.com/docs) · [Download SDK](https://github.com/dgtlss/capillary-sdk/releases/latest) · [MIT licence](LICENSE)
 
@@ -22,9 +22,21 @@ cd capillary-sdk
 
 Edit the interface in `../MyApp/web/` and the application logic in `../MyApp/src/main.blood`. Run `./capillary package ../MyApp` to create a distributable build.
 
+## Use a plugin
+
+Find [official and community plugins](https://usecapillary.com/plugins), review their permissions and lock verified source into a project. From the app directory, try the following commands.
+
+```sh
+capillary search csv
+capillary add @capillary/csv
+capillary audit
+```
+
+Run `capillary plugin new my-plugin` to create a standalone project. Learn how to [manage dependencies](docs/plugin-manager.md), [build a plugin](docs/plugin-authoring.md) and [submit it for review](docs/plugin-registry.md).
+
 ## See it in action
 
-On macOS, try [Contour](examples/editor/README.md) for editing and searching code or [Quarry](examples/database/README.md) for exploring SQLite snapshots. Quarry uses the Python runtime in Xcode Command Line Tools. Browse [plugins and templates](docs/registry.md), [share your app](CONTRIBUTING.md#community-programmes) or [join the discussion](https://github.com/dgtlss/capillary-sdk/discussions).
+On macOS, try [Contour](examples/editor/README.md) for editing and searching code or [Quarry](examples/database/README.md) for exploring SQLite snapshots. Quarry uses the Python runtime in Xcode Command Line Tools. Browse [plugins](https://usecapillary.com/plugins) and [templates](docs/registry.md), [share your app](CONTRIBUTING.md#community-programmes) or [join the discussion](https://github.com/dgtlss/capillary-sdk/discussions).
 
 ![Ink, a two-window palette editor built with Capillary](docs/images/ink.png)
 

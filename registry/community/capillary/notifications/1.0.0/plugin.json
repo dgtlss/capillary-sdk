@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "name": "@capillary/notifications",
+  "version": "1.0.0",
+  "title": "Notifications",
+  "description": "Send desktop notifications and combine duplicate requests while pending.",
+  "license": "MIT",
+  "repository": "https://github.com/dgtlss/capillary-sdk",
+  "category": "Desktop",
+  "platforms": [
+    "macos",
+    "windows",
+    "linux"
+  ],
+  "sdk": "^1.2.0",
+  "permissions": [
+    "Notifications"
+  ],
+  "dependencies": {},
+  "renderer": "renderer/index.js"
+}

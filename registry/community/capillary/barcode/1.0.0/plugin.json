@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "name": "@capillary/barcode",
+  "version": "1.0.0",
+  "title": "Barcode",
+  "description": "Validate retail check digits and generate EAN-13, EAN-8 and UPC-A barcodes as SVG.",
+  "license": "MIT",
+  "repository": "https://github.com/dgtlss/capillary-sdk",
+  "category": "Productivity",
+  "platforms": [
+    "macos",
+    "windows",
+    "linux"
+  ],
+  "sdk": "^1.2.0",
+  "permissions": [],
+  "dependencies": {},
+  "renderer": "renderer/index.js"
+}

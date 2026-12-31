@@ -1,4 +1,4 @@
-"""Manage built-in capabilities and trusted project-local Blood packages."""
+"""Manage scoped plugins, built-in capabilities and trusted project-local Blood packages."""
 from copy import deepcopy
 import json
 from pathlib import Path
@@ -31,14 +31,20 @@ INTEGRATIONS = {
 
 
 def commands(commands):
+    import plugin_install
+
     for command, help_text in (
-        ("add", "enable a built-in plugin or register a trusted local Blood package"),
+        ("add", "add a scoped plugin, built-in capability or local Blood package"),
         ("remove", "disable a plugin or unregister a local Blood package"),
     ):
         parser = commands.add_parser(command, help=help_text)
-        parser.add_argument("name", help=", ".join(BUILTINS) + ", or a project-relative path such as lib/reading")
+        parser.add_argument("name", help=", ".join(BUILTINS) + ", @scope/name, or a project-relative path such as lib/reading")
         parser.add_argument("project", type=Path, nargs="?", default=Path.cwd())
+        if command == "remove":
+            parser.add_argument("--dry-run", action="store_true", help="preview scoped plugin removal")
         if command == "add":
+            plugin_install.install_options(parser)
+            parser.add_argument("--version", help="scoped plugin version or range, e.g. ^1.0.0")
             options = parser.add_mutually_exclusive_group()
             options.add_argument("--menu", action="append", help="declared tray menu ID (repeatable)")
             options.add_argument("--host", action="append", help="allowed HTTP hostname (repeatable)")
@@ -60,8 +66,9 @@ def show(args):
         value = config.get(section, {}).get(key)
         plugins[name] = {"enabled": bool(value), "permission": permission, "value": value}
     packages = config.get("packages", [])
+    scoped = config.get("plugins", {})
     if args.json:
-        print(json.dumps({"plugins": plugins, "packages": packages}, indent=2, ensure_ascii=False))
+        print(json.dumps({"plugins": plugins, "packages": packages, "scoped": scoped}, indent=2, ensure_ascii=False))
         return
     print("Built-in plugins" + (f" for {config['name']}" if config else ""))
     for name, item in plugins.items():
@@ -75,7 +82,11 @@ def show(args):
         print("Local Blood packages")
         for path in packages:
             print(f"  {path}")
-    print("Browse versioned plugins with capillary registry list --kind plugin.")
+    if scoped:
+        print("Scoped plugin requirements")
+        for name, requirement in sorted(scoped.items()):
+            print(f"  {name}@{requirement}")
+    print("Browse scoped plugins with capillary search or legacy plugins with capillary registry list --kind plugin.")
     if config:
         print("Run capillary inspect to review actual window permissions.")
 
@@ -157,6 +168,17 @@ def change(args):
         raise cli.Problem("Use --menu only with tray.")
     if (hosts and args.name != "http") or (executables and args.name != "process"):
         raise cli.Problem("Use --host only with http and --executable only with process.")
+    version = getattr(args, "version", None)
+    if args.name.startswith("@"):
+        import plugin_install
+
+        if version is not None:
+            if "@" in args.name[1:]:
+                raise cli.Problem("Specify a version either in the plugin name or with --version.")
+            args.name += "@" + version
+        return plugin_install.change(args)
+    if any(getattr(args, key, None) for key in ("version", "registry", "sha256", "trust", "dry_run")):
+        raise cli.Problem("Use scoped plugin options only with @scope/name.")
     with cli.locked(project):
         config = cli.config_for(project)
         before = deepcopy(config)

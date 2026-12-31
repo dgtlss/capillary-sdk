@@ -28,6 +28,7 @@ import scaffolds
 import diagnostics
 import multibuild
 import plugins
+import plugin_build
 import publishing
 import typescript
 import distribution
@@ -187,6 +188,9 @@ def validate(config):
     if (not isinstance(packages, list) or not all(relative_path(p) for p in packages)
             or len({p.casefold() if SYSTEM == "windows" else p for p in packages}) != len(packages)):
         raise Problem("'packages' must be an array of distinct project-relative directories.")
+    if "plugins" in config:
+        import plugin_install
+        plugin_install.validate(config)
     if "icon" in config and not config["icon"].endswith((".png", ".icns")):
         raise Problem("The optional icon must be a 1024 × 1024 PNG or a macOS .icns file.")
     if "updates" in config:
@@ -214,7 +218,7 @@ def validate(config):
     if "trace" in config and type(config["trace"]) is not bool:
         raise Problem("trace must be a boolean.")
     optimization(config)
-    allowed = {"name", "id", "version", "profile", "frontend", "icon", "packages", "updates",
+    allowed = {"name", "id", "version", "profile", "frontend", "icon", "packages", "plugins", "updates",
                                "desktop", "services", "compute", "buffers", "engines", "renderer", "trace", "scalarReads", "modules"}
     unknown = config.keys() - allowed
     if unknown:
@@ -421,7 +425,9 @@ def sync_sources(staged, work):
         new.rename(work / new.name)
 
 
-def stage_sources(project, output, config):
+def stage_sources(project, output, config, *, installed=None):
+    if installed is None:
+        installed = plugin_build.installed(project, config)
     # Use a stable workspace path so Blood can incrementally compile changes.
     work = output / "workspace"
     if linked(work):
@@ -446,7 +452,8 @@ def stage_sources(project, output, config):
             source = abi.read_text(encoding="utf-8")
             abi.write_text(source.replace("provide { std.sys.Host, Sink }",
                                           "provide { std.sys.Host, Sink, std.tasks.PoolTasks }"), encoding="utf-8")
-        members = json.dumps([name for _, name in sources])
+        plugin_members = plugin_build.stage_blood(temp, installed, copy_tree)
+        members = json.dumps([name for _, name in sources] + plugin_members)
         (temp / "workspace.blood").write_text(
             f'Workspace {{ toolchain: "{BLOOD_VERSION}", members: {members} }}\n')
         if work.exists():
@@ -457,7 +464,8 @@ def stage_sources(project, output, config):
 
 
 def declarations(work):
-    return json.loads(run(blood(), "run", "inspector.main", cwd=work, capture=True))
+    options = ["--offline"] if (work / "plugin0").is_dir() else []
+    return json.loads(run(blood(), "run", "inspector.main", *options, cwd=work, capture=True))
 
 
 def check_declarations(config, spec):
@@ -509,7 +517,8 @@ def check(project, tests):
     with locked(project) as output:
         work = stage_sources(project, output, config)
         for verb in (["check", "lint", "test"] if tests else ["check", "lint"]):
-            run(blood(), verb, cwd=work)
+            options = ["--offline"] if config.get("plugins") and verb != "lint" else []
+            run(blood(), verb, *options, cwd=work)
         check_declarations(config, declarations(work))
 
 
@@ -684,7 +693,8 @@ def build(project, mode="release", *, profile=None, archive=False, dev_output=No
         if not shutil.which("makeappx.exe"):
             raise Problem("Install Windows SDK MakeAppx to build automatic updates.")
     with locked(project) as output:
-        work = stage_sources(project, output, config)
+        installed = plugin_build.installed(project, config)
+        work = stage_sources(project, output, config, installed=installed)
         # Blood 0.0.26 emits a DLL and its import library on Windows.
         kind, library = ("cdylib", "Capillary.dll") if SYSTEM == "windows" else ("staticlib", "libCapillary.a")
         declared = None
@@ -698,6 +708,8 @@ def build(project, mode="release", *, profile=None, archive=False, dev_output=No
             live_blood.publish(work, live_dir)
         else:
             options = ["build", "bridge", "--emit", kind, "--emit-header", "Capillary.h", "--opt", blood_opt, "-o", library]
+            if installed:
+                options.append("--offline")
             if SYSTEM == "macos" and mode == "release" and not (signer or release or archive):
                 declared = native_cache.build_bridge(run, work, blood(), options, declarations)
             else:
@@ -722,6 +734,7 @@ def build(project, mode="release", *, profile=None, archive=False, dev_output=No
             if not native:
                 copy_tree(web, resources / "web", web=True)
                 stage_modules(resources / "web", config)
+                plugin_build.stage_web(resources / "web", installed, copy_tree)
             info = {k: config[k] for k in ("id", "name", "version", "services", "desktop") if k in config}
             if SYSTEM == "macos" and config.get("scalarReads") and not live_dir and not native:
                 info["scalarReads"] = list(config["scalarReads"])
@@ -768,6 +781,7 @@ def build(project, mode="release", *, profile=None, archive=False, dev_output=No
                 plain.compile_host(run, NATIVE, work, exe, mode, host_opt=host_opt)
             else:
                 compile_native(work, exe, mode, host_opt=host_opt, **native_options)
+            helpers = plugin_build.compile_helpers(run, installed, SYSTEM, exe, host_opt, signer)
             if SYSTEM == "macos":
                 run("codesign", "--force", "--sign", "-", bundle)
                 run("codesign", "--verify", "--strict", bundle)
@@ -786,12 +800,13 @@ def build(project, mode="release", *, profile=None, archive=False, dev_output=No
                             path.chmod(0o755 if path.is_dir() or path.stat().st_mode & 0o111 else 0o644)
             if signer:
                 if SYSTEM == "windows":
-                    expected = {exe, bundle / "Capillary.dll"}
+                    expected = {exe, bundle / "Capillary.dll", *helpers.values()}
                     if release:
                         expected.update(bundle / helper.name for helper in release.helper)
                     if set(signing.windows_files(bundle)) != expected:
                         raise Problem("Unexpected Windows binaries in signing directory.")
                 signing.sign(run, SYSTEM, bundle, signer)
+            plugin_build.report(installed, resources / "web", helpers)
             final = target / folder
             old = Path(staging) / ".previous"
             if archive:
@@ -945,13 +960,14 @@ def stage_modules(web, config):
             shutil.copyfile(ROOT / "renderer" / name, target / name)
 
 
-def refresh(web, live, spec, config=None):
+def refresh(web, live, spec, config=None, installed=()):
     # Publish only complete trees. The signed bundle remains intact, and an
     # interrupted front-end build cannot replace the last usable entry page.
     with tempfile.TemporaryDirectory(dir=live.parent) as tmp:
         fresh = Path(tmp) / "web"
         copy_tree(web, fresh, web=True)
         stage_modules(fresh, config or {})
+        plugin_build.stage_web(fresh, installed, copy_tree)
         validate_pages(fresh, spec)
         backup = Path(tmp) / "old"
         if live.exists():
@@ -1008,6 +1024,8 @@ def develop(project, swap=False):
                     config = config_for(project)
                     web = local(project, config.get("frontend", "web"))
                     inputs = [project / "capillary.json", ROOT / "core", ROOT / "bridge", ROOT / "renderer", NATIVE]
+                    if config.get("plugins"):
+                        inputs.extend((project / "capillary.lock", project / "capillary_plugins"))
                     inputs.extend(ROOT / "engine" / e for e in config.get("engines", []))
                     inputs.extend(local(project, b["file"]) for b in config.get("buffers", {}).values() if "file" in b)
                     if "icon" in config:
@@ -1030,7 +1048,7 @@ def develop(project, swap=False):
                             last_error = None
                             continue
                     if child and native == active:
-                        refresh(web, live, spec, config)
+                        refresh(web, live, spec, config, plugin_build.installed(project, config))
                         sequence += 1
                         send_update(child, live, sequence, files=web_changes(web, previous, current[1]))
                         print("Reloaded web assets. Blood state preserved.", flush=True)
@@ -1040,7 +1058,7 @@ def develop(project, swap=False):
                         live_dir = candidate
                         spec = json.loads(run(exe, "--capillary-describe", capture=True, env=live_environment(live_dir)))
                         if not no_web:
-                            refresh(web, live, spec, config)
+                            refresh(web, live, spec, config, plugin_build.installed(project, config))
                         stop(child)
                         child = subprocess.Popen([str(exe)], stdin=subprocess.PIPE,
                                                  env=dict(live_environment(live_dir) or os.environ, CAP_DEV_ROOT=str(live)))
@@ -1105,8 +1123,9 @@ def main(argv=None):
     ui.add_argument("project", type=Path, nargs="?", default=Path.cwd())
     modules = commands.add_parser("modules", help="copy grid, restoration, routing, services and Cloud modules")
     modules.add_argument("project", type=Path, nargs="?", default=Path.cwd())
-    import installers, migrate, network, servicekit, sdk
-    for module in (multibuild, publishing, typescript, diagnostics, plugins, database, registry, installers, migrate, network, servicekit, sdk):
+    import installers, migrate, network, servicekit, sdk, plugin_author, plugin_install
+    for module in (multibuild, publishing, typescript, diagnostics, plugins, plugin_author, plugin_install,
+                   database, registry, installers, migrate, network, servicekit, sdk):
         module.commands(commands)
     studio = commands.add_parser("studio", help="open Capillary Studio")
     studio.add_argument("project", type=Path, nargs="?")

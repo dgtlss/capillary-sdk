@@ -7,7 +7,7 @@
   "homepage": "https://usecapillary.com/",
   "bugs": { "url": "https://github.com/dgtlss/capillary-sdk/issues" },
   "publisher": "dgtlss",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "engines": { "vscode": "^1.85.0" },
   "repository": { "type": "git", "url": "https://github.com/dgtlss/capillary-sdk.git", "directory": "vscode" },
   "categories": ["Programming Languages", "Other"],

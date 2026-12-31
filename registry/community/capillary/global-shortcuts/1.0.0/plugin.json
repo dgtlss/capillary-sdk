@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "name": "@capillary/global-shortcuts",
+  "version": "1.0.0",
+  "title": "Global Shortcuts",
+  "description": "Handle global shortcuts forwarded by Blood and format platform-specific key labels.",
+  "license": "MIT",
+  "repository": "https://github.com/dgtlss/capillary-sdk",
+  "category": "Desktop",
+  "platforms": [
+    "macos",
+    "windows"
+  ],
+  "sdk": "^1.2.0",
+  "permissions": [
+    "GlobalShortcuts"
+  ],
+  "dependencies": {},
+  "renderer": "renderer/index.js"
+}

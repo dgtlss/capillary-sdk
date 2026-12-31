@@ -38,6 +38,9 @@ blood c cjs cmd cpp cc mm bin swift css go h hpp html inl js json jsx m manifest
 py rs sh sql sum svelte toml svg ts tsx txt vue webp yaml yml
 """.split())
 REQUIRED = {
+    "tools/plugin_spec.py", "tools/plugin_registry.py", "tools/plugin_build.py", "tools/plugin_install.py",
+    "tools/plugin_author.py", "templates/capillary-vite.js", "registry/catalog.json", "registry/advisories.json", "studio/plugin_directory.py",
+    "studio/web/plugins.js", "studio/web/plugins.css", "docs/plugin-manager.md", "docs/plugin-authoring.md",
     "examples/database/web/sample.sql", "examples/database/web/reader.py", "tools/guidance.py", "vscode/icon.png", "vscode/LICENSE", "registry/index.json",
     "examples/editor/capillary.json", "examples/database/capillary.json", "examples/native/capillary.json",
     "templates/solid/capillary.json", "studio/profiler.py", "tools/migrate_tauri.py", "server/meter.py",

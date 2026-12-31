@@ -1,6 +1,9 @@
 """Attach a recovery step and a stable reference to a CLI error."""
 
 GUIDES = {
+    "plugin": ("plugin-authoring", "Check the source folder and run capillary plugin check."),
+    **{key: ("plugin-manager", "Review the plugin requirements and capillary.lock.")
+       for key in ("search", "install", "update", "audit", "outdated")},
     "doctor": ("installation", "Check the platform requirements and the Blood version on PATH."),
     "new": ("ecosystem", "Run capillary new --help to check templates and options."),
     "migrate": ("migrate", "Review the migration report before changing the destination project."),

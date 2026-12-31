@@ -1,0 +1,8 @@
+namespace capillary_word_count
+
+test "whitespace, combining marks and punctuation" {
+    assert count("") == 0
+    assert count("  \t\n") == 0
+    assert count("one\u{A0}two\tthree\n\ncrème brûlée ") == 5
+    assert count("a-b e\u{301} 你好") == 3
+}
