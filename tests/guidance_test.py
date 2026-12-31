@@ -24,6 +24,11 @@ class HelpTests(unittest.TestCase):
                 self.assertIn(hint, err.getvalue())
                 self.assertIn("https://usecapillary.com/docs#guide-cli", err.getvalue())
 
+    def test_native_dependency_failure(self):
+        hint = guidance.guidance("smoke", "Install clang++, the C++ standard library and nlohmann-json3-dev.")
+        self.assertIn("capillary doctor --native", hint)
+        self.assertIn("#guide-plain", hint)
+
     def test_existing_guides(self):
         for guide, _ in guidance.GUIDES.values():
             self.assertTrue((cli.ROOT / "docs" / (guide + ".md")).is_file(), guide)

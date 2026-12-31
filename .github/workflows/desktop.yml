@@ -30,7 +30,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang libc6-dev pkg-config libwebkit2gtk-4.1-dev libjson-glib-dev xvfb xauth dbus-x11 fonts-dejavu-core
+          sudo apt-get install -y clang g++ libc6-dev nlohmann-json3-dev libgtk-3-dev pkg-config libwebkit2gtk-4.1-dev libjson-glib-dev xvfb xauth dbus-x11 fonts-dejavu-core
       - name: Install Blood 0.0.26
         shell: bash
         run: |
@@ -43,6 +43,7 @@ jobs:
       - name: Test framework, documentation and portable SDK
         run: |
           ./capillary doctor
+          ./capillary doctor --native
           tools/check-core.sh
           python3 tests/cli_test.py
           python3 tests/guidance_test.py

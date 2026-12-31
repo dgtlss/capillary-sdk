@@ -17,6 +17,8 @@ GUIDES = {
 def guidance(command, message):
     if "capillary.json" in message:
         guide, hint = "cli", "Check the project directory and the JSON settings in capillary.json."
+    elif any(package in message for package in ("libgtk-3-dev", "nlohmann-json3-dev")):
+        guide, hint = "plain", "After installing the native dependencies, run capillary doctor --native."
     elif "Blood " in message and ("BLOOD" in message or "PATH" in message):
         guide, hint = GUIDES["doctor"]
     elif command == "release" and any(word in message.lower() for word in ("signing", "certificate", "notar")):
