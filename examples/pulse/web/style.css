@@ -1,0 +1,9 @@
+:root { color-scheme:light dark; font:16px system-ui; }
+main { margin:clamp(18px,6vw,40px); }
+h1,label { font-size:1rem; font-weight:600; }
+output { font-size:clamp(30px,7vw,54px); font-weight:700; letter-spacing:-.04em; overflow-wrap:anywhere; }
+button,input { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid GrayText; }
+button { background:ButtonFace; color:ButtonText; }
+button:hover { border-color:currentColor; }
+form,section { margin-top:24px; }
+input { display:block; margin:12px 0; max-width:80%; }

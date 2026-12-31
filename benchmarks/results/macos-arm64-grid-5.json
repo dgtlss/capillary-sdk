@@ -1,0 +1,68 @@
+[
+  {
+    "result": {
+      "frames": 180,
+      "p95Ms": 18,
+      "fps": 60,
+      "maxRows": 30,
+      "missing": 0
+    },
+    "windows": [
+      "main"
+    ],
+    "phasesMs": {
+      "navigation": 150.612458,
+      "state": 4.4135,
+      "appKit": 55.8515,
+      "earlyInit": 1.411208,
+      "webview": 89.087208,
+      "window": 17.128084
+    },
+    "readyMs": 318.503958,
+    "platform": "macos"
+  },
+  {
+    "result": {
+      "frames": 180,
+      "p95Ms": 18,
+      "fps": 59.980006664445185,
+      "maxRows": 30,
+      "missing": 0
+    },
+    "windows": [
+      "main"
+    ],
+    "phasesMs": {
+      "navigation": 109.109208,
+      "state": 0.579833,
+      "appKit": 49.793084,
+      "earlyInit": 1.483208,
+      "webview": 88.827666,
+      "window": 21.838167
+    },
+    "readyMs": 271.631166,
+    "platform": "macos"
+  },
+  {
+    "result": {
+      "frames": 180,
+      "p95Ms": 18,
+      "fps": 60,
+      "maxRows": 30,
+      "missing": 0
+    },
+    "windows": [
+      "main"
+    ],
+    "phasesMs": {
+      "navigation": 70.229958,
+      "state": 0.427125,
+      "appKit": 54.976166,
+      "earlyInit": 1.147792,
+      "webview": 71.069167,
+      "window": 19.878375
+    },
+    "readyMs": 217.728583,
+    "platform": "macos"
+  }
+]

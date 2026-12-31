@@ -1,0 +1,133 @@
+namespace app
+
+pub struct State {
+    priv path: str = ""
+    priv demo: str
+    priv ticks: u64 = 0
+    priv problem: str = ""
+}
+
+pub fn configure() -> capillary.App {
+    capillary.App {
+        windows: [capillary.Window {
+            title: "Trace", width: 1080, height: 712, min_width: 576, min_height: 392
+            commands: ["trace.window", "trace.search", "trace.poll", "trace.demo", "trace.tick"]
+        }]
+        menu: [
+            capillary.MenuItem { id: "demo", label: "Open Sample Log" },
+            capillary.MenuItem { id: "find", menu: "Navigate", label: "Find…", key: "f" },
+            capillary.MenuItem { id: "next", menu: "Navigate", label: "Find Next", key: "g" },
+            capillary.MenuItem { id: "previous", menu: "Navigate", label: "Find Previous", key: "g", shift: true },
+            capillary.MenuItem { id: "follow", menu: "Navigate", label: "Toggle Follow", key: "l" },
+            capillary.MenuItem { id: "wrap", menu: "Navigate", label: "Toggle Line Wrap", key: "r", shift: true }
+        ]
+    }
+}
+
+pub fn start() -> State { State { demo: sample() } }
+
+@derive(std.Json)
+priv struct Metadata { size: u64, stamp: str }
+
+priv fn metadata(fd: std.os.Fd) -> Option<Metadata> needs { std.sys.Fs } {
+    let stat = std.sys.Fs.stat_fd(fd) ?? return .None
+    if stat.kind != .File || stat.len > MAX_SAFE { return .None }
+    .Some(Metadata { size: stat.len, stamp: "${stat.dev}.${stat.inode}.${stat.inode_hi}.${stat.modified.ns}.${stat.len}" })
+}
+
+priv fn valid(path: str) -> bool needs { std.sys.Fs } {
+    if !std.path.is_abs_in(std.path.host_flavor(), path) || path.contains("\0") { return false }
+    let fd = std.sys.Fs.open(path, .ReadNonBlockNoFollow) ?? return false
+    let ok = metadata(fd).is_some()
+    std.sys.Fs.close(move fd) ?? return false
+    ok
+}
+
+priv fn read(s: State, fd: Option<std.os.Fd>, span: Span) -> Option<std.bytes.Bytes> needs { std.sys.Fs } {
+    let len = span.last - span.first
+    let block = std.bytes.Bytes.with_capacity(len)
+    if fd is .Some(file) {
+        let got = std.sys.Fs.read_at(file, span.first, len, mut block) ?? return .None
+        if got != len { return .None }
+    } else {
+        let demo: [u8] = s.demo
+        block.push_bytes(demo[span.first..span.last])
+    }
+    .Some(move block)
+}
+
+priv fn unavailable() -> capillary.Reply {
+    capillary.error("unavailable", "Log changed or unavailable. Retry, or drop another regular file.")
+}
+
+priv fn serve(s: State, fd: Option<std.os.Fd>, meta: Metadata, req: capillary.Request) -> capillary.Reply
+    needs { std.sys.Fs } fails { std.json.Bad } {
+    if req.name == "trace.poll" { return capillary.ok(meta) }
+    if req.name == "trace.search" {
+        let find = req.decode<Find>()?
+        if find.query.is_empty() || find.query.len() > MAX_QUERY || find.query.contains("\n") ||
+            find.query.contains("\r") || find.first > find.last { return capillary.invalid() }
+        if find.last > meta.size { return unavailable() }
+        let span = scan_range(meta.size, find)
+        let input = Span { first: span.first, last: std.num.min(meta.size, span.last + find.query.len() - 1) }
+        let .Some(data) = read(s, fd, input) else { return unavailable() }
+        return capillary.ok(search(data, span, find))
+    }
+    if req.name != "trace.window" { return capillary.unknown() }
+    let jump = req.decode<Jump>()?
+    if jump.mode != "after" && jump.mode != "before" && jump.mode != "around" && jump.mode != "tail" {
+        return capillary.invalid()
+    }
+    let span = window_range(meta.size, jump)
+    let .Some(data) = read(s, fd, span) else { return unavailable() }
+    let name = std.path.file_name_in(std.path.host_flavor(), s.path) ?? "gateway.log"
+    capillary.ok(page(data, span.first, meta.size, jump, move name, meta.stamp.clone(), s.path.is_empty()))
+}
+
+priv fn request(s: State, req: capillary.Request) -> capillary.Reply
+    needs { std.sys.Fs } fails { std.json.Bad } {
+    if !s.problem.is_empty() { return capillary.error("open", s.problem) }
+    let file: Option<std.os.Fd> = if s.path.is_empty() { .None } else {
+        .Some(std.sys.Fs.open(s.path, .ReadNonBlockNoFollow) ?? return unavailable())
+    }
+    defer {
+        if move file is .Some(owned) { std.sys.Fs.close(move owned) ?? () }
+    }
+    if file is .Some(opened) {
+        let .Some(meta) = metadata(opened) else { return unavailable() }
+        return serve(s, file, meta, req)?
+    }
+    serve(s, file, Metadata { size: s.demo.len(), stamp: "sample" }, req)?
+}
+
+priv const BAD_FILE: str = "Choose one readable, regular log file. Links and devices are unsupported."
+
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply
+    needs { std.sys.Env, std.sys.Fs } fails { std.json.Bad } {
+    if req.kind == .Started {
+        if std.sys.Env.var("CAP_TRACE_LOG") is .Some(path) {
+            if valid(path) { state.path = path.clone() }
+            else { state.problem = BAD_FILE }
+        }
+    }
+    if req.kind == .Activated && (req.name == "files" || req.name == "drop") {
+        let paths = req.decode<Vec<str>>()?
+        if paths.len() == 1 && valid(paths[0]) {
+            state.path = paths[0].clone()
+            state.problem = ""
+            ui.emit("main", "opened", true)
+        } else { ui.emit("main", "problem", BAD_FILE) }
+    }
+    if req.kind == .Menu { ui.emit("main", "menu", req.name) }
+    if req.kind != .Invoke { return capillary.empty() }
+    if req.name == "trace.demo" {
+        state = start()
+        return capillary.empty()
+    }
+    if req.name == "trace.tick" {
+        if !state.path.is_empty() || !state.problem.is_empty() { return capillary.denied() }
+        tick(mut state)
+        return capillary.empty()
+    }
+    request(state, req)?
+}

@@ -1,0 +1,128 @@
+:root {
+  color-scheme: light dark;
+  --surface: #fff;
+  --chrome: #f6f6f8;
+  --rule: #dddde2;
+  --ink: #1c1c1f;
+  --quiet: #60616b;
+  --accent: #065dc6;
+  --selected: #e2efff;
+  --error: #bc2530;
+  --warning: #925000;
+  --info: #007466;
+  --hover: rgb(0 0 0 / 6%);
+  --highlight: #ffe384;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--surface);
+  color: var(--ink);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #000;
+    --chrome: #101011;
+    --rule: #2e2e32;
+    --ink: #eeeef1;
+    --quiet: #a3a3ac;
+    --accent: #70b2ff;
+    --selected: #102c4e;
+    --error: #ff747c;
+    --warning: #ffb554;
+    --info: #61d6c3;
+    --hover: rgb(255 255 255 / 10%);
+    --highlight: #ffcf61;
+  }
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden }
+svg {
+  width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.65;
+  fill: none; stroke-linejoin: round; stroke-linecap: round; flex: none;
+}
+.symbols { position: absolute; height: 0; width: 0 }
+header, footer, #overview, #notice, form, button, .source {
+  display: flex; align-items: center; flex: none; gap: 6px;
+}
+header, footer, #overview, #notice { user-select: none; -webkit-user-select: none }
+header, footer { background: var(--chrome) }
+button, input { color: inherit; font: inherit; border: 0; background: none; margin: 0; padding: 0 }
+button { justify-content: center; border-radius: 6px; padding: 0 6px; min-width: 28px; min-height: 28px; font-weight: 500 }
+button:hover:enabled { background: var(--hover) }
+button:disabled { color: var(--quiet); opacity: .55 }
+button:active:enabled { opacity: .7 }
+button[aria-pressed=true], button[aria-pressed=true]:hover { color: var(--accent); background: var(--selected) }
+:focus-visible, form:focus-within { outline: 2px solid var(--accent); outline-offset: 1px }
+main:focus-visible { outline-offset: -2px }
+header { padding: 11px 16px; gap: 10px; border-bottom: 1px solid var(--rule) }
+.source { min-width: 0; flex: 1; gap: 10px }
+.source svg { width: 27px; height: 30px; color: var(--accent); stroke-width: 1.4 }
+.source > div { min-width: 0 }
+h1 { margin: 0; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#size { font-size: 12px; color: var(--quiet); margin-top: 2px }
+form {
+  width: clamp(198px, 32vw, 396px); padding: 0 2px 0 9px; border: 1px solid var(--rule);
+  border-radius: 8px; background: var(--surface); gap: 0;
+}
+form > svg { width: 16px; color: var(--quiet); margin-right: 6px }
+#query { appearance: none; flex: 1; min-width: 0; height: 30px; outline: none; background: transparent }
+#query::placeholder { color: var(--quiet); opacity: 1 }
+form button { padding: 0 4px; min-width: 26px; color: var(--quiet) }
+form button:focus-visible { outline-offset: -2px }
+#wrap, #follow { min-height: 32px }
+#follow { padding: 0 11px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface) }
+#follow[aria-pressed=true] { color: white; border-color: #0964d8; background: #0964d8 }
+#overview, footer, #notice { padding: 4px 16px; font-size: 12px; color: var(--quiet); font-variant-numeric: tabular-nums }
+#overview, #notice { border-bottom: 1px solid var(--rule) }
+#count { margin-right: 5px }
+#overview button { gap: 5px; font-size: 12px; min-height: 26px }
+#overview svg { width: 15px; height: 15px }
+#errors:enabled, .error .level { color: var(--error) }
+#warnings:enabled, .warning .level { color: var(--warning) }
+#hint, #status { margin-left: auto; text-align: right }
+#status:empty { display: none }
+#status, #cancel, #notice button { color: var(--accent) }
+#notice span { flex: 1; color: var(--error) }
+main { position: relative; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: none; padding: 6px 0 }
+#rows { width: max-content; min-width: 100%; font: 13px/25px var(--mono); tab-size: 4 }
+.row { display: flex; padding-right: 20px; white-space: pre; border-left: 3px solid transparent }
+.row:hover { background: var(--hover) }
+.offset {
+  color: var(--quiet); text-align: right; font-size: 11px; padding: 0 14px; flex: none;
+  width: calc(var(--digits, 5) * 1ch + 30px); margin-right: 16px; border-right: 1px solid var(--rule);
+  user-select: none; -webkit-user-select: none;
+}
+.log { min-width: 0; flex: 1 }
+.wrap #rows { width: 100% }
+.wrap .log { white-space: pre-wrap; overflow-wrap: anywhere }
+.time, .debug .level { color: var(--quiet) }
+.level { color: var(--info); font-weight: 600 }
+.service { color: var(--accent) }
+.error { background: color-mix(in srgb, var(--error) 7%, var(--surface)); border-color: var(--error) }
+.warning { background: color-mix(in srgb, var(--warning) 6%, var(--surface)); border-color: var(--warning) }
+.row.current { background: var(--selected); border-color: var(--accent) }
+mark { background: var(--highlight); color: #151515; border-radius: 2px }
+mark.active { background: #ff9d27; outline: 1px solid #bf6100 }
+#empty { margin: 40px 20px; text-align: center; color: var(--quiet) }
+footer { padding: 5px 12px; gap: 1px; border-top: 1px solid var(--rule) }
+footer button { color: var(--ink) }
+#position { flex: 1; min-width: 48px; margin: 0 10px; accent-color: var(--accent); height: 26px }
+#range { margin: 0 6px 0 14px; white-space: nowrap }
+@media (max-width: 720px) {
+  header { padding: 9px 11px; gap: 5px }
+  #overview, #notice { padding: 3px 10px; gap: 1px }
+  .source { gap: 6px }
+  .source svg { width: 22px }
+  #rows { font-size: 12px; line-height: 23px }
+  .offset { margin-right: 9px; padding: 0 7px; width: calc(var(--digits, 5) * 1ch + 16px) }
+  #range { margin-left: 5px }
+}
+@media (max-width: 500px) {
+  header { flex-wrap: wrap }
+  form { order: 1; width: 100% }
+  #range, #hint { display: none }
+  #overview { flex-wrap: wrap }
+}
+@media (prefers-contrast: more) {
+  :root { --quiet: var(--ink); --rule: var(--ink) }
+}

@@ -1,0 +1,113 @@
+namespace app
+
+// Keep all monetary values in pence. Even the largest generated total
+// and the largest allowed import fit in a JavaScript safe integer.
+priv fn statuses() -> Vec<str> { ["completed", "pending", "reversed"] }
+
+priv fn generate(mut state: State, count: u64) -> capillary.Reply {
+    if count != 10000 && count != 1000000 && count != 10000000 { return capillary.invalid() }
+    let merchants: Vec<str> = [
+        "Northbank Studio", "East Coast Rail", "Paper & Press", "Common Ground",
+        "Juniper Books", "Type Foundry", "The Green Room", "Corner Office",
+        "Aster & Co.", "City Cycles", "Cabinet Cloud", "Portside Café"
+    ]
+    let dates: Vec<str> = []
+    for month in 1u64..13 {
+        for day in 1u64..29 {
+            let mm = if month < 10 { "0${month}" } else { "${month}" }
+            let dd = if day < 10 { "0${day}" } else { "${day}" }
+            dates.push("2026-${mm}-${dd}")
+        }
+    }
+    let memos = Vec.with_capacity<u32>(count)
+    let days = Vec.with_capacity<u32>(count)
+    let codes = Vec.with_capacity<u32>(count)
+    let amounts = Vec.with_capacity<i64>(count)
+    for i in 0..count {
+        // Cluster on date so the first view needs no sort or row index.
+        days.push((dates.len() - 1 - i * dates.len() / count).to_u32())
+        let merchant = (i * 7 + i / 13) % merchants.len()
+        memos.push(merchant.to_u32())
+        codes.push(if i % 17 == 0 { 2 } else if i % 5 == 0 { 1 } else { 0 })
+        let value = ((i * 7919) % 50000 + 100).to_i64()
+        amounts.push(if merchant % 4 == 0 { value * 3 } else { -value })
+    }
+    let next = dataset.Table.new()
+    if !next.add_labels("date", move dates, move days) ||
+       !next.add_labels("memo", move merchants, move memos) ||
+       !next.add_labels("status", statuses(), move codes) ||
+       !next.add_number("amount", move amounts) { return capillary.invalid() }
+    state.table = move next
+    capillary.empty()
+}
+
+@derive(std.Json)
+priv struct Transaction { memo: str, amount: str, date: str, status: str }
+
+priv fn signed_pence(text: str) -> Option<i64> {
+    let negative = text.starts_with("-")
+    if !negative && !text.starts_with("+") { return pence(text) }
+    let .Some(value) = pence(text[1..text.len()]) else { return .None }
+    .Some(if negative { -value } else { value })
+}
+
+// Validate the entire batch before replacing the current explorer.
+priv fn import_rows(mut state: State, rows: Vec<Transaction>) -> capillary.Reply {
+    if rows.is_empty() || rows.len() > 7500 { return capillary.invalid() }
+    let memos = Vec.with_capacity<str>(rows.len())
+    let dates = Vec.with_capacity<str>(rows.len())
+    let codes = Vec.with_capacity<u32>(rows.len())
+    let amounts = Vec.with_capacity<i64>(rows.len())
+    for i in 0..rows.len() {
+        let row = rows[i]
+        let record = i + 2
+        if row.memo.trim().is_empty() || row.memo.len() > 512 || row.date.len() > 10 {
+            return capillary.error("text", "Check the date and description in record ${record}. Descriptions need 1–512 UTF-8 bytes.")
+        }
+        let .Some(value) = signed_pence(row.amount) else {
+            return capillary.error("amount", "Check the amount in record ${record}. Use signed pounds, such as -24.95 or 100.")
+        }
+        let code: u32 = match row.status {
+            "completed" => 0
+            "pending" => 1
+            "reversed" => 2
+            _ => return capillary.error("status", "Use completed, pending or reversed in record ${record}.")
+        }
+        memos.push(row.memo.clone())
+        dates.push(row.date.clone())
+        codes.push(code)
+        amounts.push(value)
+    }
+    let next = dataset.Table.new()
+    if !next.add_text("date", move dates) ||
+       !next.add_text("memo", move memos) ||
+       !next.add_labels("status", statuses(), move codes) ||
+       !next.add_number("amount", move amounts) { return capillary.invalid() }
+    state.table = move next
+    capillary.empty()
+}
+
+test "signed CSV amounts use exact pennies" {
+    assert signed_pence("-0.01") == .Some(-1)
+    assert signed_pence("+42.5") == .Some(4250)
+    assert signed_pence("9999999.99") == .Some(999999999)
+    for invalid in ["-0", "+", "-1.001", "--5", "1e4", "10000000"] {
+        assert signed_pence(invalid) == .None
+    }
+}
+
+test "failed imports and rejected generation sizes preserve the active book" {
+    let state = start()
+    let _ = generate(mut state, 10000)
+    assert state.table.len() == 10000
+    let _ = generate(mut state, 1)
+    let _ = import_rows(mut state, [
+        Transaction { date: "", memo: "Travel", amount: "-12.50", status: "completed" },
+        Transaction { date: "", memo: "Coffee", amount: "+1.001", status: "pending" }
+    ])
+    assert state.table.len() == 10000
+    let _ = import_rows(mut state, [
+        Transaction { date: "", memo: "Cash", amount: "12.50", status: "reversed" }
+    ])
+    assert state.table.len() == 1
+}

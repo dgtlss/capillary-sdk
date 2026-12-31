@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contrast</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="contrast.js"></script>
+</head>
+<body class="inspector">
+  <div class="proof"><span>Aa</span><p>The last light on the water</p></div>
+  <main>
+    <div class="pair">
+      <label>Text<select id="foreground"></select></label>
+      <button id="swap" title="Swap colours" aria-label="Swap colours">⇄</button>
+      <label>Background<select id="background"></select></label>
+    </div>
+    <div class="ratio"><h1>Contrast ratio</h1><output id="ratio"></output></div>
+    <dl>
+      <div><dt>AA · Normal text</dt><dd id="normal"></dd></div>
+      <div><dt>AA · Large text</dt><dd id="large"></dd></div>
+      <div><dt>AAA · Normal text</dt><dd id="enhanced"></dd></div>
+    </dl>
+    <p role="alert"></p>
+  </main>
+</body>
+</html>

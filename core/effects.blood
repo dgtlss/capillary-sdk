@@ -1,0 +1,132 @@
+namespace capillary
+
+@derive(std.Json)
+priv struct Effect {
+    op: str
+    window: str = ""
+    name: str = ""
+    data: str = ""
+}
+
+/// Actions are collected during a handler and committed in order on success.
+pub struct UI { priv effects: Vec<Effect> = [] }
+
+pub fn UI.new() -> UI { UI {} }
+
+pub fn UI.emit<T: std.Json>(mut ui: UI, window: str, name: str, value: T) {
+    ui.effects.push(Effect { op: "event", window: window.clone(), name: name.clone(), data: std.json.encode(value) })
+}
+
+pub fn UI.broadcast<T: std.Json>(mut ui: UI, name: str, value: T) {
+    ui.effects.push(Effect { op: "broadcast", name: name.clone(), data: std.json.encode(value) })
+}
+
+pub fn UI.open(mut ui: UI, window: str) {
+    ui.effects.push(Effect { op: "open", window: window.clone() })
+}
+
+pub fn UI.close(mut ui: UI, window: str) {
+    ui.effects.push(Effect { op: "close", window: window.clone() })
+}
+
+pub fn UI.title(mut ui: UI, window: str, title: str) {
+    ui.effects.push(Effect { op: "title", window: window.clone(), data: title.clone() })
+}
+
+pub fn UI.control(mut ui: UI, window: str, id: str, value: str) {
+    ui.effects.push(Effect { op: "control", window: window.clone(), name: id.clone(), data: value.clone() })
+}
+
+pub fn UI.quit(mut ui: UI) { ui.effects.push(Effect { op: "quit" }) }
+
+/// A direct reply can cross the host without another JSON decode/encode.
+pub struct Packet { tag: u32, bytes: str, buffer: Option<Buffer> = .None }
+
+@derive(std.Json)
+priv struct Batch { reply: str, effects: Vec<Effect> }
+
+@derive(std.Json)
+priv struct Native { method: str, service: bool = false, key: str = "", text: str = "", accept: str = "" }
+
+pub fn reject(reply: Reply) -> Packet {
+    if reply.buffer is .Some(_) { return Packet { tag: 0, bytes: invalid().json } }
+    Packet { tag: 0, bytes: envelope(reply) }
+}
+
+/// Decode here, then forward only the fields authorized by Blood. This avoids
+/// relying on different JSON parsers to agree about duplicate keys.
+priv fn native_route(req: Request) -> Route fails { std.json.Bad } {
+    let op = Native { method: req.name.clone() }
+    match req.name {
+        "cap.window.title" | "cap.clipboard.write" => {
+            op.text = req.decode<str>()?
+            if op.text.contains("\u{0}") || (req.name == "cap.window.title" && !label(op.text)) {
+                return .Reject(invalid())
+            }
+        }
+        "cap.dialog.saveText" => {
+            let doc = req.decode<SaveText>()?
+            if !label(doc.name) || !asset_path(doc.name) || doc.name.contains("/") || doc.text.contains("\u{0}") {
+                return .Reject(invalid())
+            }
+            op.key = move doc.name
+            op.text = move doc.text
+        }
+        "cap.sqlite.query" | "cap.http.request" | "cap.process.run"
+        | "cap.secure.get" | "cap.secure.set" | "cap.secure.remove"
+        | "cap.fs.read" | "cap.fs.write" | "cap.fs.list" | "cap.fs.remove" | "cap.fs.stat" => {
+            if !req.data.starts_with("{") { return .Reject(invalid()) }
+            op.text = req.data.clone()
+            op.service = true
+        }
+        "cap.notifications.show" | "cap.dialog.message" | "cap.dialog.confirm" => {
+            let box = req.decode<Message>()?
+            if !label(box.title) || !label(box.accept) || box.accept.len() > 64
+                || box.message.len() > 2048 || box.message.contains("\u{0}") {
+                return .Reject(invalid())
+            }
+            op.key = move box.title
+            op.text = move box.message
+            op.accept = move box.accept
+        }
+        "cap.store.get" | "cap.store.remove" => {
+            op.key = req.decode<str>()?
+            if !identifier(op.key) { return .Reject(invalid()) }
+        }
+        "cap.store.set" => {
+            let pair = req.decode<StoreWrite>()?
+            if !identifier(pair.key) { return .Reject(invalid()) }
+            if pair.value.len() > 524288 { return .Reject(error("too_large", "Stored value exceeds 512 KiB.")) }
+            if !valid_json(pair.value)? { return .Reject(invalid()) }
+            op.key = move pair.key
+            op.text = move pair.value
+        }
+        _ => { if req.data != "null" { return .Reject(invalid()) } }
+    }
+    .Native(Packet { tag: 1, bytes: std.json.encode(op) })
+}
+
+pub fn App.finish(app: App, move reply: Reply, move ui: UI) -> Packet {
+    let json = envelope(reply)
+    if json.len() > MAX_REPLY { return reject(error("too_large", "Reply exceeds 4 MiB.")) }
+    if !reply.success || ui.effects.is_empty() {
+        return Packet { tag: 0, bytes: move json, buffer: move reply.buffer }
+    }
+    if reply.buffer is .Some(_) { return reject(invalid()) }
+    if ui.effects.len() > 128 { return reject(error("too_many_effects", "Too many UI actions.")) }
+    for e in ui.effects {
+        if e.op == "quit" { continue }
+        if e.op == "event" || e.op == "broadcast" {
+            if !identifier(e.name) { return reject(error("bad_event", "Invalid event name.")) }
+            if e.op == "broadcast" { continue }
+        }
+        if !app.has_window(e.window) { return reject(error("bad_window", "Window was not declared.")) }
+        if e.op == "control" && !valid_control(app, e.window, e.name, e.data, false) {
+            return reject(error("bad_control", "Invalid native control or value."))
+        }
+        if e.op == "title" && !label(e.data) { return reject(invalid()) }
+    }
+    let bytes = std.json.encode(Batch { reply: move json, effects: move ui.effects })
+    if bytes.len() > MAX_REPLY { return reject(error("too_large", "UI actions and reply exceed 4 MiB.")) }
+    Packet { tag: 2, bytes }
+}

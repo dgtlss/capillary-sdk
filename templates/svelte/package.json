@@ -1,0 +1,16 @@
+{
+  "name": "capillary-svelte",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "watch": "vite build --watch"
+  },
+  "dependencies": {
+    "svelte": "5.64.0"
+  },
+  "devDependencies": {
+    "vite": "8.4.6",
+    "@sveltejs/vite-plugin-svelte": "7.4.0"
+  }
+}

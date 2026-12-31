@@ -1,0 +1,251 @@
+namespace app
+
+pub struct State {
+    current: Palette
+    saved: Vec<Palette> = []
+    past: Vec<Palette> = []
+    future: Vec<Palette> = []
+    foreground: u64 = 0
+    background: u64 = 4
+}
+
+pub fn configure() -> capillary.App {
+    capillary.App {
+        windows: [
+            capillary.Window {
+                title: "Ink", width: 960, height: 640, min_width: 640, min_height: 460
+                commands: [
+                    "palette.read", "palette.select", "palette.edit", "palette.shuffle",
+                    "palette.undo", "palette.redo", "palette.css", "palette.import",
+                    "library.load", "library.save", "library.delete", "library.commit", "contrast.open"
+                ]
+                permissions: [.ClipboardWrite, .OpenText, .SaveText, .Storage]
+            },
+            capillary.Window {
+                id: "contrast", page: "contrast.html", title: "Contrast", visible: false
+                width: 416, height: 506, min_width: 356, min_height: 460
+                commands: ["contrast.read", "contrast.set"]
+            }
+        ]
+        menu: [
+            capillary.MenuItem { id: "open", label: "Import CSS…", key: "o" },
+            capillary.MenuItem { id: "save", label: "Save Palette…", key: "s" },
+            capillary.MenuItem { id: "export", label: "Export CSS…", key: "e" },
+            capillary.MenuItem { id: "shuffle", menu: "Palette", label: "Shuffle Colours", key: "r" },
+            capillary.MenuItem { id: "inspect", menu: "Palette", label: "Show Contrast", key: "i" }
+        ]
+    }
+}
+
+pub fn start() -> State { State { current: collection()[0].clone() } }
+
+@derive(std.Json)
+priv struct Snapshot {
+    current: Palette
+    presets: Vec<Palette>
+    saved: Vec<Palette>
+    undo: bool
+    redo: bool
+}
+
+priv fn snapshot(s: State) -> Snapshot {
+    Snapshot {
+        current: s.current.clone(), presets: collection(), saved: s.saved.clone()
+        undo: !s.past.is_empty(), redo: !s.future.is_empty()
+    }
+}
+
+@derive(Copy, std.Json)
+priv struct Pair { foreground: u64, background: u64 }
+
+@derive(std.Json)
+priv struct Report {
+    colours: Vec<str>
+    pair: Pair
+    ratio: f64
+    normal: bool
+    large: bool
+    enhanced: bool
+}
+
+priv fn report(s: State) -> Report {
+    let ratio = contrast(s.current.colours[s.foreground], s.current.colours[s.background])
+    Report {
+        colours: s.current.colours.clone(), pair: Pair { foreground: s.foreground, background: s.background },
+        ratio, normal: ratio >= 4.5, large: ratio >= 3.0, enhanced: ratio >= 7.0
+    }
+}
+
+priv fn change(mut s: State, move p: Palette) {
+    if s.current == p { return }
+    if s.past.len() == 50 { let _ = s.past.try_remove(0) }
+    s.past.push(s.current.clone())
+    s.future.clear()
+    s.current = move p
+}
+
+@derive(std.Json)
+priv struct Edit { index: u64, colour: str }
+
+priv fn restore(mut s: State, move saved: Vec<Palette>) -> bool {
+    if saved.len() > 64 { return false }
+    let names: Set<str> = Set.new()
+    for p in saved {
+        if !valid_palette(p) || !names.insert(p.name.clone()) { return false }
+    }
+    s.saved = move saved
+    true
+}
+
+@derive(std.Json)
+priv struct Proposal { current: Palette, saved: Vec<Palette> }
+
+// Preparing a save is pure. The renderer commits only once native storage
+// has accepted the entire new library, including an empty collection.
+priv fn prepare(s: State, req: capillary.Request) -> capillary.Reply fails { std.json.Bad } {
+    let next = Proposal { current: s.current.clone(), saved: s.saved.clone() }
+    if req.name == "library.save" {
+        next.current.name = req.decode<str>()?.trim()
+        if !valid_palette(next.current) { return capillary.error("name", "Choose a name up to 48 UTF-8 bytes.") }
+        if s.saved.len() >= 64 { return capillary.error("full", "Remove a saved palette to make room.") }
+        for p in s.saved {
+            if p.name == next.current.name { return capillary.error("duplicate", "That name is already in your library.") }
+        }
+        next.saved.push(next.current.clone())
+    } else {
+        let index = req.decode<u64>()?
+        if index >= s.saved.len() { return capillary.invalid() }
+        if s.saved[index] == s.current { next.current.name = "Untitled" }
+        let _ = next.saved.try_remove(index)
+    }
+    capillary.ok(next)
+}
+
+priv fn update(mut s: State, req: capillary.Request) -> capillary.Reply
+    needs { std.sys.Clock } fails { std.json.Bad } {
+    match req.name {
+        "palette.select" => {
+            let index = req.decode<u64>()?
+            let all = collection()
+            all.append_cloned(s.saved)
+            if index >= all.len() { return capillary.invalid() }
+            change(mut s, all[index].clone())
+        }
+        "palette.edit" => {
+            let edit = req.decode<Edit>()?
+            let .Some(value) = normalize(edit.colour) else {
+                return capillary.error("colour", "Enter six hex digits, for example #F87745.")
+            }
+            if edit.index >= 5 { return capillary.invalid() }
+            if s.current.colours[edit.index] != value {
+                let next = s.current.clone()
+                next.colours[edit.index] = value.clone()
+                next.name = "Untitled"
+                change(mut s, move next)
+            }
+        }
+        "palette.shuffle" => change(mut s, generate(std.sys.Clock.now() / 1000))
+        "palette.import" => {
+            let .Some(p) = imported(req.decode<str>()?) else {
+                return capillary.error("format", "Choose an Ink CSS export with five colour variables.")
+            }
+            change(mut s, p.clone())
+        }
+        "palette.undo" => {
+            let previous = s.past.pop() ?? return capillary.invalid()
+            s.future.push(s.current.clone())
+            s.current = move previous
+        }
+        "palette.redo" => {
+            let next = s.future.pop() ?? return capillary.invalid()
+            s.past.push(s.current.clone())
+            s.current = move next
+        }
+        "library.load" => {
+            let saved = req.decode<Vec<Palette>>()?
+            if !restore(mut s, move saved) { return capillary.error("library", "Invalid saved palettes.") }
+        }
+        "library.commit" => {
+            let proposal = req.decode<Proposal>()?
+            if !valid_palette(proposal.current) || !restore(mut s, move proposal.saved) {
+                return capillary.invalid()
+            }
+            if s.current.colours == proposal.current.colours { s.current.name = move proposal.current.name }
+        }
+        _ => return capillary.unknown()
+    }
+    capillary.ok(snapshot(s))
+}
+
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply
+    needs { std.sys.Clock } fails { std.json.Bad } {
+    if req.kind == .Closed && req.window == "main" { ui.close("contrast") }
+    if req.kind == .Ready && req.window == "contrast" { ui.emit("main", "contrast.ready", true) }
+    if req.kind == .Menu {
+        if req.name == "inspect" { ui.open("contrast") }
+        else { ui.emit("main", "menu", req.name) }
+    }
+    if req.kind != .Invoke { return capillary.empty() }
+    match req.name {
+        "palette.read" => capillary.ok(snapshot(state))
+        "library.save" | "library.delete" => prepare(state, req)?
+        "palette.css" => capillary.ok(stylesheet(state.current))
+        "contrast.open" => {
+            ui.open("contrast")
+            capillary.empty()
+        }
+        "contrast.read" => capillary.ok(report(state))
+        "contrast.set" => {
+            let pair = req.decode<Pair>()?
+            if pair.foreground >= 5 || pair.background >= 5 { return capillary.invalid() }
+            state.foreground = pair.foreground
+            state.background = pair.background
+            capillary.ok(report(state))
+        }
+        _ => {
+            let result = update(mut state, req)?
+            ui.emit("contrast", "contrast.changed", report(state))
+            ui.title("main", "Ink — ${state.current.name}")
+            move result
+        }
+    }
+}
+
+priv fn command(name: str, data: str) -> capillary.Request {
+    capillary.Request { kind: .Invoke, name: name.clone(), window: "main", data: data.clone() }
+}
+
+test "edit, undo, redo and history branching" {
+    provide { std.sys.Clock.Fixed } {
+        let s = start()
+        let before = s.current.clone()
+        let _ = update(mut s, command("palette.edit", r##"{"index":2,"colour":"#ffffff"}"##))?
+        assert s.current.colours[2] == "#FFFFFF"
+        let _ = update(mut s, command("palette.undo", "null"))?
+        assert s.current == before && s.future.len() == 1
+        let _ = update(mut s, command("palette.redo", "null"))?
+        assert s.current.colours[2] == "#FFFFFF"
+        let _ = update(mut s, command("palette.undo", "null"))?
+        let _ = update(mut s, command("palette.shuffle", "null"))?
+        assert s.current != before && s.future.is_empty()
+        let _ = update(mut s, command("palette.edit", r##"{"index":10,"colour":"#ffffff"}"##))?
+        assert s.past.len() == 1
+    }
+}
+
+test "library operations are staged until persistence succeeds" {
+    provide { std.sys.Clock.Fixed } {
+        let s = start()
+        let before = s.current.clone()
+        let _ = prepare(s, command("library.save", r#""My coast""#))?
+        assert s.saved.is_empty() && s.current == before
+        let named = Palette { name: "My coast", colours: before.colours.clone() }
+        let payload = std.json.encode(Proposal { current: named.clone(), saved: [named.clone()] })
+        let _ = update(mut s, command("library.commit", payload))?
+        assert s.current == named && s.saved.len() == 1
+        let _ = prepare(s, command("library.delete", "0"))?
+        assert s.saved.len() == 1 && s.current == named
+        assert !restore(mut s, [Palette { name: "Broken", colours: [] }])
+        assert s.saved[0].name == "My coast"
+    }
+}

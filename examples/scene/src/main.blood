@@ -1,0 +1,23 @@
+namespace app
+
+@derive(Copy)
+pub struct State {}
+
+pub fn configure() -> capillary.App {
+    capillary.App {
+        windows: [capillary.Window {
+            title: "Scene Atlas", width: 1240, height: 800, min_width: 740, min_height: 480
+            commands: ["scene.layout"]
+        }]
+    }
+}
+
+pub fn start() -> State { State {} }
+
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply
+    needs { std.tasks.Tasks } fails { std.json.Bad } {
+    if req.kind != .Invoke { return capillary.empty() }
+    if req.name != "scene.layout" { return capillary.unknown() }
+    let .Some(geometry) = scene.layout(req.decode<scene.Graph>()?) else { return capillary.invalid() }
+    capillary.ok(geometry)
+}

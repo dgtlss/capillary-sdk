@@ -1,0 +1,6 @@
+{
+  "name": "Scene Atlas",
+  "id": "dev.capillary.scene",
+  "version": "0.1.0",
+  "engines": ["scene"]
+}

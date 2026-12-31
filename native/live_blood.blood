@@ -1,0 +1,24 @@
+
+// Appended to the staged bridge only for dev --live.
+@export("cap_live_snapshot")
+pub fn snapshot(token: u64, context: u64) -> bool needs { Sink } {
+    let .Some(json) = std.hot.try_with_box<Session, str>(token, { session =>
+        std.json.encode(session)
+    }) else { return false }
+    Sink.deliver(context, 0, json)
+    true
+}
+
+@export("cap_live_restore")
+pub fn restore(bytes: [u8], context: u64) -> u64 needs { Sink } {
+    let json = std.text.from_utf8_slice(bytes) ?? return 0
+    let session = std.json.decode<Session>(json) ?? return 0
+    // Reject silent field loss as well as decode failures.
+    if std.json.encode(session) != json { return 0 }
+    if std.json.encode(app.configure()) != std.json.encode(session.config) {
+        Sink.deliver(context, 0, "Window or app configuration changed. Restart dev to apply it.")
+        return 0
+    }
+    let .Ok(token) = std.hot.try_box_new_shared(move session) else { return 0 }
+    token
+}

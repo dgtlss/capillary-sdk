@@ -1,0 +1,82 @@
+namespace capillary
+
+@derive(std.Json)
+priv struct Command { name: str, data: str }
+
+/// Authorize the complete set against the sender before calling any handler.
+pub fn App.commands(app: App, req: Request) -> Option<Vec<Request>> {
+    // A list of no-argument commands is one space-delimited JSON string.
+    // The host validates each window's command identifiers at startup. Exact
+    // membership authorizes each occurrence with a fixed null payload.
+    // Cap its size before splitting. A validated command is at most 64 bytes.
+    if req.data.starts_with("\"") {
+        if req.data.len() > 64 * 64 + 63 + 2 { return .None }
+        let line = req.decode<str>() ?? return .None
+        let names = line.split(" ")
+        if names.is_empty() || names.len() > 64 { return .None }
+        for w in app.windows {
+            if w.id != req.window { continue }
+            let items = Vec.with_capacity<Request>(names.len())
+            for name in move names {
+                if name.starts_with("cap.") || !w.commands.contains(name) { return .None }
+                items.push(Request { kind: .Invoke, name: move name, window: req.window.clone() })
+            }
+            return .Some(move items)
+        }
+        return .None
+    }
+    let calls = req.decode<Vec<Command>>() ?? return .None
+    if calls.is_empty() || calls.len() > 64 { return .None }
+    let result = Vec.with_capacity<Request>(calls.len())
+    for call in move calls {
+        if call.name.starts_with("cap.") { return .None }
+        let item = Request { kind: .Invoke, name: move call.name, data: move call.data, window: req.window.clone() }
+        if !(app.route(item) is .Handle) { return .None }
+        result.push(move item)
+    }
+    .Some(move result)
+}
+
+pub struct Responses {
+    priv results: str = ""
+    priv ui: UI = UI {}
+    priv size: u64 = 0
+    priv packed: bool = false
+    priv errors: Vec<u64> = []
+    priv count: u64 = 0
+}
+
+pub fn Responses.append(mut batch: Responses, move reply: Reply, move ui: UI) -> bool {
+    if reply.buffer is .Some(_) { return false }
+    batch.size += reply.json.len()
+    if reply.success {
+        // Charge the original per-result envelope even on the packed path.
+        batch.size += r#"{"ok":true,"value":}"#.len()
+        for e in ui.effects {
+            batch.size += e.data.len()
+            if batch.ui.effects.len() >= 128 || batch.size > MAX_REPLY { return false }
+            batch.ui.effects.push(e.clone())
+        }
+    }
+    if !batch.results.is_empty() { batch.results.push(",") }
+    if batch.packed {
+        // A successful application value may itself look like an error.
+        // Send failure positions separately so it can't be misclassified.
+        if !reply.success { batch.errors.push(batch.count) }
+        batch.results.push(reply.json)
+        batch.count += 1
+    } else {
+        batch.results.push(envelope(reply))
+    }
+    batch.size <= MAX_REPLY
+}
+
+pub fn App.complete(app: App, mut store: Store, move batch: Responses) -> Packet {
+    let json = if batch.packed {
+        "{\"items\":[${batch.results}],\"errors\":${std.json.encode(batch.errors)}}"
+    } else { "[${batch.results}]" }
+    let reply = Reply { success: true, json: move json }
+    app.commit(mut store, move reply, move batch.ui)
+}
+
+pub fn Responses.new(packed: bool = false) -> Responses { Responses { packed } }

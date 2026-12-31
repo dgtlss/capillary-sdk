@@ -1,0 +1,42 @@
+namespace app
+
+pub struct State {
+    started: bool = false
+    closed: bool = false
+    opened: bool = false
+    tick: str = ""
+}
+pub fn start() -> State { State {} }
+
+pub fn configure() -> capillary.App {
+    capillary.App {
+        windows: [capillary.Window { title: "Background Probe" }]
+        quit_on_last_close: false
+    }
+}
+
+// Keep the same Blood session through a complete close, idle tick, reopen and quit.
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply
+    needs { std.sys.Fs, std.sys.Env } fails { std.json.Bad } {
+    if req.kind == .Started { state.started = true }
+    if req.kind == .Ready && state.started {
+        if state.closed {
+            state.opened = true
+            ui.quit()
+        } else {
+            ui.close("main")
+        }
+    }
+    if req.kind == .Closed { state.closed = true }
+    if req.kind == .Activated && req.window.is_empty() && req.name == "background" {
+        if state.closed && state.tick.is_empty() {
+            state.tick = req.data.clone()
+            ui.open("main")
+        }
+    }
+    if req.kind == .Quitting && state.opened {
+        let path = std.sys.Env.var("PROBE_OUTPUT") ?? return capillary.invalid()
+        std.sys.Fs.write_atomic(path, state.tick) ?? return capillary.invalid()
+    }
+    capillary.empty()
+}

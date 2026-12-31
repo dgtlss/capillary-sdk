@@ -1,0 +1,8 @@
+{
+  "name": "Engine Probe",
+  "id": "dev.capillary.test.engines",
+  "version": "0.1.0",
+  "engines": ["dataset", "scene", "search"],
+  "compute": {"workers": 2},
+  "buffers": {"points": {"dynamic": true, "columns": {"x": "u32"}, "rows": 2, "windows": ["main"]}}
+}

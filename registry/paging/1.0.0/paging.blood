@@ -1,0 +1,14 @@
+namespace paging
+
+// Count the final, partially filled page without overflowing total + size.
+pub fn pages(total: i64, size: i64) -> i64 {
+    if total <= 0 || size <= 0 { return 0 }
+    1 + (total - 1) / size
+}
+
+test "partial pages, exact boundaries and empty results" {
+    assert pages(0, 25) == 0
+    assert pages(4, 0) == 0
+    assert pages(25, 25) == 1
+    assert pages(26, 25) == 2
+}

@@ -1,0 +1,233 @@
+namespace capillary
+
+/// Each grant belongs to exactly one webview. Application commands are separate.
+@derive(Eq, Copy, std.Json)
+pub enum Permission {
+    Window
+    ClipboardRead
+    ClipboardWrite
+    OpenText
+    ImportFile
+    SaveText
+    Message
+    Storage
+    SQLite
+    Secure
+    HTTP
+    FileSystem
+    Process
+    Notifications
+    Updates
+}
+
+@derive(std.Json)
+pub struct Control {
+    id: str
+    label: str
+    kind: str = "button"
+    value: str = ""
+    items: Vec<str> = []
+    enabled: bool = true
+    state: str = ""
+}
+
+@derive(std.Json)
+pub struct Window {
+    id: str = "main"
+    title: str
+    page: str = "index.html"
+    width: u32 = 900
+    height: u32 = 600
+    min_width: u32 = 320
+    min_height: u32 = 240
+    resizable: bool = true
+    visible: bool = true
+    commands: Vec<str> = []
+    compute: Vec<str> = []
+    controls: Vec<Control> = []
+    states: Vec<str> = []
+    permissions: Vec<Permission> = []
+    toolbar: Vec<Control> = []
+    sidebar: Vec<Control> = []
+    settings: Vec<Control> = []
+    titlebar: str = "standard"
+    vibrancy: bool = false
+}
+
+@derive(std.Json)
+pub struct MenuItem {
+    id: str
+    label: str
+    menu: str = "File"
+    key: str = ""
+    shift: bool = false
+}
+
+@derive(std.Json)
+pub struct App {
+    windows: Vec<Window>
+    menu: Vec<MenuItem> = []
+    quit_on_last_close: bool = true
+}
+
+pub fn identifier(name: str) -> bool {
+    if name.is_empty() || name.len() > 64 { return false }
+    for i in 0..name.len() {
+        let c = name.byte(i)
+        if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') { continue }
+        if i > 0 && ((c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.') { continue }
+        return false
+    }
+    true
+}
+
+priv fn label(text: str) -> bool {
+    if text.trim().is_empty() || text.len() > 256 { return false }
+    for c in text.chars() { if c < 32 || c == 127 { return false } }
+    true
+}
+
+/// Accept relative paths only. The host separately checks the resolved asset root.
+pub fn asset_path(path: str) -> bool {
+    if path.is_empty() || path.len() > 1024 { return false }
+    for part in path.split("/") {
+        if part.is_empty() || part.len() > 255 || part.starts_with(".") { return false }
+        for c in part.chars() {
+            if c < 32 || c == 127 || c == '\\' || c == ':' || c == '?' || c == '#' || c == '%' {
+                return false
+            }
+        }
+    }
+    true
+}
+
+pub fn App.has_window(app: App, id: str) -> bool {
+    for w in app.windows { if w.id == id { return true } }
+    false
+}
+
+// Use the same canonical string for a position, its event and a bound value.
+priv fn percentage(value: str) -> bool {
+    if value == "100" { return true }
+    if value.is_empty() || value.len() > 2 || (value.len() == 2 && value.byte(0) == '0') { return false }
+    for c in value.chars() { if c < '0' || c > '9' { return false } }
+    true
+}
+
+priv fn accepts_value(control: Control, value: str) -> bool {
+    if value.len() > 4096 || value.contains("\u{0}") { return false }
+    match control.kind {
+        "button" => value.is_empty()
+        "toggle" => value == "true" || value == "false"
+        "select" | "dropdown" => control.items.contains(value)
+        "slider" | "progress" => percentage(value)
+        "label" | "text" | "search" => !value.contains("\n") && !value.contains("\r")
+        _ => false
+    }
+}
+
+priv fn valid_group(group: Vec<Control>, mut ids: Set<str>, native: bool) -> bool {
+    if group.len() > 64 { return false }
+    for c in group {
+        if !identifier(c.id) || !ids.insert(c.id.clone()) || !label(c.label) { return false }
+        if !native && (c.kind == "label" || c.kind == "dropdown" || c.kind == "slider" || c.kind == "progress") {
+            return false
+        }
+        if !c.state.is_empty() && (c.kind == "button" || !state_key(c.state)) { return false }
+        if c.kind == "select" || c.kind == "dropdown" {
+            if c.items.is_empty() || c.items.len() > 128 { return false }
+            let choices: Set<str> = Set.new()
+            for item in c.items {
+                if !label(item) || !choices.insert(item.clone()) { return false }
+            }
+        } else if !c.items.is_empty() { return false }
+        if !accepts_value(c, c.value) { return false }
+    }
+    true
+}
+
+priv fn accepts_change(group: Vec<Control>, id: str, value: str, from_user: bool) -> bool {
+    for c in group {
+        if c.id == id {
+            if from_user && (!c.enabled || c.kind == "label" || c.kind == "progress") { return false }
+            return accepts_value(c, value)
+        }
+    }
+    false
+}
+
+priv fn valid_control(app: App, window: str, id: str, value: str, from_user: bool) -> bool {
+    for w in app.windows {
+        if window == w.id {
+            return accepts_change(w.controls, id, value, from_user)
+                || accepts_change(w.toolbar, id, value, from_user)
+                || accepts_change(w.sidebar, id, value, from_user)
+                || accepts_change(w.settings, id, value, from_user)
+        }
+    }
+    false
+}
+
+pub fn App.validate(app: App) -> Option<str> {
+    if app.windows.is_empty() || app.windows.len() > 32 { return .Some("Declare 1 to 32 windows.") }
+    let windows: Set<str> = Set.new()
+    let visible = false
+    for w in app.windows {
+        if !identifier(w.id) || !windows.insert(w.id.clone()) { return .Some("Invalid or duplicate window id: ${w.id}") }
+        if !label(w.title) { return .Some("Invalid title for ${w.id}.") }
+        if !asset_path(w.page) || !w.page.ends_with(".html") { return .Some("Invalid HTML entry for ${w.id}.") }
+        if w.min_width < 100 || w.min_height < 80 || w.width < w.min_width || w.height < w.min_height
+            || w.width > 16384 || w.height > 16384 {
+            return .Some("Invalid content dimensions for ${w.id}.")
+        }
+        let controls: Set<str> = Set.new()
+        if !valid_group(w.controls, mut controls, true) || !valid_group(w.toolbar, mut controls, false) || !valid_group(w.sidebar, mut controls, false)
+            || !valid_group(w.settings, mut controls, false) {
+            return .Some("Invalid native control or duplicate control id in ${w.id}.")
+        }
+        if w.titlebar != "standard" && w.titlebar != "unified" && w.titlebar != "hidden" {
+            return .Some("Invalid titlebar in ${w.id}.")
+        }
+        let jobs: Set<str> = Set.new()
+        for name in w.compute {
+            if !identifier(name) || name.len() > 50 || name.starts_with("cap.") || !jobs.insert(name.clone()) {
+                return .Some("Invalid or duplicate compute job in ${w.id}.")
+            }
+        }
+        let states: Set<str> = Set.new()
+        for key in w.states {
+            if !state_key(key) || !states.insert(key.clone()) { return .Some("Invalid or duplicate state key in ${w.id}.") }
+        }
+        let commands: Set<str> = Set.new()
+        for name in w.commands {
+            if !identifier(name) || name.starts_with("cap.") || !commands.insert(name.clone()) {
+                return .Some("Invalid, reserved or duplicate command '$name' in ${w.id}.")
+            }
+        }
+        let grants: Vec<Permission> = []
+        for grant in w.permissions {
+            if grants.contains(grant) { return .Some("Duplicate permission in ${w.id}.") }
+            grants.push(grant)
+        }
+        visible = visible || w.visible
+    }
+    if !visible { return .Some("At least one window must be visible at launch.") }
+    if app.menu.len() > 128 { return .Some("Declare at most 128 menu items.") }
+    let ids: Set<str> = Set.new()
+    let shortcuts: Set<str> = Set.new()
+    for item in app.menu {
+        if !identifier(item.id) || !ids.insert(item.id.clone()) { return .Some("Invalid or duplicate menu id: ${item.id}") }
+        if !label(item.menu) || !label(item.label) { return .Some("Invalid label for ${item.id}.") }
+        if item.shift && item.key.is_empty() { return .Some("Missing shortcut key for ${item.id}.") }
+        if !item.key.is_empty() {
+            if (!item.shift && "qwhmacvxz".contains(item.key)) || (item.shift && item.key == "z") {
+                return .Some("Shortcut for ${item.id} is reserved by the system menu.")
+            }
+            if item.key.len() != 1 || item.key.byte(0) < 'a' || item.key.byte(0) > 'z'
+                || !shortcuts.insert("${item.shift}:${item.key}") {
+                return .Some("Use a unique lowercase shortcut for ${item.id}.")
+            }
+        }
+    }
+    .None
+}

@@ -1,0 +1,87 @@
+namespace app
+
+pub struct State {
+    pixels: str = "2400"
+    density: str = "300"
+    scale: u64 = 100
+    metric: bool = true
+}
+
+pub fn start() -> State { State {} }
+
+pub fn configure() -> capillary.App {
+    capillary.App {
+        windows: [capillary.Window {
+            title: "Print Width", width: 380, height: 460, min_width: 300, min_height: 270
+            controls: [
+                capillary.Control { id: "pixels", kind: "text", label: "Image width (pixels)", value: "2400" },
+                capillary.Control { id: "density", kind: "dropdown", label: "Pixels per inch", items: ["72", "150", "300", "600"], value: "300" },
+                capillary.Control { id: "scale", kind: "slider", label: "Print scale (%)", value: "100" },
+                capillary.Control { id: "metric", kind: "toggle", label: "Use centimetres", value: "true" },
+                capillary.Control { id: "width", kind: "label", label: "Printed width", state: "result" },
+                capillary.Control { id: "paper", kind: "progress", label: "A4 page width used", value: "0", state: "coverage" },
+                capillary.Control { id: "reset", label: "Reset" }
+            ]
+        }]
+        menu: [capillary.MenuItem { id: "reset", label: "Reset Measurements", key: "r" }]
+    }
+}
+
+priv struct Measurement { width: str, coverage: u64 = 0 }
+
+priv fn measure(state: State) -> Measurement {
+    let invalid = Measurement { width: "Enter 1–999999 pixels" }
+    let px = std.json.decode<u64>(state.pixels.trim()) ?? return invalid
+    if px == 0 || px > 999999 { return invalid }
+    let ppi = std.json.decode<u64>(state.density) ?? return invalid
+    if ppi == 0 { return invalid }
+    let units: u64 = if state.metric { 254 } else { 100 }
+    let unit = if state.metric { "cm" } else { "in" }
+    let n = (px * units * state.scale + ppi * 50) / (ppi * 100)
+    // A portrait A4 sheet is 21 cm wide. Round only after applying the scale.
+    let percent = (px * 254 * state.scale + ppi * 1050) / (ppi * 2100)
+    Measurement {
+        width: "${n / 100}.${(n / 10) % 10}${n % 10} $unit"
+        coverage: if percent > 100 { 100 } else { percent }
+    }
+}
+
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply fails { std.json.Bad } {
+    if req.kind == .Control || req.kind == .Menu {
+        match req.name {
+            "pixels" => state.pixels = req.decode<str>()?
+            "density" => state.density = req.decode<str>()?
+            "scale" => state.scale = std.json.decode<u64>(req.decode<str>()?)?
+            "metric" => state.metric = req.decode<str>()? == "true"
+            "reset" => {
+                state = start()
+                ui.control("main", "pixels", state.pixels)
+                ui.control("main", "density", state.density)
+                ui.control("main", "scale", "${state.scale}")
+                ui.control("main", "metric", "true")
+            }
+            _ => return capillary.unknown()
+        }
+    } else if req.kind != .Ready { return capillary.empty() }
+    let result = measure(state)
+    ui.publish("result", result.width)
+    ui.publish("coverage", "${result.coverage}")
+    capillary.empty()
+}
+
+test "print width rounds to hundredths and handles incomplete input" {
+    let state = start()
+    assert measure(state).width == "20.32 cm"
+    assert measure(state).coverage == 97
+    state.scale = 50
+    assert measure(state).width == "10.16 cm"
+    assert measure(state).coverage == 48
+    state.scale = 100
+    state.metric = false
+    assert measure(state).width == "8.00 in"
+    state.pixels = "125"
+    assert measure(state).width == "0.42 in"
+    state.pixels = ""
+    assert measure(state).width == "Enter 1–999999 pixels"
+    assert measure(state).coverage == 0
+}

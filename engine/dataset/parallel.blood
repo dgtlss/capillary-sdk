@@ -1,0 +1,214 @@
+namespace dataset
+
+/// A scheduler ceiling, never a request to create more OS threads. A small
+/// scratch budget reduces the number of partial results, down to a serial scan.
+@derive(Copy)
+pub struct Limits {
+    max_threads: u64 = 4
+    max_memory_bytes: u64 = 67108864
+}
+
+pub fn Limits.for_job(job: capillary.Job) -> Limits {
+    Limits { max_threads: job.max_threads, max_memory_bytes: job.max_memory_bytes }
+}
+
+// Amortize dispatch over at least 64K rows per lane. Keep a checkpoint between
+// waves even on a single CPU. No worker can outlive the borrowed columns.
+priv const WAVE: u64 = 1048576
+
+priv fn lanes(rows: u64, limits: Limits, bytes: u64) -> u64 needs { std.tasks.Tasks } {
+    let fit = std.num.min(limits.max_threads, limits.max_memory_bytes / bytes)
+    let count = std.num.min(rows / 65536, std.num.min(16u64, fit))
+    if count < 2 { return 1 }
+    std.num.max(1u64, std.num.min(count, std.tasks.Tasks.width()))
+}
+
+test "lane count obeys both limits and stays serial for small scans" {
+    provide { std.tasks.PoolTasks } {
+        assert lanes(131071, Limits {}, 8) == 1
+        assert lanes(WAVE, Limits { max_threads: 1 }, 8) == 1
+        assert lanes(WAVE, Limits { max_memory_bytes: 15 }, 8) == 1
+        assert lanes(WAVE, Limits { max_memory_bytes: 32 }, 16) == std.num.min(2u64, std.tasks.Tasks.width())
+    }
+}
+
+/// Numeric totals and unsorted numeric pages use parallel read-only scans.
+/// Other query shapes use the existing ordered, checked implementation.
+pub fn Table.query_parallel(mut t: Table, q: Query, limits: Limits) -> Option<Page> needs { std.tasks.Tasks } {
+    run_query(mut t, q, limits) { _, _ => true }
+}
+
+/// Reserve space for any columns or other buffers owned by the job.
+pub fn Table.query_job(mut t: Table, q: Query, job: capillary.Job, reserved_bytes: u64 = 0) -> Option<Page>
+    needs { std.tasks.Tasks, capillary.Compute } {
+    let limits = Limits.for_job(job)
+    if reserved_bytes > limits.max_memory_bytes { return .None }
+    limits.max_memory_bytes -= reserved_bytes
+    run_query(mut t, q, limits) { work, percent => job.step(work, percent) }
+}
+
+// Find only the requested rows, revisiting just those partitions which overlap
+// the page. The merge is in source order even if workers finish out of order.
+priv fn append_page(mut ids: Vec<u32>, t: Table, q: Query, p: Scan, before: u64, lo: u64, hi: u64) {
+    let skip = std.num.max(q.offset, before) - before
+    for i in lo..hi {
+        if p.filtered && (mask(t.columns[p.first].numbers[i], p.a) == 0 ||
+                          mask(t.columns[p.second].numbers[i], p.b) == 0) { continue }
+        if skip > 0 { skip -= 1; continue }
+        ids.push(i.to_u32())
+        if ids.len() == q.limit { break }
+    }
+}
+
+// Bound the row IDs and counting-sort buffers on the general path too.
+// Use the entire table as the upper bound before materializing any matches.
+priv fn index_bytes(t: Table, q: Query) -> u64 {
+    let bytes = if q.filters.is_empty() && q.sort.is_empty() { 0u64 } else { 4 * t.size }
+    let .Some(k) = find(t, q.sort) else { return bytes }
+    let c = t.columns[k]
+    if c.numeric && c.high - c.low < 1048576 {
+        return bytes * 2 + 8 * (c.high - c.low + 1).to_u64()
+    }
+    if !c.codes.is_empty() && c.texts.len() <= 65536 {
+        return bytes * 2 + 24 * c.texts.len()
+    }
+    bytes
+}
+
+@inline
+priv fn run_query(mut t: Table, q: Query, limits: Limits, step: |u64, u32| -> bool) -> Option<Page>
+    needs { std.tasks.Tasks } {
+    if !valid(q) { return .None }
+    if t.size == 0 { return t.query(q) }
+    let ordered = q.limit > 0 && !q.sort.is_empty()
+    let trivial = q.filters.is_empty() && q.sum.is_empty()
+    let candidate: Option<Scan> = if ordered || trivial { .None } else { plan(t, q) }
+    let capacity = if candidate is .None { 0u64 } else { std.num.min(t.size, q.limit) }
+    let bytes = if candidate is .None { index_bytes(t, q) } else { capacity * 4 }
+    if bytes > limits.max_memory_bytes { return .None }
+    let remaining = Limits { max_threads: limits.max_threads, max_memory_bytes: limits.max_memory_bytes - bytes }
+    let ids = Vec.with_capacity<u32>(capacity)
+    let total = Totals {}
+    let start = 0u64
+    while start < t.size {
+        let rows = if candidate is .None { t.size } else { std.num.min(t.size - start, WAVE) }
+        if !step(rows, (start * 100 / t.size).to_u32()) { return .None }
+        let .Some(p) = candidate else { return t.query(q) }
+        let width = lanes(rows, remaining, 16)
+        if width == 1 {
+            let part = partial(t, p, start, start + rows)
+            if ids.len() < q.limit && total.total + part.total > q.offset {
+                append_page(mut ids, t, q, p, total.total, start, start + rows)
+            }
+            total.total += part.total
+            total.sum += part.sum
+        } else {
+            let parts = Vec.filled<Totals>(width, Totals {})
+            std.tasks.par_for_chunks_mut(mut parts[0..width], 1) { i, mut slot =>
+                slot[0] = partial(t, p, start + rows * i / width, start + rows * (i + 1) / width)
+            }
+            for i in 0..width {
+                let part = parts[i]
+                if ids.len() < q.limit && total.total + part.total > q.offset {
+                    append_page(mut ids, t, q, p, total.total, start + rows * i / width, start + rows * (i + 1) / width)
+                }
+                total.total += part.total
+                total.sum += part.sum
+            }
+        }
+        start += rows
+    }
+    .Some(collect(t, total.total, total.sum, 0, ids.len(), ids))
+}
+
+pub fn handle_parallel(mut table: Table, req: capillary.Request, limits: Limits) -> capillary.Reply
+    needs { std.tasks.Tasks } fails { std.json.Bad } {
+    let q = req.decode<Query>()?
+    let .Some(result) = table.query_parallel(q, limits) else { return capillary.invalid() }
+    capillary.ok(result)
+}
+
+pub fn handle_job(mut table: Table, job: capillary.Job, reserved_bytes: u64 = 0) -> capillary.Reply
+    needs { std.tasks.Tasks, capillary.Compute } fails { std.json.Bad } {
+    let q = job.decode<Query>()?
+    let .Some(result) = table.query_job(q, job, reserved_bytes) else { return capillary.invalid() }
+    capillary.ok(result)
+}
+
+test "parallel pages span partitions in source order and leave the cached view alone" {
+    provide { std.tasks.PoolTasks } {
+        let t = Table.new()
+        let rows = 262151u64
+        let ids = Vec.with_capacity<i64>(rows)
+        let groups = Vec.with_capacity<i64>(rows)
+        for i in 0..rows {
+            ids.push(i.to_i64())
+            groups.push((i % 3).to_i64())
+        }
+        assert t.add_number("id", move ids)
+        assert t.add_number("group", move groups)
+        let q = Query { limit: 9, offset: 43688, sum: "id", filters: [
+            Filter { column: "group", op: "equal", number: 1 },
+            Filter { column: "id", op: "greaterThan", number: 0 },
+            Filter { column: "id", op: "lessThan", number: 262150 }
+        ] }
+        let .Some(expected) = t.query(q) else { assert false; return }
+        let .Some(saved) = t.query(Query { sort: "group", limit: 1, direction: "desc" }) else { assert false; return }
+        let key = t.view.key.clone()
+        for limits in [Limits {}, Limits { max_threads: 1 }, Limits { max_memory_bytes: 36 }] {
+            let .Some(got) = t.query_parallel(q, limits) else { assert false; return }
+            assert std.json.encode(got) == std.json.encode(expected)
+        }
+        assert t.query_parallel(q, Limits { max_memory_bytes: 35 }) is .None
+        assert saved.columns[1].numbers == [2i64] && t.view.key == key
+        q.offset = std.u64.MAX
+        let .Some(past) = t.query_parallel(q, Limits {}) else { assert false; return }
+        assert past.total == expected.total && past.columns[0].numbers.is_empty()
+        q.limit = 0
+        let .Some(totals) = t.query_parallel(q, Limits {}) else { assert false; return }
+        assert totals.total == expected.total && totals.sum == expected.sum
+        let .Some(all) = t.query_parallel(Query { sum: "id", limit: 0 }, Limits {}) else { assert false; return }
+        assert all.total == rows && all.sum == (rows * (rows - 1) / 2).to_i64()
+    }
+}
+
+test "parallel queries validate, bound general indexes and preserve ordered sums" {
+    provide { std.tasks.PoolTasks } {
+        let t = Table.new()
+        assert t.add_number("n", [SAFE, 1i64, -1])
+        assert t.add_text("name", ["B", "B", "A"])
+        let q = Query { limit: 0, sum: "n" }
+        assert t.query_parallel(q, Limits {}) is .None
+        q.sort = "name"
+        assert t.query_parallel(q, Limits { max_memory_bytes: 11 }) is .None
+        let .Some(sorted) = t.query_parallel(q, Limits { max_memory_bytes: 12 }) else { assert false; return }
+        assert sorted.sum == SAFE
+        q.direction = "desc"
+        assert t.query_parallel(q, Limits {}) is .None
+        q.limit = 501
+        assert t.query_parallel(q, Limits {}) is .None
+    }
+}
+
+priv layer StopAfterWave: capillary.Compute {
+    fn checkpoint(work: u64, percent: u32) -> bool {
+        if percent == 0 { assert work == WAVE; return true }
+        assert work == 3 && percent == 99
+        false
+    }
+}
+
+test "job checkpoints cancel both scans before a tail wave and discard partials" {
+    provide { std.tasks.PoolTasks, StopAfterWave } {
+        let job = capillary.Job { name: "test", data: "null", max_threads: 2 }
+        let column = Vec.filled<u32>(WAVE + 3, 7)
+        assert sum_u32_job(job, column, column, column, 7, 0, 8) is .None
+        let t = Table.new()
+        assert t.add_number("n", Vec.filled<i64>(WAVE + 3, 1))
+        let q = Query { limit: 0, sum: "n" }
+        assert t.query_job(Query { limit: 1 }, job, job.max_memory_bytes + 1) is .None
+        assert t.query_job(q, job) is .None
+        let .Some(all) = t.query_parallel(q, Limits {}) else { assert false; return }
+        assert all.total == WAVE + 3 && all.sum == (WAVE + 3).to_i64()
+    }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "Torrent",
+  "id": "dev.capillary.torrent",
+  "version": "1.0.0",
+  "profile": "performance",
+  "modules": ["grid", "application"],
+  "trace": true,
+  "desktop": {
+    "drop": true,
+    "documents": [
+      {"name":"CSV file", "extension":"csv", "type":"public.comma-separated-values-text"},
+      {"name":"SQLite database", "extension":"sqlite", "type":"public.database"},
+      {"name":"SQLite snapshot", "extension":"db", "type":"public.database"}
+    ]
+  }
+}

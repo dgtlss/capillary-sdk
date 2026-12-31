@@ -1,0 +1,29 @@
+namespace app
+
+@derive(Copy, std.Json)
+pub struct State {}
+
+pub fn configure() -> capillary.App {
+    capillary.App {
+        windows: [capillary.Window {
+            title: "Waveform", width: 720, height: 460, min_width: 340, min_height: 360
+            commands: ["generate"]
+        }]
+    }
+}
+
+pub fn start() -> State { State {} }
+
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply fails { std.json.Bad } {
+    if req.kind != .Invoke || req.name != "generate" { return capillary.empty() }
+    let triangle = req.decode<bool>()?
+    let rows = 1048576u64
+    let data = Vec.with_capacity<u8>(rows * 8)
+    for i in 0..rows { data.push_u32_le(i.to_u32()) }
+    for i in 0..rows {
+        let phase = i % 262144
+        let level = if !triangle { phase } else { std.num.min(phase, 262144 - phase) * 2 }
+        data.push_u32_le(level.to_u32())
+    }
+    capillary.buffer("wave", move data)
+}

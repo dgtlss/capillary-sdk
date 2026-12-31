@@ -1,0 +1,15 @@
+[
+  {"expect":{"width":"20.32 cm","scale":"100","paper":"97"}},
+  {"control":"pixels","value":"1200","expect":{"width":"10.16 cm"}},
+  {"control":"density","value":"150","expect":{"width":"20.32 cm"}},
+  {"control":"metric","value":"false","expect":{"width":"8.00 in"}},
+  {"control":"scale","value":"50","expect":{"width":"4.00 in","paper":"48"}},
+  {"control":"scale","key":"left","expect":{"scale":"49","width":"3.92 in","paper":"47"}},
+  {"control":"scale","key":"right","expect":{"scale":"50","width":"4.00 in","paper":"48"}},
+  {"control":"scale","value":"0","expect":{"width":"0.00 in","paper":"0"}},
+  {"control":"scale","value":"100","expect":{"width":"8.00 in","paper":"97"}},
+  {"control":"density","value":"72","expect":{"width":"16.67 in","paper":"100"}},
+  {"control":"scale","value":"25","expect":{"width":"4.17 in","paper":"50"}},
+  {"control":"pixels","value":"","expect":{"width":"Enter 1–999999 pixels","paper":"0"}},
+  {"control":"reset","expect":{"pixels":"2400","density":"300","metric":"true","scale":"100","width":"20.32 cm","paper":"97"}}
+]

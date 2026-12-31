@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Capillary Cloud 3</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <script src="/dashboard.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="wrap row">
+      <div class="brand">
+        <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M16 1 30 9 16 17 2 9Z" fill="#325add"/>
+          <path d="M2 13 16 21 30 13V18L16 26 2 18Z" fill="#587eef"/>
+          <path d="M2 21 16 29 30 21V24L16 32 2 24Z" fill="#85a3ff"/>
+        </svg>
+        Capillary <span>Cloud 3</span>
+      </div>
+      <div id="session" hidden>
+        <button id="reload">Refresh</button>
+        <button id="exit" class="quiet">Sign out</button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <form id="login" class="panel">
+      <h1>Server dashboard</h1>
+      <p>Use your administrator token to manage releases and view delivery activity.</p>
+      <label for="token">Admin token</label>
+      <input id="token" type="password" required autocomplete="off" maxlength="512" autofocus>
+      <button class="primary">Sign in</button>
+      <small>Signing in lasts until you leave or reload this page.</small>
+    </form>
+    <p role="alert" id="error" hidden></p>
+    <div id="dashboard" hidden>
+      <div class="row title">
+        <h1>Delivery</h1>
+        <small id="period"></small>
+      </div>
+      <section class="panel activity" aria-label="Public delivery activity">
+        <div id="metrics"></div>
+        <div id="chart"></div>
+        <div id="detail" aria-live="polite"></div>
+      </section>
+      <nav aria-label="Server data">
+        <button data-tab="files" aria-current="page">Releases</button>
+        <button data-tab="rollouts">Rollouts</button>
+        <button data-tab="settings">Configuration</button>
+        <button data-tab="adoption">Adoption</button>
+        <button data-tab="crashes">Crashes</button>
+        <button data-tab="licenses">Licenses</button>
+      </nav>
+      <div class="row title">
+        <h2 id="title"></h2>
+        <input type="search" id="search" aria-label="Filter table" placeholder="Filter files">
+      </div>
+      <button id="newSettings" class="primary" hidden>Configure app</button>
+      <form id="issue" class="panel" hidden>
+        <label>App ID<input id="app" required maxlength="180" placeholder="dev.capillary.ink"></label>
+        <label>Device limit<input id="seats" type="number" min="1" max="1000" required value="1"></label>
+        <button class="primary">Issue license</button>
+      </form>
+      <div class="panel" id="result"></div>
+      <p id="hint"></p>
+    </div>
+  </main>
+  <dialog id="settingsDialog" aria-labelledby="settingsTitle">
+    <form id="settingsForm">
+      <h2 id="settingsTitle">App configuration</h2>
+      <p>All published values are public. Keep secrets out of these settings.</p>
+      <label>App ID<input id="settingsApp" required maxlength="180" placeholder="dev.capillary.ink"></label>
+      <fieldset>
+        <legend>Feature flags</legend>
+        <div id="flags"></div>
+        <button id="addFlag" type="button">Add flag</button>
+      </fieldset>
+      <label>Remote configuration (JSON object)
+        <textarea id="config" rows="6" required spellcheck="false" aria-describedby="configHelp"></textarea>
+      </label>
+      <small id="configHelp">Use strings, numbers or booleans. For example, {"pageSize": 25}.</small>
+      <p role="alert" hidden></p>
+      <div class="buttons">
+        <button type="button" data-cancel>Cancel</button>
+        <button class="primary">Publish settings</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="rolloutDialog" aria-labelledby="rolloutTitle">
+    <form id="rolloutForm">
+      <h2 id="rolloutTitle">Update rollout</h2>
+      <p id="feedPath"></p>
+      <label>Release percentage<input id="percent" type="number" required min="0" max="100" aria-describedby="percentHelp"></label>
+      <small id="percentHelp">Clients without a cohort header receive the previous feed until 100%. Zero holds this release.</small>
+      <label>Consecutive failures before rollback<input id="threshold" type="number" min="0" max="100" required aria-describedby="healthHelp"></label>
+      <small id="healthHelp"></small>
+      <p role="alert" hidden></p>
+      <div class="buttons">
+        <button type="button" data-cancel>Cancel</button>
+        <button class="primary">Apply rollout</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="key" aria-labelledby="keyTitle">
+    <h2 id="keyTitle"></h2>
+    <p>Save this key securely now. Only its digest is retained.</p>
+    <input id="issued" aria-label="License key" readonly>
+    <button id="close" class="primary">Done</button>
+  </dialog>
+</body>
+</html>

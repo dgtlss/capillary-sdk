@@ -1,0 +1,73 @@
+namespace app
+
+pub struct State {
+    documents: search.Index = search.Index.new()
+    path: str = ""
+    warning: str = ""
+}
+
+pub fn start() -> State { State {} }
+
+pub fn configure() -> capillary.App {
+    capillary.App {
+        windows: [capillary.Window {
+            title: "Fieldbook", width: 760, height: 680, min_width: 440, min_height: 400
+            commands: [
+                "documents.index", "documents.query", "documents.remove",
+                "documents.info", "documents.save", "documents.reload"
+            ]
+        }]
+    }
+}
+
+@derive(std.Json)
+priv struct Info { count: u64, persistent: bool, warning: str }
+
+priv fn initialize(mut state: State) needs { std.sys.Env, std.sys.Fs } fails { search.Invalid } {
+    // The renderer never supplies a directory or a filename.
+    let dir = std.sys.Env.var("CAP_TEST_DIR") ?? std.sys.Env.var("CAP_SEARCH_DIR").unwrap_or("")
+    if !dir.is_empty() && std.path.is_abs_in(std.path.host_flavor(), dir) {
+        state.path = std.path.join_in(std.path.host_flavor(), dir, "fieldbook.idx")
+        if std.sys.Fs.exists(state.path) ?? true {
+            let loaded: Option<search.Index> = try search.load(state.path)
+            if move loaded is .Some(index) {
+                state.documents = move index
+                return
+            }
+            state.path = ""
+            state.warning = "Could not read the saved index. The original file is untouched."
+        }
+    }
+    let _ = state.documents.index([
+        search.Document { id: "1", title: "Tide pools", text: "At low tide the rock pools below the lighthouse are full of anemones." },
+        search.Document { id: "2", title: "North shore", text: "Follow the shore to the old harbour. Check the tide before returning." },
+        search.Document { id: "3", title: "Evening crossing", text: "The ferry leaves the harbour on the rising tide, an hour before sunset." },
+        search.Document { id: "4", title: "Bird hide", text: "Look for terns on the sandbank north of the lighthouse." },
+        search.Document { id: "5", title: "Harbour wall", text: "At high tide listen for waves breaking against the harbour wall." }
+    ])?
+}
+
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply
+    needs { std.sys.Fs, std.sys.Env } fails { std.json.Bad, search.Invalid } {
+    if req.kind == .Started { initialize(mut state)? }
+    if req.kind != .Invoke { return capillary.empty() }
+    match req.name {
+        "documents.index" => capillary.ok(state.documents.index(req.decode<Vec<search.Document>>()?)?)
+        "documents.remove" => capillary.ok(state.documents.remove(req.decode<str>()?))
+        "documents.query" => capillary.ok(state.documents.query(req.decode<search.Query>()?)?)
+        "documents.info" => capillary.ok(Info {
+            count: state.documents.len(), persistent: !state.path.is_empty(), warning: state.warning.clone()
+        })
+        "documents.save" => {
+            if state.path.is_empty() { return capillary.denied() }
+            state.documents.save(state.path) ?? return capillary.error("save", "Could not save the index.")
+            capillary.empty()
+        }
+        "documents.reload" => {
+            if state.path.is_empty() { return capillary.denied() }
+            state.documents = search.load(state.path) ?? return capillary.error("load", "Could not reload the index.")
+            capillary.empty()
+        }
+        _ => capillary.unknown()
+    }
+}

@@ -1,0 +1,81 @@
+namespace app
+
+test "seek and scan stay bounded above four GiB" {
+    let size: u64 = 5368709120
+    let tail = window_range(size, Jump { mode: "tail", at: 0 })
+    assert tail.last == size && tail.first == size - PAGE
+    let find = Find { query: "api", first: 0, last: size, reverse: true }
+    let end = scan_range(size, find)
+    assert end.first == size - STEP
+    let head = window_range(size, Jump { mode: "after", at: std.u64.MAX })
+    assert head.first == size && head.last == size
+}
+
+test "overlap covers split matches in both directions" {
+    let find = Find { query: "abc", first: 0, last: 900, reverse: false }
+    let span = Span { first: 500, last: 508 }
+    let result = search("xabcxxxabc", span, find)
+    assert result.found && result.at == 501
+    find.reverse = true
+    let back = search("xabcxxxabc", span, find)
+    assert back.found && back.at == 507
+    let miss = search("xxxxxxxab", span, find)
+    assert !miss.found && miss.next == 500 && !miss.done
+}
+
+test "empty rows, Unicode, CRLF and missing final newline keep byte offsets" {
+    let input = "a\r\n\n☕\nlast"
+    let p = page(input, 0, input.len(), Jump { mode: "tail", at: 0 }, "", "", false)
+    assert p.rows.len() == 4
+    assert p.rows[0].text == "a" && p.rows[1].text == ""
+    assert p.rows[2].text == "☕" && p.rows[3].offset == 8
+    assert p.rows[3].text == "last" && p.last == input.len()
+}
+
+test "row cap works from either end, including all blank lines" {
+    let input = ""
+    for _ in 0..300 { input.push("\n") }
+    let p = page(input, 0, 300, Jump { mode: "after", at: 0 }, "", "", false)
+    let q = page(input, 0, 300, Jump { mode: "tail", at: 0 }, "", "", false)
+    assert p.last == 256 && q.first == 44
+    assert p.rows.len() == LINES && q.rows.len() == LINES
+}
+
+test "a long record spanning pages preserves a split Unicode character" {
+    let data: [u8] = "abc☕def"
+    let left = page(data[..5], 0, data.len(), Jump { mode: "after", at: 0 }, "", "", false)
+    let right = page(data[4..], 4, data.len(), Jump { mode: "tail", at: 0 }, "", "", false)
+    assert left.last == 3 && left.rows[0].text == "abc"
+    assert right.first == 6 && right.rows[0].text == "def"
+}
+
+test "only a trusted activation can change the file" {
+    provide { std.sys.MemFs, std.sys.Env.Empty } {
+        let s = start()
+        let ui = capillary.UI.new()
+        let req = capillary.Request { window: "main", kind: .Invoke, name: "drop", data: r#"["/example.log"]"# }
+        std.sys.write_text("/example.log", "local log")?
+        let _ = handle(mut s, req, mut ui)?
+        assert s.path.is_empty()
+        req.kind = .Activated
+        let _ = handle(mut s, req, mut ui)?
+        assert s.path == "/example.log"
+        req.data = r#"["relative.log"]"#
+        let _ = handle(mut s, req, mut ui)?
+        assert s.path == "/example.log"
+    }
+}
+
+test "match column accounts for a malformed byte and a supplementary character" {
+    let data = std.bytes.Bytes.new()
+    data.push_byte(255)
+    data.push_str("🌊needle")
+    let p = page(data, 0, data.len(), Jump { mode: "around", at: 5 }, "", "", false)
+    assert p.column == 3 && p.rows[0].text == "�🌊needle"
+}
+
+test "simulated activity rolls over in bounded memory" {
+    let s = start()
+    for _ in 0..900 { tick(mut s) }
+    assert s.demo.len() <= 65536 && s.demo.contains("GET /api/orders/2742")
+}

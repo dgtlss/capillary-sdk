@@ -1,0 +1,49 @@
+namespace app
+
+@derive(Copy, std.Json)
+pub struct State { count: i64 = 0 }
+
+pub fn configure() -> capillary.App {
+    capillary.App {
+        windows: [capillary.Window {
+            title: "Twelve", width: 440, height: 356, min_width: 280, min_height: 280
+            commands: ["read", "add", "undo", "reset"]
+        }]
+        menu: [capillary.MenuItem { id: "reset", menu: "Actions", label: "Reset Tally", key: "r" }]
+    }
+}
+
+pub fn start() -> State { State {} }
+
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply fails { std.json.Bad } {
+    if req.kind != .Invoke && req.kind != .Menu { return capillary.empty() }
+    match req.name {
+        "read" => return capillary.ok(state.count)
+        "add" => {
+            let amount = req.decode<i64>()?
+            if amount < 1 || amount > 12 { return capillary.invalid() }
+            state.count = std.num.min(state.count + amount, 12)
+        }
+        "undo" => state.count = std.num.max(state.count - 1, 0)
+        "reset" => state.count = 0
+        _ => return capillary.unknown()
+    }
+    ui.broadcast("changed", state.count)
+    capillary.ok(state.count)
+}
+
+test "stay within the tally and support undo" {
+    let state = State { count: 12 }
+    let ui = capillary.UI.new()
+    let req = capillary.Request { kind: .Invoke, window: "main", name: "add", data: "1" }
+    let _ = handle(mut state, req, mut ui)?
+    assert state.count == 12
+    req.name = "undo"
+    let _ = handle(mut state, req, mut ui)?
+    assert state.count == 11
+    req.name = "reset"
+    let _ = handle(mut state, req, mut ui)?
+    req.name = "undo"
+    let _ = handle(mut state, req, mut ui)?
+    assert state.count == 0
+}

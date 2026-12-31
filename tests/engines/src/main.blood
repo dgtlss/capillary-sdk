@@ -1,0 +1,46 @@
+namespace app
+
+pub struct State {
+    table: dataset.Table = dataset.Table.new()
+    index: search.Index = search.Index.new()
+}
+
+pub fn configure() -> capillary.App {
+    capillary.App { windows: [capillary.Window {
+        title: "Engine Probe"
+        commands: ["values.query", "docs.index", "docs.query", "scene.layout", "points"]
+        compute: ["echo"]
+    }] }
+}
+
+pub fn start() -> State {
+    let state = State {}
+    let _ = state.table.add_number("x", [9i64, 4])
+    state
+}
+
+pub fn compute(job: capillary.Job) -> capillary.Reply needs { capillary.Compute } fails { std.json.Bad } {
+    if !job.step(1, 100) { return capillary.empty() }
+    capillary.ok(job.decode<i64>()?)
+}
+
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply
+    needs { std.tasks.Tasks } fails { std.json.Bad, search.Invalid } {
+    if req.kind != .Invoke { return capillary.empty() }
+    match req.name {
+        "values.query" => dataset.handle(mut state.table, req)?
+        "docs.index" => capillary.ok(state.index.index(req.decode<Vec<search.Document>>()?)?)
+        "docs.query" => capillary.ok(state.index.query(req.decode<search.Query>()?)?)
+        "scene.layout" => {
+            let .Some(geometry) = scene.layout(req.decode<scene.Graph>()?) else { return capillary.invalid() }
+            capillary.ok(geometry)
+        }
+        "points" => {
+            let data: Vec<u8> = []
+            data.push_u32_le(9)
+            data.push_u32_le(4)
+            capillary.buffer("points", move data)
+        }
+        _ => capillary.unknown()
+    }
+}

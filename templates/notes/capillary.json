@@ -1,0 +1,8 @@
+{
+  "name": "Notes",
+  "id": "dev.capillary.notes",
+  "version": "0.1.0",
+  "services": {
+    "sqlite": true
+  }
+}

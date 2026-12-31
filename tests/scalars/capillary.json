@@ -1,0 +1,13 @@
+{
+  "name": "Scalar Probe",
+  "id": "dev.capillary.test.scalars",
+  "version": "0.1.0",
+  "scalarReads": {
+    "read": {"type": "i64", "field": "count"},
+    "enabled": {"type": "bool", "field": "enabled"},
+    "size": {"type": "length", "field": "values"},
+    "limit": {"type": "u64", "field": "limit"},
+    "overflow": {"type": "u64", "field": "overflow"},
+    "private": {"type": "i64", "field": "count"}
+  }
+}

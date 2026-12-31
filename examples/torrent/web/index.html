@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Torrent</title>
+<link rel="stylesheet" href="./capillary-modules/grid.css">
+<link rel="stylesheet" href="./style.css">
+<body>
+<aside>
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#087b68"/><path d="M6 11h13l-4 5H6zm10 6h10l-4 5H12zm6-6h4v4h-7z" fill="white"/></svg>Torrent</div>
+  <button id="open"><svg viewBox="0 0 20 20"><path d="M2 16V4h6l2 2h7v3M2 16l3-7h14l-3 7Z"/></svg>Open file<span id="shortcut">⌘O</span></button>
+  <nav>
+    <h2>Workspace</h2>
+    <div id="sources"></div>
+    <h2>Columns <span id="fields"></span></h2>
+    <div id="columns"></div>
+  </nav>
+  <div class="hint">Drop a CSV or SQLite file<br>to explore it here.</div>
+</aside>
+<main>
+  <header>
+    <button id="sidebar" title="Toggle sidebar" aria-label="Toggle sidebar"><svg viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M8 3v14"/></svg></button>
+    <h1 id="title">Orders</h1><span id="kind"></span>
+    <button id="revert" disabled>Revert</button>
+    <button id="export" class="primary" title="Save up to 500 rows from the selection"><svg viewBox="0 0 20 20"><path d="M10 13V2m-4 4 4-4 4 4M3 11v6h14v-6"/></svg>Export CSV</button>
+  </header>
+  <div class="tools">
+    <label><svg viewBox="0 0 20 20"><circle cx="8" cy="8" r="5.5"/><path d="m12 12 5 5"/></svg>
+    <input id="search" type="search" placeholder="Search all columns" maxlength="120" aria-label="Search all columns"></label>
+    <button id="clear" hidden>Clear view</button>
+    <span class="space"></span>
+    <button id="stats" aria-pressed="true"><svg viewBox="0 0 20 20"><path d="M3 16h14M5 13V8m5 5V3m5 10V6"/></svg>Insights</button>
+  </div>
+  <div id="notice" role="status" hidden><span></span><button id="dismiss" aria-label="Dismiss message">×</button></div>
+  <section id="chart" aria-label="Column distribution">
+    <div><h2>Distribution</h2><select id="field" aria-label="Column for distribution"></select><small id="scope"></small></div>
+    <div id="bars"></div>
+  </section>
+  <div id="grid"></div>
+  <footer><span id="count" aria-live="polite"></span><span id="changes"></span>
+    <span class="space"></span><span id="progress" role="status"></span><button id="cancel" hidden>Cancel</button>
+    <label>Go to row <input type="text" inputmode="numeric" id="jump" value="1"></label>
+  </footer>
+</main>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

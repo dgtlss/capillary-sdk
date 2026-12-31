@@ -1,0 +1,6 @@
+Package {
+    name: "inspector"
+    entry: "inspector.main"
+    version: "1.0.0"
+    deps: [Dep { name: "app" }, Dep { name: "capillary" }]
+}

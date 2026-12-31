@@ -1,0 +1,10 @@
+{
+  "id": "dev.capillary.verify.services",
+  "name": "Service Probe",
+  "version": "1.0.0",
+  "desktop": {
+    "notifications": true, "drop": true, "contextMenu": ["clear"],
+    "documents": [{"name":"Probe", "extension":"captest"}], "schemes":["cap-test"]
+  },
+  "services": {"sqlite":true, "secure":true, "fs":true, "http":["example.org"], "process":["probe"]}
+}

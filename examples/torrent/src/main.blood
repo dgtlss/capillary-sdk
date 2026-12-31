@@ -1,0 +1,186 @@
+namespace app
+
+pub struct State {
+    priv source: Source
+    priv generation: u64 = 1
+    priv problem: str = ""
+}
+
+priv struct Source {
+    name: str = "Orders"
+    kind: str = "Sample"
+    path: str = ""
+    stamp: str = ""
+    size: u64 = 0
+    columns: Vec<str> = []
+    tables: Vec<str> = []
+    table: str = ""
+    csv: CsvIndex = CsvIndex {}
+    sql: Vec<SQLiteCursor> = []
+    rows: Vec<Vec<str>> = []
+    bytes: u64 = 0
+    count: u64 = 0
+    loading: bool = false
+    edits: Map<str, str> = Map.new<str, str>()
+    view: View = View {}
+    scan: Scan = Scan {}
+}
+
+@derive(std.Json)
+priv struct Info {
+    name: str, kind: str, columns: Vec<str>, tables: Vec<str>, table: str,
+    total: u64, count: u64, loading: bool, scanned: u64, size: u64, generation: u64, changed: u64
+}
+
+priv fn info(s: State) -> capillary.Reply {
+    if !s.problem.is_empty() { return capillary.error("file", s.problem) }
+    let d = s.source
+    let n = d.csv.offsets.len()
+    capillary.ok(Info {
+        name: d.name.clone(), kind: d.kind.clone(), columns: d.columns.clone(), tables: d.tables.clone()
+        table: d.table.clone(), total: d.count, count: length(d), loading: d.loading
+        scanned: if n > 0 { d.csv.offsets[n-1] } else { 0 }, size: d.size
+        generation: s.generation, changed: d.edits.len()
+    })
+}
+
+pub fn configure() -> capillary.App {
+    capillary.App {
+        windows: [capillary.Window {
+            title: "Torrent", width: 1190, height: 760, min_width: 720, min_height: 460
+            commands: ["info", "sample", "table", "step", "page", "edit", "query", "scan", "revert"]
+            permissions: [.ImportFile, .Storage, .SaveText, .Message]
+        }]
+    }
+}
+
+priv fn sample(count: u64) -> Source {
+    Source { count, columns: ["Order", "Customer", "Region", "Channel", "Status", "Units", "Revenue"] }
+}
+
+pub fn start() -> State { State { source: sample(100000) } }
+
+priv fn stamp(fd: std.os.Fd) -> Option<str> needs { std.sys.Fs } {
+    let st = std.sys.Fs.stat_fd(fd) ?? return .None
+    if st.kind != .File || st.len > 9007199254740991u64 { return .None }
+    .Some("${st.dev}.${st.inode}.${st.inode_hi}.${st.modified.ns}.${st.len}")
+}
+
+priv fn select_table(mut d: Source, fd: std.os.Fd, name: str) -> bool needs { std.sys.Fs } {
+    if !d.tables.contains(name) { return false }
+    let .Some(cursor) = sqlite_begin(fd, name) else { return false }
+    d.columns = cursor.columns.clone()
+    d.table = name.clone()
+    d.loading = !cursor.done
+    d.sql = [move cursor]
+    d.rows = []
+    d.count = 0
+    d.bytes = 0
+    d.edits = Map.new<str, str>()
+    d.view = View {}
+    d.scan = Scan {}
+    true
+}
+
+priv fn open_source(path: str) -> Option<Source> needs { std.sys.Fs } {
+    if path.contains("\0") || !std.path.is_abs_in(std.path.host_flavor(), path) { return .None }
+    let fd = std.sys.Fs.open(path, .ReadNonBlockNoFollow) ?? return .None
+    defer { std.sys.Fs.close(move fd) ?? () }
+    let id = stamp(fd)?
+    let meta = std.sys.Fs.stat_fd(fd) ?? return .None
+    let name = std.path.file_name_in(std.path.host_flavor(), path) ?? return .None
+    let d = Source { name, path: path.clone(), stamp: move id, size: meta.len, kind: "CSV", loading: true }
+    let header = sql_read(fd, 0, std.num.min(16u64, d.size))?
+    if std.bytes.cmp(header, "SQLite format 3\0") == .Equal {
+        d.kind = "SQLite"
+        d.tables = sqlite_tables(fd)?
+        if d.tables.is_empty() { return .None }
+        let first = d.tables[0].clone()
+        if !select_table(mut d, fd, first) { return .None }
+    } else if !advance(mut d, fd) { return .None }
+    .Some(move d)
+}
+
+priv fn advance(mut d: Source, fd: std.os.Fd) -> bool needs { std.sys.Fs } {
+    if !d.loading { return true }
+    if d.kind == "CSV" {
+        if !csv_step(mut d.csv, fd, d.size) || d.csv.offsets.is_empty() { return false }
+        d.count = d.csv.offsets.len() - 1
+        if d.columns.is_empty() { d.columns = d.csv.columns.clone() }
+        d.loading = !d.csv.done
+        return true
+    }
+    let .Some(rows) = sqlite_next(mut d.sql[0], fd) else { return false }
+    for row in move rows {
+        for value in row { d.bytes += value.len() + 32 }
+        if d.bytes > 134217728 || d.count >= 1000000 { return false }
+        d.rows.push(move row)
+        d.count += 1
+    }
+    d.loading = !d.sql[0].done
+    true
+}
+
+priv const BAD_FILE: str = "Choose a UTF-8 CSV with headers or a standalone SQLite snapshot with ordinary tables. Live WAL files are unsupported."
+
+pub fn handle(mut s: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply
+    needs { std.sys.Env, std.sys.Fs } fails { std.json.Bad } {
+    if req.kind == .Started {
+        if std.sys.Env.var("CAP_TRACE_LOG") is .Some(path) {
+            if open_source(path) is .Some(d) { s.source = move d }
+            else { s.problem = BAD_FILE }
+        }
+    }
+    if req.kind == .Activated && (req.name == "files" || req.name == "drop") && !s.source.edits.is_empty() {
+        ui.emit("main", "problem", "Export or revert your edits before dropping another file.")
+        return capillary.empty()
+    }
+    if req.kind == .Activated && (req.name == "files" || req.name == "drop" || req.name == "import") {
+        let paths = req.decode<Vec<str>>()?
+        if paths.len() == 1 && open_source(paths[0]) is .Some(d) {
+            s.source = move d
+            s.generation += 1
+            s.problem = ""
+            ui.emit("main", "opened", true)
+        } else { ui.emit("main", "problem", BAD_FILE) }
+    }
+    if req.kind != .Invoke { return capillary.empty() }
+    if req.name == "info" { return info(s) }
+    if req.name == "sample" {
+        let n = req.decode<u64>()?
+        if n != 100000 && n != 10000000 { return capillary.invalid() }
+        s.source = sample(n)
+        s.problem = ""
+        s.generation += 1
+        return info(s)
+    }
+    let file: Option<std.os.Fd> = if s.source.path.is_empty() { .None } else {
+        .Some(std.sys.Fs.open(s.source.path, .ReadNonBlockNoFollow) ?? return unavailable())
+    }
+    defer { if move file is .Some(owned) { std.sys.Fs.close(move owned) ?? () } }
+    if file is .Some(fd) {
+        if stamp(fd) != .Some(s.source.stamp.clone()) { return unavailable() }
+        if req.name == "table" {
+            if !select_table(mut s.source, fd, req.decode<str>()?) { return capillary.invalid() }
+            s.generation += 1
+            s.problem = ""
+            return info(s)
+        }
+        if req.name == "step" && req.decode<u64>()? == s.generation && s.problem.is_empty() {
+            if !advance(mut s.source, fd) {
+                s.problem = "Import stopped. Check CSV structure, SQLite integrity and import limits."
+            }
+            return info(s)
+        }
+    }
+    if !s.problem.is_empty() { return info(s) }
+    if req.name == "revert" && req.decode<u64>()? == s.generation {
+        s.source.edits = Map.new<str, str>()
+        return info(s)
+    }
+    command(mut s.source, s.generation, file, req)?
+}
+
+priv fn unavailable() -> capillary.Reply {
+    capillary.error("file", "The file is unavailable or changed on disk. Reopen it to rebuild the index.")
+}

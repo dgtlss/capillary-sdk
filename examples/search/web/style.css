@@ -1,0 +1,46 @@
+:root {
+  color-scheme: light dark;
+  --ink: light-dark(#17362d, #e6ebe4);
+  --paper: light-dark(#faf9f3, #16211e);
+  --muted: light-dark(#53655d, #acb9b3);
+  --line: light-dark(#cbd3cb, #3a4944);
+  --accent: light-dark(#17624e, #8ce1c6);
+  font: 15px/1.5 system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+* { box-sizing: border-box; }
+body, h1, h2, p, ol { margin: 0; }
+main { max-width: 820px; margin: auto; padding: clamp(18px, 5vw, 42px); }
+header, footer, section, .status { display: flex; align-items: center; gap: 10px; }
+h1, h2 { font-family: Georgia, serif; font-weight: 500; }
+h1 { font-size: 38px; margin-right: auto; letter-spacing: -1px; }
+section { margin: 26px 0 18px; gap: 18px; }
+button, input, textarea { color: inherit; font: inherit; accent-color: var(--accent); }
+button, input:not([type=checkbox]), textarea {
+  border: 1px solid var(--line); border-radius: 7px; background: transparent; padding: 7px 12px;
+}
+button, label, .status { font-size: 13px; font-weight: 550; }
+button { cursor: pointer; }
+button:hover { border-color: var(--accent); }
+.primary { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+#query { min-width: 0; flex: 1; padding: 10px 14px; font-size: 17px; }
+section label { white-space: nowrap; }
+.status { justify-content: space-between; color: var(--muted); padding: 5px 0; }
+ol { list-style: none; padding: 0; }
+li { border-top: 1px solid var(--line); padding: 16px 0; }
+li button { float: right; margin-left: 12px; color: var(--muted); border: 0; }
+li button:hover { text-decoration: underline; }
+li p { margin-top: 5px; overflow-wrap: anywhere; }
+li h2 { font-size: 23px; overflow-wrap: anywhere; }
+mark { color: #332700; background: #ffe5a0; }
+[role=alert] { color: light-dark(#993b17, #fba786); }
+dialog { width: min(420px, 90vw); background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
+dialog::backdrop { background: #13231d66; }
+dialog label, dialog input, textarea { display: block; width: 100%; margin: 8px 0; }
+footer { justify-content: flex-end; margin-top: 16px; }
+@media (max-width: 540px) {
+  header { flex-wrap: wrap; }
+  h1 { width: 100%; font-size: 30px; }
+  section { margin-top: 18px; }
+}

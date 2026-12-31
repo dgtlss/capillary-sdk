@@ -1,0 +1,29 @@
+
+// Staged only when the app opts into compute. Each export receives a fresh
+// progress handle and sink. Neither the session token nor UI effects enter here.
+pub extern service Monitor {
+    fn threads(handle: u64) -> u64 = "cap_compute_threads"
+    fn memory(handle: u64) -> u64 = "cap_compute_memory"
+    fn step(handle: u64, work: u64, percent: u32) -> bool = "cap_compute_step"
+}
+
+priv layer Progress(handle: u64): capillary.Compute needs { Monitor } {
+    fn checkpoint(work: u64, percent: u32) -> bool {
+        Monitor.step(handle, work, percent)
+    }
+}
+
+@export("cap_compute")
+pub fn compute(name: [u8], json: [u8], handle: u64, context: u64) -> bool {
+    provide { Sink, Monitor, Progress(handle), std.tasks.PoolTasks } {
+        let key = std.text.from_utf8_slice(name) ?? return false
+        let data = std.text.from_utf8_slice(json) ?? return false
+        let job = capillary.Job {
+            name: move key, data: move data
+            max_threads: Monitor.threads(handle), max_memory_bytes: Monitor.memory(handle)
+        }
+        let reply = if job.valid() { app.compute(job) ?? capillary.invalid() } else { capillary.invalid() }
+        Sink.deliver(context, 0, capillary.reject(reply).bytes)
+        true
+    }
+}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Dispatch</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="main.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Parcel manifest</h1>
+    <div role="status" id="summary">Loading parcels…</div>
+    <div class="controls">
+      <label>Depot
+        <select id="depot"><option value="">All depots</option><option>Bristol</option><option>Cardiff</option><option>Leeds</option><option>York</option></select>
+      </label>
+      <label>Order
+        <select id="order"><option value="">Reference</option><option value="desc">Heaviest first</option><option value="asc">Lightest first</option></select>
+      </label>
+    </div>
+  </header>
+  <main tabindex="0" aria-label="Parcel list">
+    <table aria-label="Parcels">
+      <thead><tr><th scope="col">Reference</th><th scope="col">Depot</th><th scope="col">Weight</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </main>
+  <footer><span id="position"></span><button id="prev" disabled>Previous</button><button id="next" disabled>Next</button></footer>
+</body>
+</html>

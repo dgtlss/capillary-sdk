@@ -1,0 +1,575 @@
+{
+  "beforeCommit": "b41d0c70eb2087f23d5c0ebe46a14cbfdc65f27d",
+  "afterCommit": "0b9cf50244d73d940369e3768f638de1548c5dde",
+  "cpu": "Apple M5",
+  "memoryBytes": 17179869184,
+  "date": "2026-12-31",
+  "os": "macOS-27.3-arm64-arm-64bit",
+  "blood": "blood 0.0.26 (#26b18274, store vintage #33f2e756)",
+  "compiler": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+  "order": "Run the updated build first for the excluded warmup pair, then alternate the order each round.",
+  "batch": {
+    "before": {
+      "median": {
+        "sustainedUs": 68.33333333333333,
+        "batch1CommandUs": 64.375,
+        "batch32CommandUs": 2.4609375,
+        "firstUs": 78.0,
+        "batch64CommandUs": 1.2890625,
+        "readyMs": 182.2950625
+      },
+      "warmup": {
+        "readyMs": 197.506708,
+        "sustainedUs": 69.66666666666667,
+        "batch1CommandUs": 71.25,
+        "batch32CommandUs": 2.5390625,
+        "firstUs": 84,
+        "batch64CommandUs": 1.328125
+      },
+      "samples": [
+        {
+          "readyMs": 180.532542,
+          "sustainedUs": 70.33333333333333,
+          "batch1CommandUs": 63.75,
+          "batch32CommandUs": 2.4609375,
+          "firstUs": 78,
+          "batch64CommandUs": 1.2890625
+        },
+        {
+          "readyMs": 187.040583,
+          "sustainedUs": 67.66666666666667,
+          "batch1CommandUs": 63.75,
+          "batch32CommandUs": 2.5,
+          "firstUs": 80,
+          "batch64CommandUs": 1.328125
+        },
+        {
+          "readyMs": 182.187625,
+          "sustainedUs": 68.66666666666667,
+          "batch32CommandUs": 2.4609375,
+          "batch1CommandUs": 63.75,
+          "firstUs": 77,
+          "batch64CommandUs": 1.2890625
+        },
+        {
+          "readyMs": 182.4025,
+          "sustainedUs": 69,
+          "batch1CommandUs": 66.25,
+          "batch32CommandUs": 2.34375,
+          "firstUs": 79,
+          "batch64CommandUs": 1.328125
+        },
+        {
+          "readyMs": 184.465625,
+          "sustainedUs": 66.33333333333333,
+          "batch1CommandUs": 65,
+          "batch32CommandUs": 2.4609375,
+          "firstUs": 84,
+          "batch64CommandUs": 1.2890625
+        },
+        {
+          "readyMs": 182.095416,
+          "sustainedUs": 70,
+          "batch1CommandUs": 62.5,
+          "batch32CommandUs": 2.4609375,
+          "firstUs": 77,
+          "batch64CommandUs": 1.3671875
+        },
+        {
+          "readyMs": 184.827792,
+          "sustainedUs": 68.33333333333333,
+          "batch1CommandUs": 66.25,
+          "batch32CommandUs": 2.4609375,
+          "firstUs": 78,
+          "batch64CommandUs": 1.2890625
+        },
+        {
+          "readyMs": 181.202292,
+          "sustainedUs": 67.66666666666667,
+          "batch1CommandUs": 63.75,
+          "batch32CommandUs": 2.4609375,
+          "firstUs": 78,
+          "batch64CommandUs": 1.2890625
+        },
+        {
+          "readyMs": 181.142083,
+          "sustainedUs": 68,
+          "batch1CommandUs": 66.25,
+          "batch32CommandUs": 2.4609375,
+          "firstUs": 78,
+          "batch64CommandUs": 1.30859375
+        },
+        {
+          "readyMs": 178.757542,
+          "sustainedUs": 68.33333333333333,
+          "batch1CommandUs": 63.75,
+          "batch32CommandUs": 2.4609375,
+          "firstUs": 78,
+          "batch64CommandUs": 1.2890625
+        },
+        {
+          "readyMs": 182.058459,
+          "sustainedUs": 66,
+          "batch1CommandUs": 66.25,
+          "batch32CommandUs": 2.4609375,
+          "firstUs": 77,
+          "batch64CommandUs": 1.2890625
+        },
+        {
+          "readyMs": 177.66275,
+          "sustainedUs": 68.33333333333333,
+          "batch1CommandUs": 56.25,
+          "batch32CommandUs": 2.4609375,
+          "firstUs": 78,
+          "batch64CommandUs": 1.2890625
+        },
+        {
+          "readyMs": 193.777084,
+          "sustainedUs": 61.666666666666664,
+          "batch1CommandUs": 66.25,
+          "batch32CommandUs": 2.5,
+          "firstUs": 79,
+          "batch64CommandUs": 1.30859375
+        },
+        {
+          "readyMs": 184.554542,
+          "sustainedUs": 69,
+          "batch1CommandUs": 63.75,
+          "batch32CommandUs": 2.5,
+          "firstUs": 77,
+          "batch64CommandUs": 1.2890625
+        },
+        {
+          "readyMs": 182.510125,
+          "sustainedUs": 68,
+          "batch1CommandUs": 63.75,
+          "batch32CommandUs": 2.5390625,
+          "firstUs": 79,
+          "batch64CommandUs": 1.328125
+        },
+        {
+          "readyMs": 183.441792,
+          "sustainedUs": 68.66666666666667,
+          "batch1CommandUs": 66.25,
+          "batch32CommandUs": 2.4609375,
+          "firstUs": 78,
+          "batch64CommandUs": 1.25
+        },
+        {
+          "readyMs": 177.050917,
+          "sustainedUs": 63.333333333333336,
+          "batch1CommandUs": 66.25,
+          "batch32CommandUs": 2.3828125,
+          "firstUs": 75,
+          "batch64CommandUs": 1.2890625
+        },
+        {
+          "readyMs": 183.057,
+          "sustainedUs": 68.33333333333333,
+          "batch1CommandUs": 63.75,
+          "batch32CommandUs": 2.5,
+          "firstUs": 79,
+          "batch64CommandUs": 1.2890625
+        },
+        {
+          "readyMs": 179.490291,
+          "sustainedUs": 69.66666666666667,
+          "batch1CommandUs": 65,
+          "batch32CommandUs": 2.5,
+          "firstUs": 78,
+          "batch64CommandUs": 1.2890625
+        },
+        {
+          "readyMs": 183.77425,
+          "sustainedUs": 69.66666666666667,
+          "batch1CommandUs": 65,
+          "batch32CommandUs": 2.5,
+          "firstUs": 78,
+          "batch64CommandUs": 1.2890625
+        }
+      ]
+    },
+    "after": {
+      "median": {
+        "sustainedUs": 68.66666666666667,
+        "batch1CommandUs": 66.25,
+        "batch32CommandUs": 2.32421875,
+        "firstUs": 79.0,
+        "batch64CommandUs": 1.2109375,
+        "readyMs": 179.18202100000002
+      },
+      "warmup": {
+        "readyMs": 242.7405,
+        "sustainedUs": 69.66666666666667,
+        "batch1CommandUs": 63.75,
+        "batch32CommandUs": 2.3046875,
+        "firstUs": 83,
+        "batch64CommandUs": 1.171875
+      },
+      "samples": [
+        {
+          "readyMs": 185.427709,
+          "sustainedUs": 69.33333333333333,
+          "batch1CommandUs": 65,
+          "batch32CommandUs": 2.34375,
+          "firstUs": 79,
+          "batch64CommandUs": 1.2109375
+        },
+        {
+          "readyMs": 179.043292,
+          "sustainedUs": 69.66666666666667,
+          "batch1CommandUs": 50,
+          "batch32CommandUs": 2.265625,
+          "firstUs": 81,
+          "batch64CommandUs": 0.9765625
+        },
+        {
+          "readyMs": 181.344625,
+          "sustainedUs": 69.66666666666667,
+          "batch1CommandUs": 66.25,
+          "batch32CommandUs": 2.34375,
+          "firstUs": 79,
+          "batch64CommandUs": 1.2109375
+        },
+        {
+          "readyMs": 176.396375,
+          "sustainedUs": 69,
+          "batch1CommandUs": 70,
+          "batch32CommandUs": 2.34375,
+          "firstUs": 80,
+          "batch64CommandUs": 1.2109375
+        },
+        {
+          "readyMs": 167.70525,
+          "sustainedUs": 69.33333333333333,
+          "batch1CommandUs": 66.25,
+          "batch32CommandUs": 2.34375,
+          "firstUs": 78,
+          "batch64CommandUs": 1.23046875
+        },
+        {
+          "readyMs": 184.501916,
+          "sustainedUs": 68.66666666666667,
+          "batch1CommandUs": 66.25,
+          "batch32CommandUs": 2.3046875,
+          "firstUs": 79,
+          "batch64CommandUs": 1.2109375
+        },
+        {
+          "readyMs": 180.657417,
+          "sustainedUs": 69,
+          "batch1CommandUs": 66.25,
+          "batch32CommandUs": 2.34375,
+          "firstUs": 79,
+          "batch64CommandUs": 1.2109375
+        },
+        {
+          "readyMs": 182.909917,
+          "sustainedUs": 68.66666666666667,
+          "batch1CommandUs": 65,
+          "batch32CommandUs": 2.34375,
+          "firstUs": 84,
+          "batch64CommandUs": 1.2109375
+        },
+        {
+          "readyMs": 189.788667,
+          "sustainedUs": 68.33333333333333,
+          "batch1CommandUs": 65,
+          "batch32CommandUs": 2.34375,
+          "firstUs": 80,
+          "batch64CommandUs": 1.19140625
+        },
+        {
+          "readyMs": 178.142667,
+          "sustainedUs": 68.33333333333333,
+          "batch1CommandUs": 65,
+          "batch32CommandUs": 2.34375,
+          "firstUs": 82,
+          "batch64CommandUs": 1.2109375
+        },
+        {
+          "readyMs": 179.32075,
+          "sustainedUs": 68,
+          "batch1CommandUs": 63.75,
+          "batch32CommandUs": 2.3046875,
+          "firstUs": 94,
+          "batch64CommandUs": 1.19140625
+        },
+        {
+          "readyMs": 170.016959,
+          "sustainedUs": 68.33333333333333,
+          "batch1CommandUs": 67.5,
+          "batch32CommandUs": 2.34375,
+          "firstUs": 79,
+          "batch64CommandUs": 1.2109375
+        },
+        {
+          "readyMs": 178.501,
+          "sustainedUs": 69.66666666666667,
+          "batch1CommandUs": 65,
+          "batch32CommandUs": 2.3046875,
+          "firstUs": 78,
+          "batch64CommandUs": 1.25
+        },
+        {
+          "readyMs": 172.140334,
+          "sustainedUs": 67.33333333333333,
+          "batch1CommandUs": 63.75,
+          "batch32CommandUs": 2.34375,
+          "firstUs": 79,
+          "batch64CommandUs": 1.2109375
+        },
+        {
+          "readyMs": 181.080459,
+          "sustainedUs": 66.66666666666667,
+          "batch1CommandUs": 66.25,
+          "batch32CommandUs": 2.3046875,
+          "firstUs": 82,
+          "batch64CommandUs": 1.19140625
+        },
+        {
+          "readyMs": 176.315292,
+          "sustainedUs": 68,
+          "batch1CommandUs": 66.25,
+          "batch32CommandUs": 2.3046875,
+          "firstUs": 77,
+          "batch64CommandUs": 1.2109375
+        },
+        {
+          "readyMs": 177.2295,
+          "sustainedUs": 67.66666666666667,
+          "batch1CommandUs": 67.5,
+          "batch32CommandUs": 2.3046875,
+          "firstUs": 80,
+          "batch64CommandUs": 1.23046875
+        },
+        {
+          "readyMs": 183.864333,
+          "sustainedUs": 68.66666666666667,
+          "batch32CommandUs": 2.3046875,
+          "batch1CommandUs": 62.5,
+          "firstUs": 81,
+          "batch64CommandUs": 1.23046875
+        },
+        {
+          "readyMs": 179.324625,
+          "sustainedUs": 68.66666666666667,
+          "batch1CommandUs": 66.25,
+          "batch32CommandUs": 2.3046875,
+          "firstUs": 79,
+          "batch64CommandUs": 1.19140625
+        },
+        {
+          "readyMs": 169.259958,
+          "sustainedUs": 68.66666666666667,
+          "batch1CommandUs": 66.25,
+          "batch32CommandUs": 2.3046875,
+          "firstUs": 78,
+          "batch64CommandUs": 1.2109375
+        }
+      ]
+    }
+  },
+  "navigation": {
+    "before": {
+      "median": {
+        "readyMs": 182.960771
+      },
+      "warmup": {
+        "readyMs": 176.157542
+      },
+      "samples": [
+        {
+          "readyMs": 179.546166
+        },
+        {
+          "readyMs": 184.430042
+        },
+        {
+          "readyMs": 185.065541
+        },
+        {
+          "readyMs": 178.719625
+        },
+        {
+          "readyMs": 191.754917
+        },
+        {
+          "readyMs": 184.222792
+        },
+        {
+          "readyMs": 179.506291
+        },
+        {
+          "readyMs": 179.466375
+        },
+        {
+          "readyMs": 185.890542
+        },
+        {
+          "readyMs": 179.989084
+        },
+        {
+          "readyMs": 177.736
+        },
+        {
+          "readyMs": 182.390083
+        },
+        {
+          "readyMs": 178.097833
+        },
+        {
+          "readyMs": 183.417208
+        },
+        {
+          "readyMs": 185.985708
+        },
+        {
+          "readyMs": 184.310209
+        },
+        {
+          "readyMs": 180.027292
+        },
+        {
+          "readyMs": 188.6765
+        },
+        {
+          "readyMs": 182.504334
+        },
+        {
+          "readyMs": 185.543709
+        },
+        {
+          "readyMs": 183.999208
+        },
+        {
+          "readyMs": 184.848083
+        },
+        {
+          "readyMs": 176.71825
+        },
+        {
+          "readyMs": 177.353
+        },
+        {
+          "readyMs": 178.014041
+        },
+        {
+          "readyMs": 187.193292
+        },
+        {
+          "readyMs": 178.345667
+        },
+        {
+          "readyMs": 177.864792
+        },
+        {
+          "readyMs": 186.311417
+        },
+        {
+          "readyMs": 202.129709
+        }
+      ]
+    },
+    "after": {
+      "median": {
+        "readyMs": 179.2700415
+      },
+      "warmup": {
+        "readyMs": 179.973417
+      },
+      "samples": [
+        {
+          "readyMs": 181.650708
+        },
+        {
+          "readyMs": 178.891292
+        },
+        {
+          "readyMs": 174.023666
+        },
+        {
+          "readyMs": 170.020166
+        },
+        {
+          "readyMs": 179.997292
+        },
+        {
+          "readyMs": 178.978542
+        },
+        {
+          "readyMs": 178.051792
+        },
+        {
+          "readyMs": 179.899667
+        },
+        {
+          "readyMs": 176.319709
+        },
+        {
+          "readyMs": 178.924917
+        },
+        {
+          "readyMs": 169.825042
+        },
+        {
+          "readyMs": 178.485958
+        },
+        {
+          "readyMs": 178.842459
+        },
+        {
+          "readyMs": 184.904
+        },
+        {
+          "readyMs": 186.756334
+        },
+        {
+          "readyMs": 179.325833
+        },
+        {
+          "readyMs": 181.977833
+        },
+        {
+          "readyMs": 184.564542
+        },
+        {
+          "readyMs": 170.818834
+        },
+        {
+          "readyMs": 181.825083
+        },
+        {
+          "readyMs": 175.03675
+        },
+        {
+          "readyMs": 179.285208
+        },
+        {
+          "readyMs": 167.315416
+        },
+        {
+          "readyMs": 178.980959
+        },
+        {
+          "readyMs": 182.522208
+        },
+        {
+          "readyMs": 179.728542
+        },
+        {
+          "readyMs": 180.555875
+        },
+        {
+          "readyMs": 179.254875
+        },
+        {
+          "readyMs": 185.608625
+        },
+        {
+          "readyMs": 191.010458
+        }
+      ]
+    }
+  }
+}

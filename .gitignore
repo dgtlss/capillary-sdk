@@ -1,0 +1,13 @@
+.DS_Store
+/build/
+**/.capillary/
+__pycache__/
+*.pyc
+.env
+.env.*
+*.p12
+*.pfx
+*.p8
+*.key
+*.keychain-db
+node_modules/

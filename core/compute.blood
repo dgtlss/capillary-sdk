@@ -1,0 +1,40 @@
+namespace capillary
+
+/// The host supplies the name, input, scan concurrency ceiling and byte allowance
+/// remaining after input. Compute scopes progress and cancellation to this job.
+pub struct Job {
+    name: str
+    data: str
+    max_threads: u64 = 4
+    max_memory_bytes: u64 = 67108864
+}
+
+pub service Compute {
+    fn checkpoint(work: u64, percent: u32) -> bool
+}
+
+pub fn Job.decode<T: std.Json>(job: Job) -> T fails { std.json.Bad } {
+    std.json.decode<T>(job.data)?
+}
+
+pub fn Job.step(job: Job, work: u64, percent: u32) -> bool needs { Compute } {
+    Compute.checkpoint(work, percent)
+}
+
+pub fn Job.valid(job: Job) -> bool {
+    identifier(job.name) && !job.name.starts_with("cap.") && (valid_json(job.data) ?? false)
+}
+
+test "job grants are distinct from ordinary command grants" {
+    let config = App { windows: [Window { title: "Lab", compute: ["sort"] }] }
+    assert config.validate() is .None
+    let request = Request { kind: .Invoke, window: "main", name: "sort" }
+    assert config.route(request) is .Reject(_)
+    assert App { windows: [Window { title: "Lab", compute: ["sort", "sort"] }] }.validate() is .Some(_)
+    assert App { windows: [Window { title: "Lab", compute: ["cap.run"] }] }.validate() is .Some(_)
+}
+
+test "compute input must be one complete JSON value" {
+    assert Job { name: "sort", data: "[1,2]" }.valid()
+    assert !Job { name: "sort", data: "1 2" }.valid()
+}

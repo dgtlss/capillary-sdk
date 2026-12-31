@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Paper Proof</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="main.js"></script>
+</head>
+<body>
+  <main>
+    <form>
+      <header><h1>Paper Proof</h1><span id="count"></span></header>
+      <label for="note">Document text</label>
+      <textarea id="note" maxlength="2048" required spellcheck="true">Field notes
+December 31
+
+A northerly wind. Three small boats are back in the harbour, and the lighthouse has just come on.</textarea>
+      <button type="submit">Save PDF and preview</button>
+      <output aria-live="polite">Saves a PDF and first-page PNG in a local ZIP.</output>
+    </form>
+    <figure>
+      <div id="page">
+        <div id="draft" aria-hidden="true"></div>
+        <img hidden alt="Rendered first page of the saved PDF">
+      </div>
+      <figcaption>Draft preview</figcaption>
+    </figure>
+  </main>
+</body>
+</html>

@@ -1,0 +1,237 @@
+{
+  "capillary": "4.1.0",
+  "blood": "blood 0.0.26 (#26b18274, store vintage #33f2e756)",
+  "os": "macOS-27.3-arm64-arm-64bit",
+  "compiler": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+  "summary": {
+    "readyMs": {
+      "median": 191.8717495,
+      "min": 184.568333,
+      "max": 226.438458
+    },
+    "roundTripUs": {
+      "median": 83.5,
+      "min": 79,
+      "max": 95
+    },
+    "batchCommandUs": {
+      "median": 2.8125,
+      "min": 2.5,
+      "max": 3.75
+    },
+    "nativeNs": {
+      "median": 204.6,
+      "min": 202.59,
+      "max": 284.82
+    },
+    "release": {
+      "counter": {
+        "executableBytes": 290960,
+        "installedBytes": 314305,
+        "archiveBytes": 147441
+      },
+      "notes": {
+        "executableBytes": 361664,
+        "installedBytes": 392019,
+        "archiveBytes": 178824
+      },
+      "pace": {
+        "executableBytes": 356320,
+        "installedBytes": 382537,
+        "archiveBytes": 170863
+      },
+      "ink": {
+        "executableBytes": 405792,
+        "installedBytes": 1007468,
+        "archiveBytes": 758657
+      }
+    }
+  },
+  "native": [
+    {
+      "iterations": 100000,
+      "nsPerCall": 284.82
+    },
+    {
+      "iterations": 100000,
+      "nsPerCall": 226.5
+    },
+    {
+      "iterations": 100000,
+      "nsPerCall": 214.9
+    },
+    {
+      "iterations": 100000,
+      "nsPerCall": 205.42
+    },
+    {
+      "iterations": 100000,
+      "nsPerCall": 202.59
+    },
+    {
+      "iterations": 100000,
+      "nsPerCall": 204.41
+    },
+    {
+      "iterations": 100000,
+      "nsPerCall": 203.66
+    },
+    {
+      "iterations": 100000,
+      "nsPerCall": 203.33
+    },
+    {
+      "iterations": 100000,
+      "nsPerCall": 204.27
+    },
+    {
+      "iterations": 100000,
+      "nsPerCall": 204.79
+    }
+  ],
+  "warmup": {
+    "result": {
+      "batchSize": 32,
+      "batchCommandUs": 2.8125,
+      "roundTripUs": 85,
+      "calls": 1000
+    },
+    "windows": [
+      "main"
+    ],
+    "readyMs": 255.554708,
+    "platform": "macos"
+  },
+  "web": [
+    {
+      "result": {
+        "batchSize": 32,
+        "batchCommandUs": 2.8125,
+        "roundTripUs": 88,
+        "calls": 1000
+      },
+      "windows": [
+        "main"
+      ],
+      "readyMs": 186.619916,
+      "platform": "macos"
+    },
+    {
+      "result": {
+        "batchSize": 32,
+        "batchCommandUs": 2.8125,
+        "roundTripUs": 86,
+        "calls": 1000
+      },
+      "windows": [
+        "main"
+      ],
+      "readyMs": 188.083,
+      "platform": "macos"
+    },
+    {
+      "result": {
+        "batchSize": 32,
+        "batchCommandUs": 3.125,
+        "roundTripUs": 95,
+        "calls": 1000
+      },
+      "windows": [
+        "main"
+      ],
+      "readyMs": 226.438458,
+      "platform": "macos"
+    },
+    {
+      "result": {
+        "batchSize": 32,
+        "batchCommandUs": 2.5,
+        "roundTripUs": 79,
+        "calls": 1000
+      },
+      "windows": [
+        "main"
+      ],
+      "readyMs": 194.008458,
+      "platform": "macos"
+    },
+    {
+      "result": {
+        "batchSize": 32,
+        "batchCommandUs": 3.4375,
+        "roundTripUs": 80,
+        "calls": 1000
+      },
+      "windows": [
+        "main"
+      ],
+      "readyMs": 184.568333,
+      "platform": "macos"
+    },
+    {
+      "result": {
+        "batchSize": 32,
+        "batchCommandUs": 2.8125,
+        "roundTripUs": 84,
+        "calls": 1000
+      },
+      "windows": [
+        "main"
+      ],
+      "readyMs": 188.028667,
+      "platform": "macos"
+    },
+    {
+      "result": {
+        "batchSize": 32,
+        "batchCommandUs": 3.75,
+        "roundTripUs": 81,
+        "calls": 1000
+      },
+      "windows": [
+        "main"
+      ],
+      "readyMs": 189.735041,
+      "platform": "macos"
+    },
+    {
+      "result": {
+        "batchSize": 32,
+        "batchCommandUs": 2.8125,
+        "roundTripUs": 82,
+        "calls": 1000
+      },
+      "windows": [
+        "main"
+      ],
+      "readyMs": 194.73925,
+      "platform": "macos"
+    },
+    {
+      "result": {
+        "batchSize": 32,
+        "batchCommandUs": 2.5,
+        "roundTripUs": 84,
+        "calls": 1000
+      },
+      "windows": [
+        "main"
+      ],
+      "readyMs": 195.667375,
+      "platform": "macos"
+    },
+    {
+      "result": {
+        "batchSize": 32,
+        "batchCommandUs": 2.5,
+        "roundTripUs": 83,
+        "calls": 1000
+      },
+      "windows": [
+        "main"
+      ],
+      "readyMs": 204.185583,
+      "platform": "macos"
+    }
+  ]
+}

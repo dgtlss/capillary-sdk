@@ -1,0 +1,352 @@
+{
+  "scalar": {
+    "summary": {
+      "batchCommandUs": {
+        "median": 1.875,
+        "min": 1.5625,
+        "max": 2.1875
+      },
+      "roundTripUs": {
+        "median": 70.5,
+        "min": 67,
+        "max": 79
+      }
+    },
+    "warmup": {
+      "result": {
+        "batchSize": 32,
+        "batchCommandUs": 1.5625,
+        "roundTripUs": 71,
+        "calls": 1000
+      },
+      "windows": [
+        "main"
+      ],
+      "readyMs": 235.22375,
+      "platform": "macos"
+    },
+    "samples": [
+      {
+        "result": {
+          "batchSize": 32,
+          "batchCommandUs": 1.875,
+          "roundTripUs": 77,
+          "calls": 1000
+        },
+        "windows": [
+          "main"
+        ],
+        "readyMs": 174.459583,
+        "platform": "macos"
+      },
+      {
+        "result": {
+          "batchSize": 32,
+          "batchCommandUs": 2.1875,
+          "roundTripUs": 71,
+          "calls": 1000
+        },
+        "windows": [
+          "main"
+        ],
+        "readyMs": 186.657167,
+        "platform": "macos"
+      },
+      {
+        "result": {
+          "batchSize": 32,
+          "batchCommandUs": 2.1875,
+          "roundTripUs": 76,
+          "calls": 1000
+        },
+        "windows": [
+          "main"
+        ],
+        "readyMs": 182.477084,
+        "platform": "macos"
+      },
+      {
+        "result": {
+          "batchSize": 32,
+          "batchCommandUs": 1.875,
+          "roundTripUs": 69,
+          "calls": 1000
+        },
+        "windows": [
+          "main"
+        ],
+        "readyMs": 180.602625,
+        "platform": "macos"
+      },
+      {
+        "result": {
+          "batchSize": 32,
+          "batchCommandUs": 1.5625,
+          "roundTripUs": 69,
+          "calls": 1000
+        },
+        "windows": [
+          "main"
+        ],
+        "readyMs": 184.822916,
+        "platform": "macos"
+      },
+      {
+        "result": {
+          "batchSize": 32,
+          "batchCommandUs": 2.1875,
+          "roundTripUs": 67,
+          "calls": 1000
+        },
+        "windows": [
+          "main"
+        ],
+        "readyMs": 181.194208,
+        "platform": "macos"
+      },
+      {
+        "result": {
+          "batchSize": 32,
+          "batchCommandUs": 1.875,
+          "roundTripUs": 79,
+          "calls": 1000
+        },
+        "windows": [
+          "main"
+        ],
+        "readyMs": 188.356041,
+        "platform": "macos"
+      },
+      {
+        "result": {
+          "batchSize": 32,
+          "batchCommandUs": 2.1875,
+          "roundTripUs": 72,
+          "calls": 1000
+        },
+        "windows": [
+          "main"
+        ],
+        "readyMs": 200.418291,
+        "platform": "macos"
+      },
+      {
+        "result": {
+          "batchSize": 32,
+          "batchCommandUs": 1.5625,
+          "roundTripUs": 70,
+          "calls": 1000
+        },
+        "windows": [
+          "main"
+        ],
+        "readyMs": 227.346875,
+        "platform": "macos"
+      },
+      {
+        "result": {
+          "batchSize": 32,
+          "batchCommandUs": 1.875,
+          "roundTripUs": 69,
+          "calls": 1000
+        },
+        "windows": [
+          "main"
+        ],
+        "readyMs": 201.789,
+        "platform": "macos"
+      }
+    ]
+  },
+  "throughput": {
+    "summary": {
+      "sameReaderUs": {
+        "median": 2.96875,
+        "min": 1.875,
+        "max": 3.28125
+      },
+      "sameBatchUs": {
+        "median": 2.34375,
+        "min": 2.1875,
+        "max": 2.34375
+      },
+      "mixedBatchUs": {
+        "median": 3.28125,
+        "min": 3.28125,
+        "max": 4.6875
+      },
+      "mixedReaderUs": {
+        "median": 2.96875,
+        "min": 2.8125,
+        "max": 3.125
+      }
+    },
+    "warmup": {
+      "result": {
+        "sameReaderUs": 3.125,
+        "batchSize": 32,
+        "sameBatchUs": 2.5,
+        "mixedBatchUs": 3.59375,
+        "mixedReaderUs": 3.59375,
+        "batches": 200
+      },
+      "windows": [
+        "main"
+      ],
+      "readyMs": 175.122875,
+      "platform": "macos"
+    },
+    "samples": [
+      {
+        "result": {
+          "sameReaderUs": 3.28125,
+          "batchSize": 32,
+          "sameBatchUs": 2.34375,
+          "mixedBatchUs": 3.28125,
+          "mixedReaderUs": 2.96875,
+          "batches": 200
+        },
+        "windows": [
+          "main"
+        ],
+        "readyMs": 182.831042,
+        "platform": "macos"
+      },
+      {
+        "result": {
+          "sameReaderUs": 1.875,
+          "batchSize": 32,
+          "sameBatchUs": 2.34375,
+          "mixedBatchUs": 4.6875,
+          "mixedReaderUs": 3.125,
+          "batches": 200
+        },
+        "windows": [
+          "main"
+        ],
+        "readyMs": 181.69475,
+        "platform": "macos"
+      },
+      {
+        "result": {
+          "sameReaderUs": 3.125,
+          "batchSize": 32,
+          "sameBatchUs": 2.34375,
+          "mixedBatchUs": 3.28125,
+          "mixedReaderUs": 2.8125,
+          "batches": 200
+        },
+        "windows": [
+          "main"
+        ],
+        "readyMs": 173.970292,
+        "platform": "macos"
+      },
+      {
+        "result": {
+          "sameReaderUs": 3.28125,
+          "batchSize": 32,
+          "sameBatchUs": 2.1875,
+          "mixedBatchUs": 3.28125,
+          "mixedReaderUs": 3.125,
+          "batches": 200
+        },
+        "windows": [
+          "main"
+        ],
+        "readyMs": 190.432333,
+        "platform": "macos"
+      },
+      {
+        "result": {
+          "sameReaderUs": 2.8125,
+          "batchSize": 32,
+          "sameBatchUs": 2.1875,
+          "mixedBatchUs": 3.28125,
+          "mixedReaderUs": 2.8125,
+          "batches": 200
+        },
+        "windows": [
+          "main"
+        ],
+        "readyMs": 186.410833,
+        "platform": "macos"
+      },
+      {
+        "result": {
+          "sameReaderUs": 2.8125,
+          "batchSize": 32,
+          "sameBatchUs": 2.34375,
+          "mixedBatchUs": 3.28125,
+          "mixedReaderUs": 2.96875,
+          "batches": 200
+        },
+        "windows": [
+          "main"
+        ],
+        "readyMs": 184.767041,
+        "platform": "macos"
+      },
+      {
+        "result": {
+          "sameReaderUs": 3.125,
+          "batchSize": 32,
+          "sameBatchUs": 2.1875,
+          "mixedBatchUs": 3.28125,
+          "mixedReaderUs": 2.8125,
+          "batches": 200
+        },
+        "windows": [
+          "main"
+        ],
+        "readyMs": 181.011583,
+        "platform": "macos"
+      },
+      {
+        "result": {
+          "sameReaderUs": 2.8125,
+          "batchSize": 32,
+          "sameBatchUs": 2.34375,
+          "mixedBatchUs": 3.28125,
+          "mixedReaderUs": 2.96875,
+          "batches": 200
+        },
+        "windows": [
+          "main"
+        ],
+        "readyMs": 183.844834,
+        "platform": "macos"
+      },
+      {
+        "result": {
+          "sameReaderUs": 2.8125,
+          "batchSize": 32,
+          "sameBatchUs": 2.1875,
+          "mixedBatchUs": 3.28125,
+          "mixedReaderUs": 2.96875,
+          "batches": 200
+        },
+        "windows": [
+          "main"
+        ],
+        "readyMs": 184.537125,
+        "platform": "macos"
+      },
+      {
+        "result": {
+          "sameReaderUs": 3.28125,
+          "batchSize": 32,
+          "sameBatchUs": 2.34375,
+          "mixedBatchUs": 3.4375,
+          "mixedReaderUs": 3.125,
+          "batches": 200
+        },
+        "windows": [
+          "main"
+        ],
+        "readyMs": 181.995625,
+        "platform": "macos"
+      }
+    ]
+  }
+}

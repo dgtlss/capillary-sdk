@@ -1,0 +1,12 @@
+{
+  "name": "Prime Lab",
+  "id": "dev.capillary.compute",
+  "version": "0.1.0",
+  "compute": {
+    "workers": 2,
+    "queue": 8,
+    "timeoutMs": 30000,
+    "maxInputBytes": 64,
+    "maxWork": 10000000
+  }
+}

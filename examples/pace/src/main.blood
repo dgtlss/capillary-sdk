@@ -1,0 +1,44 @@
+namespace app
+
+@derive(std.Json)
+pub struct Draft { text: str = "", wpm: u64 = 150 }
+pub struct State { draft: Draft = Draft {} }
+
+pub fn start() -> State { State {} }
+
+pub fn configure() -> capillary.App {
+    capillary.App {
+        windows: [capillary.Window {
+            title: "Pace", width: 650, height: 440, min_width: 380, min_height: 260
+            commands: ["draft.read", "measure"]
+            permissions: [.ClipboardWrite, .Message]
+        }]
+        menu: [
+            capillary.MenuItem { id: "copyTime", menu: "Edit", label: "Copy Duration", key: "c", shift: true },
+            capillary.MenuItem { id: "clear", menu: "Edit", label: "Clear Script…" }
+        ]
+    }
+}
+
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply fails { std.json.Bad } {
+    if req.kind == .Menu { ui.emit(req.window, req.name, true) }
+    if req.kind != .Invoke { return capillary.empty() }
+    if req.name == "draft.read" { return capillary.ok(state.draft) }
+    if req.name != "measure" { return capillary.unknown() }
+    let draft = req.decode<Draft>()?
+    if draft.text.len() > 100000 { return capillary.error("length", "Keep the script under 100 KB.") }
+    if draft.wpm != 120 && draft.wpm != 150 && draft.wpm != 180 { return capillary.invalid() }
+    let .Some(estimate) = reading.measure(draft.text, draft.wpm) else { return capillary.invalid() }
+    state.draft = move draft
+    capillary.ok(estimate)
+}
+
+test "invalid speed preserves the last valid script" {
+    let state = start()
+    let ui = capillary.UI.new()
+    let req = capillary.Request { kind: .Invoke, window: "main", name: "measure", data: r#"{"text":"Draft","wpm":120}"# }
+    let _ = handle(mut state, req, mut ui)?
+    req.data = r#"{"text":"Oops","wpm":0}"#
+    let _ = handle(mut state, req, mut ui)?
+    assert state.draft.text == "Draft" && state.draft.wpm == 120
+}

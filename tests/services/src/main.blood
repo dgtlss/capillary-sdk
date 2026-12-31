@@ -1,0 +1,19 @@
+namespace app
+
+@derive(Copy)
+pub struct State {}
+pub fn start() -> State { State {} }
+
+pub fn configure() -> capillary.App {
+    capillary.App {
+        windows: [capillary.Window {
+            title: "Service Probe"
+            permissions: [.SQLite, .FileSystem, .Storage, .Secure, .HTTP, .Process, .Notifications]
+        }]
+        menu: [capillary.MenuItem { id: "clear", label: "Clear" }]
+    }
+}
+
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply fails { std.json.Bad } {
+    capillary.empty()
+}

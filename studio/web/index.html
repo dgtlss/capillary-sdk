@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Capillary Studio</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="page.css">
+  <script defer src="page.js"></script>
+  <script defer src="designer.js"></script>
+  <script defer src="builder.js"></script>
+  <script defer src="main.js"></script>
+</head>
+<body>
+  <aside>
+    <div class="brand">
+      <svg width="29" height="31" viewBox="0 0 32 34" fill="none" aria-hidden="true">
+        <path fill="#527cff" d="M16 1 30 9 16 17 2 9Z"/>
+        <path fill="#4064e9" d="m2 12 14 8v13L2 25Z"/>
+        <path fill="#2541ca" d="m30 12-14 8v13l14-8Z"/>
+        <path fill="#9ecaff" d="m16 1 7 4-14 8-7-4Z"/>
+        <path fill="#81afff" d="m9 16 7 4v13l-7-4Z"/>
+      </svg>
+      Studio
+      <button id="open" class="bare" data-action="open" title="Open project" aria-label="Open project"></button>
+    </div>
+    <nav aria-label="Project tools"></nav>
+    <div class="footer"><div id="sdk"></div><button id="theme" class="bare" title="Change appearance"></button></div>
+  </aside>
+  <main>
+    <header></header>
+    <div id="status" role="status" hidden></div>
+    <div id="scroll" tabindex="0" role="region" aria-label="Project details"><article><p>Connecting to the local SDK…</p></article></div>
+  </main>
+</body>
+</html>

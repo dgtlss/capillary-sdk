@@ -1,0 +1,6 @@
+{
+  "name": "Ledger",
+  "id": "dev.capillary.ledger",
+  "version": "0.1.0",
+  "engines": ["dataset"]
+}

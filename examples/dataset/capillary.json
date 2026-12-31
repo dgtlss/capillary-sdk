@@ -1,0 +1,7 @@
+{
+  "name": "Dispatch",
+  "version": "0.1.0",
+  "id": "dev.capillary.dispatch",
+  "engines": ["dataset"],
+  "compute": { "workers": 2, "maxThreads": 4, "maxMemoryBytes": 67108864 }
+}

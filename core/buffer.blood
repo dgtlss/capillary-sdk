@@ -1,0 +1,27 @@
+namespace capillary
+
+/// A single binary reply travels separately from JSON. Only the desktop host
+/// can publish it into a declared, fixed-size dynamic slot.
+pub struct Buffer { name: str, data: Vec<u8> }
+
+pub fn buffer(name: str, move data: Vec<u8>) -> Reply {
+    if !identifier(name) || data.is_empty() { return invalid() }
+    if data.len() > 67108864 { return error("too_large", "Buffer exceeds 64 MiB.") }
+    let reply = ok(name)
+    reply.buffer = .Some(Buffer { name: name.clone(), data: move data })
+    move reply
+}
+
+test "binary replies move bytes separately and reject mixed effects and batches" {
+    let app = App { windows: [Window { title: "Main" }] }
+    let packet = app.finish(buffer("values", [0, 255]), UI.new())
+    assert packet.bytes == r#"{"ok":true,"value":"values"}"#
+    let .Some(output) = packet.buffer else { assert false; return }
+    assert output.name == "values" && output.data[1] == 255
+    let ui = UI.new()
+    ui.quit()
+    assert app.finish(buffer("values", [1]), move ui).bytes.contains("invalid_argument")
+    let batch = Responses.new()
+    assert !batch.append(buffer("values", [1]), UI.new())
+    assert !buffer("../file", [1]).success && !buffer("values", []).success
+}

@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security issue privately
+    url: https://github.com/dgtlss/capillary-sdk/security/advisories/new
+    about: Share sensitive reports with the maintainers.

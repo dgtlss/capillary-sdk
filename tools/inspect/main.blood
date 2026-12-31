@@ -1,0 +1,12 @@
+namespace inspector
+
+/// The CLI can inspect declarations without creating a session or a webview.
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    let config = app.configure()
+    if config.validate() is .Some(problem) {
+        std.sys.Stdio.eprintln("Capillary: $problem")
+        return 1
+    }
+    std.sys.Stdio.write_out("${std.json.encode(config)}\n") ?? return 1
+    0
+}

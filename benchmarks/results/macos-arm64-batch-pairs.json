@@ -1,0 +1,2125 @@
+{
+  "blood": "blood 0.0.26 (#26b18274, store vintage #33f2e756)",
+  "compiler": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+  "os": "macOS-27.3-arm64-arm-64bit",
+  "cpu": "Apple M5",
+  "date": "2026-12-31",
+  "beforeCommit": "2698887d1a90f50d2199d3dd636894c44de0e7fc",
+  "afterCommit": "d2718a77307c8ee41aed42c99d31035832c28131",
+  "runs": 15,
+  "order": "Reverse listed order for the warmup. Alternate listed and reverse order for each measured round.",
+  "tests/batch-throughput.js": {
+    "before": {
+      "median": {
+        "sustainedUs": 69.66666666666667,
+        "batch1CommandUs": 65,
+        "batch32CommandUs": 2.734375,
+        "firstUs": 79,
+        "batch64CommandUs": 1.40625
+      },
+      "warmup": {
+        "result": {
+          "sustainedUs": 69.66666666666667,
+          "batch1CommandUs": 62.5,
+          "batch32CommandUs": 2.6953125,
+          "firstUs": 80,
+          "batch64CommandUs": 1.4453125
+        },
+        "windows": [
+          "main"
+        ],
+        "phasesMs": {
+          "navigation": 60.549708,
+          "state": 0.700459,
+          "appKit": 43.27425,
+          "earlyInit": 1.011541,
+          "webview": 62.355458,
+          "window": 18.559625
+        },
+        "readyMs": 186.451041,
+        "platform": "macos"
+      },
+      "samples": [
+        {
+          "result": {
+            "sustainedUs": 71.33333333333333,
+            "batch1CommandUs": 67.5,
+            "batch32CommandUs": 2.7734375,
+            "firstUs": 81,
+            "batch64CommandUs": 1.40625
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 60.505209,
+            "state": 0.445584,
+            "appKit": 47.593666,
+            "earlyInit": 1.078,
+            "webview": 65.487584,
+            "window": 16.443791
+          },
+          "readyMs": 191.553834,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 70.33333333333333,
+            "batch1CommandUs": 65,
+            "batch32CommandUs": 2.734375,
+            "firstUs": 80,
+            "batch64CommandUs": 1.40625
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 59.565375,
+            "state": 0.231792,
+            "appKit": 43.066458,
+            "earlyInit": 0.852708,
+            "webview": 62.802708,
+            "window": 15.403125
+          },
+          "readyMs": 181.922166,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 70.66666666666667,
+            "batch1CommandUs": 65,
+            "batch32CommandUs": 2.734375,
+            "firstUs": 78,
+            "batch64CommandUs": 1.40625
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 60.228541,
+            "state": 0.232792,
+            "appKit": 46.116541,
+            "earlyInit": 0.851792,
+            "webview": 63.371959,
+            "window": 14.919875
+          },
+          "readyMs": 185.7215,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 71.33333333333333,
+            "batch1CommandUs": 65,
+            "batch32CommandUs": 2.734375,
+            "firstUs": 79,
+            "batch64CommandUs": 1.42578125
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 59.623083,
+            "state": 0.240292,
+            "appKit": 42.574458,
+            "earlyInit": 0.855875,
+            "webview": 62.908584,
+            "window": 15.435875
+          },
+          "readyMs": 181.638167,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 69.66666666666667,
+            "batch1CommandUs": 62.5,
+            "batch32CommandUs": 2.734375,
+            "firstUs": 83,
+            "batch64CommandUs": 1.42578125
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 55.938583,
+            "state": 0.219208,
+            "appKit": 42.8065,
+            "earlyInit": 1.026292,
+            "webview": 63.139917,
+            "window": 15.353125
+          },
+          "readyMs": 178.483625,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 70,
+            "batch1CommandUs": 65,
+            "batch32CommandUs": 2.8125,
+            "firstUs": 77,
+            "batch64CommandUs": 1.42578125
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 57.921417,
+            "state": 0.225541,
+            "appKit": 47.866292,
+            "earlyInit": 0.873917,
+            "webview": 62.99825,
+            "window": 18.041083
+          },
+          "readyMs": 187.9265,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 69.33333333333333,
+            "batch1CommandUs": 65,
+            "batch32CommandUs": 2.6953125,
+            "firstUs": 84,
+            "batch64CommandUs": 1.40625
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 60.517958,
+            "state": 0.233,
+            "appKit": 42.738,
+            "earlyInit": 1.057667,
+            "webview": 66.693875,
+            "window": 15.407042
+          },
+          "readyMs": 186.647542,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 72,
+            "batch1CommandUs": 63.75,
+            "batch32CommandUs": 2.734375,
+            "firstUs": 79,
+            "batch64CommandUs": 1.40625
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 59.301458,
+            "state": 0.239125,
+            "appKit": 43.716417,
+            "earlyInit": 0.82675,
+            "webview": 66.728458,
+            "window": 15.377709
+          },
+          "readyMs": 186.189917,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 71.33333333333333,
+            "batch1CommandUs": 65,
+            "batch32CommandUs": 2.6953125,
+            "firstUs": 79,
+            "batch64CommandUs": 1.40625
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 56.0855,
+            "state": 0.2475,
+            "appKit": 49.215,
+            "earlyInit": 0.988958,
+            "webview": 62.8525,
+            "window": 15.23625
+          },
+          "readyMs": 184.625708,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 63.666666666666664,
+            "batch1CommandUs": 62.5,
+            "batch32CommandUs": 2.734375,
+            "firstUs": 95,
+            "batch64CommandUs": 1.4453125
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 61.347917,
+            "state": 0.219959,
+            "appKit": 47.788958,
+            "earlyInit": 0.884291,
+            "webview": 64.386625,
+            "window": 16.609333
+          },
+          "readyMs": 191.237083,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 69,
+            "batch1CommandUs": 63.75,
+            "batch32CommandUs": 2.734375,
+            "firstUs": 79,
+            "batch64CommandUs": 1.42578125
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 56.638083,
+            "state": 0.275417,
+            "appKit": 47.01125,
+            "earlyInit": 0.993625,
+            "webview": 62.844208,
+            "window": 15.135042
+          },
+          "readyMs": 182.897625,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 61,
+            "batch1CommandUs": 65,
+            "batch32CommandUs": 2.6953125,
+            "firstUs": 79,
+            "batch64CommandUs": 1.42578125
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 64.044125,
+            "state": 0.216584,
+            "appKit": 42.956958,
+            "earlyInit": 0.8745,
+            "webview": 64.813625,
+            "window": 16.303917
+          },
+          "readyMs": 189.209709,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 69,
+            "batch1CommandUs": 65,
+            "batch32CommandUs": 2.6953125,
+            "firstUs": 80,
+            "batch64CommandUs": 1.40625
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 61.91925,
+            "state": 0.232667,
+            "appKit": 42.582583,
+            "earlyInit": 0.961458,
+            "webview": 62.736542,
+            "window": 15.410333
+          },
+          "readyMs": 183.842833,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 69,
+            "batch1CommandUs": 63.75,
+            "batch32CommandUs": 2.6953125,
+            "firstUs": 80,
+            "batch64CommandUs": 1.42578125
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 57.896375,
+            "state": 0.278791,
+            "appKit": 48.72925,
+            "earlyInit": 0.942667,
+            "webview": 68.45525,
+            "window": 16.546917
+          },
+          "readyMs": 192.84925,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 68.33333333333333,
+            "batch1CommandUs": 63.75,
+            "batch32CommandUs": 2.6953125,
+            "firstUs": 78,
+            "batch64CommandUs": 1.40625
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 61.528,
+            "state": 0.256125,
+            "appKit": 47.959208,
+            "earlyInit": 0.922167,
+            "webview": 63.319292,
+            "window": 18.55225
+          },
+          "readyMs": 192.537042,
+          "platform": "macos"
+        }
+      ]
+    },
+    "after": {
+      "median": {
+        "sustainedUs": 70,
+        "batch1CommandUs": 63.75,
+        "batch32CommandUs": 2.5,
+        "firstUs": 79,
+        "batch64CommandUs": 1.30859375
+      },
+      "warmup": {
+        "result": {
+          "sustainedUs": 70.66666666666667,
+          "batch1CommandUs": 63.75,
+          "batch32CommandUs": 2.3046875,
+          "firstUs": 84,
+          "batch64CommandUs": 1.328125
+        },
+        "windows": [
+          "main"
+        ],
+        "phasesMs": {
+          "navigation": 100.522459,
+          "state": 0.375792,
+          "appKit": 64.606666,
+          "earlyInit": 1.057083,
+          "webview": 63.236917,
+          "window": 15.248833
+        },
+        "readyMs": 245.04775,
+        "platform": "macos"
+      },
+      "samples": [
+        {
+          "result": {
+            "sustainedUs": 70.33333333333333,
+            "batch1CommandUs": 62.5,
+            "batch32CommandUs": 2.4609375,
+            "firstUs": 83,
+            "batch64CommandUs": 1.2890625
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 63.822209,
+            "state": 0.261375,
+            "appKit": 46.246,
+            "earlyInit": 1.022334,
+            "webview": 65.098083,
+            "window": 16.559083
+          },
+          "readyMs": 193.009084,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 70,
+            "batch1CommandUs": 63.75,
+            "batch32CommandUs": 2.578125,
+            "firstUs": 79,
+            "batch64CommandUs": 1.34765625
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 58.95575,
+            "state": 0.226583,
+            "appKit": 46.498708,
+            "earlyInit": 0.853542,
+            "webview": 62.881125,
+            "window": 15.174
+          },
+          "readyMs": 184.589708,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 70,
+            "batch1CommandUs": 63.75,
+            "batch32CommandUs": 2.5390625,
+            "firstUs": 79,
+            "batch64CommandUs": 1.328125
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 57.038542,
+            "state": 0.320667,
+            "appKit": 45.653791,
+            "earlyInit": 1.035417,
+            "webview": 62.317084,
+            "window": 14.870083
+          },
+          "readyMs": 181.235584,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 70,
+            "batch1CommandUs": 65,
+            "batch32CommandUs": 2.5,
+            "firstUs": 78,
+            "batch64CommandUs": 1.30859375
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 59.233959,
+            "state": 0.342417,
+            "appKit": 47.48225,
+            "earlyInit": 0.978416,
+            "webview": 65.971875,
+            "window": 15.176583
+          },
+          "readyMs": 189.1855,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 71.33333333333333,
+            "batch1CommandUs": 63.75,
+            "batch32CommandUs": 2.5,
+            "firstUs": 78,
+            "batch64CommandUs": 1.30859375
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 55.817875,
+            "state": 0.221208,
+            "appKit": 47.674708,
+            "earlyInit": 0.90875,
+            "webview": 64.955959,
+            "window": 17.025791
+          },
+          "readyMs": 186.604291,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 70,
+            "batch1CommandUs": 63.75,
+            "batch32CommandUs": 2.5390625,
+            "firstUs": 78,
+            "batch64CommandUs": 1.30859375
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 59.309958,
+            "state": 0.217833,
+            "appKit": 43.879917,
+            "earlyInit": 0.932125,
+            "webview": 62.888125,
+            "window": 15.017
+          },
+          "readyMs": 182.244958,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 70.33333333333333,
+            "batch1CommandUs": 63.75,
+            "batch32CommandUs": 2.5,
+            "firstUs": 78,
+            "batch64CommandUs": 1.2890625
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 57.232084,
+            "state": 0.226167,
+            "appKit": 51.403667,
+            "earlyInit": 0.801333,
+            "webview": 64.596416,
+            "window": 15.633125
+          },
+          "readyMs": 189.892792,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 71,
+            "batch1CommandUs": 65,
+            "batch32CommandUs": 2.4609375,
+            "firstUs": 78,
+            "batch64CommandUs": 1.30859375
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 59.78,
+            "state": 0.234083,
+            "appKit": 43.193959,
+            "earlyInit": 0.840125,
+            "webview": 63.622333,
+            "window": 15.05825
+          },
+          "readyMs": 182.72875,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 72.33333333333333,
+            "batch1CommandUs": 63.75,
+            "batch32CommandUs": 2.5390625,
+            "firstUs": 78,
+            "batch64CommandUs": 1.328125
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 57.8255,
+            "state": 0.226375,
+            "appKit": 47.103083,
+            "earlyInit": 0.853209,
+            "webview": 71.833417,
+            "window": 16.691
+          },
+          "readyMs": 194.532584,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 50.333333333333336,
+            "batch32CommandUs": 1.9140625,
+            "batch1CommandUs": 55,
+            "firstUs": 84,
+            "batch64CommandUs": 1.09375
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 57.295666,
+            "state": 0.236417,
+            "appKit": 46.158916,
+            "earlyInit": 1.625792,
+            "webview": 62.604459,
+            "window": 15.258375
+          },
+          "readyMs": 183.179625,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 68.66666666666667,
+            "batch1CommandUs": 62.5,
+            "batch32CommandUs": 2.5,
+            "firstUs": 80,
+            "batch64CommandUs": 1.2890625
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 69.939708,
+            "state": 0.272167,
+            "appKit": 49.926791,
+            "earlyInit": 1.080917,
+            "webview": 63.502334,
+            "window": 15.634083
+          },
+          "readyMs": 200.356,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 71,
+            "batch1CommandUs": 63.75,
+            "batch32CommandUs": 2.4609375,
+            "firstUs": 79,
+            "batch64CommandUs": 1.38671875
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 56.642125,
+            "state": 0.216291,
+            "appKit": 47.613875,
+            "earlyInit": 0.828,
+            "webview": 65.777375,
+            "window": 16.8915
+          },
+          "readyMs": 187.969166,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 69,
+            "batch1CommandUs": 63.75,
+            "batch32CommandUs": 2.5,
+            "firstUs": 83,
+            "batch64CommandUs": 1.2890625
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 59.75275,
+            "state": 0.337083,
+            "appKit": 48.717417,
+            "earlyInit": 0.958334,
+            "webview": 62.734208,
+            "window": 15.417208
+          },
+          "readyMs": 187.917,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 68.66666666666667,
+            "batch1CommandUs": 65,
+            "batch32CommandUs": 2.5,
+            "firstUs": 79,
+            "batch64CommandUs": 1.2890625
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 56.623584,
+            "state": 0.356666,
+            "appKit": 44.343542,
+            "earlyInit": 0.994709,
+            "webview": 67.410917,
+            "window": 15.589541
+          },
+          "readyMs": 185.318959,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "sustainedUs": 68.33333333333333,
+            "batch1CommandUs": 65,
+            "batch32CommandUs": 2.5,
+            "firstUs": 78,
+            "batch64CommandUs": 1.30859375
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 57.960667,
+            "state": 0.221875,
+            "appKit": 43.263208,
+            "earlyInit": 0.865208,
+            "webview": 62.716375,
+            "window": 15.3545
+          },
+          "readyMs": 180.381833,
+          "platform": "macos"
+        }
+      ]
+    }
+  },
+  "tests/benchmark.js": {
+    "beforeCounter": {
+      "median": {
+        "batchSize": 32,
+        "batchCommandUs": 2.8125,
+        "roundTripUs": 82,
+        "calls": 1000
+      },
+      "warmup": {
+        "result": {
+          "batchSize": 32,
+          "batchCommandUs": 2.8125,
+          "roundTripUs": 86,
+          "calls": 1000
+        },
+        "windows": [
+          "main"
+        ],
+        "phasesMs": {
+          "navigation": 56.757625,
+          "state": 0.299333,
+          "appKit": 42.757334,
+          "earlyInit": 1.007458,
+          "webview": 66.710291,
+          "window": 15.847542
+        },
+        "readyMs": 183.379583,
+        "platform": "macos"
+      },
+      "samples": [
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 3.125,
+            "roundTripUs": 84,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 58.445166,
+            "state": 0.234084,
+            "appKit": 41.847958,
+            "earlyInit": 1.0175,
+            "webview": 66.448708,
+            "window": 15.442209
+          },
+          "readyMs": 183.435625,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 2.5,
+            "roundTripUs": 79,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 59.572666,
+            "state": 0.3215,
+            "appKit": 47.139417,
+            "earlyInit": 1.025833,
+            "webview": 69.670166,
+            "window": 16.736834
+          },
+          "readyMs": 194.466416,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 3.125,
+            "roundTripUs": 85,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 56.057833,
+            "state": 0.440834,
+            "appKit": 46.644791,
+            "earlyInit": 0.965041,
+            "webview": 64.947667,
+            "window": 15.2635
+          },
+          "readyMs": 184.319666,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 2.8125,
+            "roundTripUs": 80,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 58.079333,
+            "state": 0.246,
+            "appKit": 45.335667,
+            "earlyInit": 1.005333,
+            "webview": 62.731333,
+            "window": 18.4255
+          },
+          "readyMs": 185.823166,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 3.125,
+            "roundTripUs": 80,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 61.16925,
+            "state": 0.212708,
+            "appKit": 44.655542,
+            "earlyInit": 0.869375,
+            "webview": 67.805333,
+            "window": 14.98425
+          },
+          "readyMs": 189.696458,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 2.8125,
+            "roundTripUs": 85,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 61.638417,
+            "state": 0.245375,
+            "appKit": 44.070375,
+            "earlyInit": 0.982834,
+            "webview": 68.254333,
+            "window": 19.646625
+          },
+          "readyMs": 194.837959,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 2.8125,
+            "roundTripUs": 82,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 57.671917,
+            "state": 0.253875,
+            "appKit": 44.558958,
+            "earlyInit": 0.877208,
+            "webview": 68.973,
+            "window": 20.0795
+          },
+          "readyMs": 192.414458,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 3.125,
+            "roundTripUs": 83,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 57.948125,
+            "state": 0.252042,
+            "appKit": 51.778666,
+            "earlyInit": 1.053333,
+            "webview": 63.166417,
+            "window": 15.7
+          },
+          "readyMs": 189.898583,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 2.5,
+            "roundTripUs": 84,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 61.497459,
+            "state": 0.275833,
+            "appKit": 45.675375,
+            "earlyInit": 1.114084,
+            "webview": 65.797917,
+            "window": 17.298416
+          },
+          "readyMs": 191.659084,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 3.125,
+            "roundTripUs": 81,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 59.682708,
+            "state": 0.244917,
+            "appKit": 45.939791,
+            "earlyInit": 0.792125,
+            "webview": 62.11975,
+            "window": 15.267959
+          },
+          "readyMs": 184.04725,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 2.8125,
+            "roundTripUs": 85,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 55.391292,
+            "state": 0.226958,
+            "appKit": 44.283917,
+            "earlyInit": 0.887,
+            "webview": 62.586625,
+            "window": 18.90675
+          },
+          "readyMs": 182.282542,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 4.6875,
+            "roundTripUs": 80,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 56.757042,
+            "state": 0.314958,
+            "appKit": 50.671292,
+            "earlyInit": 0.909833,
+            "webview": 62.448625,
+            "window": 17.734708
+          },
+          "readyMs": 188.836458,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 2.8125,
+            "roundTripUs": 80,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 56.438667,
+            "state": 0.229167,
+            "appKit": 47.044833,
+            "earlyInit": 0.917,
+            "webview": 63.141417,
+            "window": 18.544333
+          },
+          "readyMs": 186.315417,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 3.125,
+            "roundTripUs": 82,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 57.715791,
+            "state": 0.250459,
+            "appKit": 49.881541,
+            "earlyInit": 0.998625,
+            "webview": 67.164667,
+            "window": 15.163292
+          },
+          "readyMs": 191.174375,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 2.8125,
+            "roundTripUs": 83,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 59.501041,
+            "state": 0.244292,
+            "appKit": 45.079625,
+            "earlyInit": 1.086041,
+            "webview": 63.221792,
+            "window": 15.251
+          },
+          "readyMs": 184.383791,
+          "platform": "macos"
+        }
+      ]
+    },
+    "afterCounter": {
+      "median": {
+        "batchSize": 32,
+        "batchCommandUs": 2.5,
+        "roundTripUs": 82,
+        "calls": 1000
+      },
+      "warmup": {
+        "result": {
+          "batchSize": 32,
+          "batchCommandUs": 2.8125,
+          "roundTripUs": 82,
+          "calls": 1000
+        },
+        "windows": [
+          "main"
+        ],
+        "phasesMs": {
+          "navigation": 94.655417,
+          "state": 0.271375,
+          "appKit": 48.910292,
+          "earlyInit": 0.84675,
+          "webview": 64.323583,
+          "window": 18.8485
+        },
+        "readyMs": 227.855917,
+        "platform": "macos"
+      },
+      "samples": [
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 2.8125,
+            "roundTripUs": 79,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 56.306,
+            "state": 0.221833,
+            "appKit": 51.736375,
+            "earlyInit": 0.854458,
+            "webview": 63.474084,
+            "window": 15.190625
+          },
+          "readyMs": 187.783375,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.875,
+            "roundTripUs": 87,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 101.014458,
+            "state": 0.231625,
+            "appKit": 47.750417,
+            "earlyInit": 0.944292,
+            "webview": 63.291541,
+            "window": 18.713459
+          },
+          "readyMs": 231.945792,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 2.8125,
+            "roundTripUs": 88,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 60.459042,
+            "state": 0.234542,
+            "appKit": 43.190125,
+            "earlyInit": 0.907167,
+            "webview": 64.433875,
+            "window": 16.356166
+          },
+          "readyMs": 185.580917,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 2.5,
+            "roundTripUs": 80,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 96.886666,
+            "state": 0.248792,
+            "appKit": 43.583833,
+            "earlyInit": 0.943791,
+            "webview": 65.945,
+            "window": 15.644334
+          },
+          "readyMs": 223.252416,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 2.8125,
+            "roundTripUs": 82,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 59.769041,
+            "state": 0.254458,
+            "appKit": 52.91475,
+            "earlyInit": 1.021042,
+            "webview": 64.817792,
+            "window": 15.497292
+          },
+          "readyMs": 194.274375,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 2.5,
+            "roundTripUs": 81,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 97.761959,
+            "state": 0.265333,
+            "appKit": 48.456083,
+            "earlyInit": 1.0485,
+            "webview": 67.673459,
+            "window": 15.709291
+          },
+          "readyMs": 230.914625,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 2.8125,
+            "roundTripUs": 89,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 63.020125,
+            "state": 0.286417,
+            "appKit": 47.046917,
+            "earlyInit": 1.057791,
+            "webview": 64.469458,
+            "window": 17.382042
+          },
+          "readyMs": 193.26275,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 2.5,
+            "roundTripUs": 82,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 98.737042,
+            "state": 0.3515,
+            "appKit": 44.50675,
+            "earlyInit": 1.102667,
+            "webview": 63.074125,
+            "window": 16.028083
+          },
+          "readyMs": 223.800167,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 2.5,
+            "roundTripUs": 80,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 57.547458,
+            "state": 0.214458,
+            "appKit": 46.152583,
+            "earlyInit": 0.821792,
+            "webview": 65.999042,
+            "window": 15.56875
+          },
+          "readyMs": 186.304083,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 2.5,
+            "roundTripUs": 84,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 99.351375,
+            "state": 0.243708,
+            "appKit": 50.998292,
+            "earlyInit": 0.900959,
+            "webview": 62.506458,
+            "window": 15.681542
+          },
+          "readyMs": 229.682334,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 2.5,
+            "roundTripUs": 80,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 56.80075,
+            "state": 0.226584,
+            "appKit": 46.301125,
+            "earlyInit": 0.875833,
+            "webview": 62.7545,
+            "window": 15.742833
+          },
+          "readyMs": 182.701625,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 2.8125,
+            "roundTripUs": 88,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 101.266292,
+            "state": 0.236625,
+            "appKit": 44.309417,
+            "earlyInit": 0.923333,
+            "webview": 64.011292,
+            "window": 15.992291
+          },
+          "readyMs": 226.73925,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 2.5,
+            "roundTripUs": 82,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 56.23675,
+            "state": 0.25475,
+            "appKit": 47.413667,
+            "earlyInit": 0.98075,
+            "webview": 62.529708,
+            "window": 15.591834
+          },
+          "readyMs": 183.007459,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 2.5,
+            "roundTripUs": 82,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 95.656167,
+            "state": 0.334708,
+            "appKit": 42.170167,
+            "earlyInit": 0.919625,
+            "webview": 63.809792,
+            "window": 19.701583
+          },
+          "readyMs": 222.592042,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 2.5,
+            "roundTripUs": 82,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 55.910458,
+            "state": 0.244167,
+            "appKit": 43.218042,
+            "earlyInit": 0.942,
+            "webview": 63.365833,
+            "window": 16.563167
+          },
+          "readyMs": 180.243667,
+          "platform": "macos"
+        }
+      ]
+    },
+    "beforeScalarProbe": {
+      "median": {
+        "batchSize": 32,
+        "batchCommandUs": 1.875,
+        "roundTripUs": 68,
+        "calls": 1000
+      },
+      "warmup": {
+        "result": {
+          "batchSize": 32,
+          "batchCommandUs": 1.875,
+          "roundTripUs": 73,
+          "calls": 1000
+        },
+        "windows": [
+          "main"
+        ],
+        "phasesMs": {
+          "navigation": 55.330917,
+          "state": 0.594042,
+          "appKit": 49.918958,
+          "earlyInit": 1.095875,
+          "webview": 72.769417,
+          "window": 15.860291
+        },
+        "readyMs": 195.5695,
+        "platform": "macos"
+      },
+      "samples": [
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 2.1875,
+            "roundTripUs": 68,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 93.411958,
+            "state": 0.240334,
+            "appKit": 48.504333,
+            "earlyInit": 1.00475,
+            "webview": 63.523167,
+            "window": 17.443
+          },
+          "readyMs": 224.127542,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.875,
+            "roundTripUs": 67,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 53.126916,
+            "state": 0.232875,
+            "appKit": 44.916375,
+            "earlyInit": 0.991958,
+            "webview": 67.2335,
+            "window": 16.376042
+          },
+          "readyMs": 182.877666,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.875,
+            "roundTripUs": 68,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 94.983,
+            "state": 0.276959,
+            "appKit": 51.117166,
+            "earlyInit": 1.029458,
+            "webview": 67.691625,
+            "window": 19.729667
+          },
+          "readyMs": 234.827875,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.875,
+            "roundTripUs": 68,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 58.221459,
+            "state": 0.238375,
+            "appKit": 48.474709,
+            "earlyInit": 0.934875,
+            "webview": 66.3065,
+            "window": 16.068916
+          },
+          "readyMs": 190.244834,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.875,
+            "roundTripUs": 64,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 98.565167,
+            "state": 0.317709,
+            "appKit": 46.173541,
+            "earlyInit": 1.109458,
+            "webview": 65.484625,
+            "window": 19.612625
+          },
+          "readyMs": 231.263125,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.875,
+            "roundTripUs": 67,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 55.8675,
+            "state": 0.232333,
+            "appKit": 48.612833,
+            "earlyInit": 0.930709,
+            "webview": 62.56625,
+            "window": 15.583625
+          },
+          "readyMs": 183.79325,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.875,
+            "roundTripUs": 67,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 98.522083,
+            "state": 0.233917,
+            "appKit": 47.554,
+            "earlyInit": 0.897208,
+            "webview": 64.801917,
+            "window": 15.845083
+          },
+          "readyMs": 227.854208,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.875,
+            "roundTripUs": 68,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 54.100708,
+            "state": 0.242417,
+            "appKit": 46.494542,
+            "earlyInit": 0.900916,
+            "webview": 62.598291,
+            "window": 17.099667
+          },
+          "readyMs": 181.436541,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.875,
+            "roundTripUs": 67,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 97.079292,
+            "state": 0.229792,
+            "appKit": 44.558333,
+            "earlyInit": 0.900667,
+            "webview": 63.913333,
+            "window": 15.702292
+          },
+          "readyMs": 222.383709,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.875,
+            "roundTripUs": 71,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 53.762667,
+            "state": 0.288792,
+            "appKit": 45.163,
+            "earlyInit": 0.977208,
+            "webview": 65.577708,
+            "window": 15.2115
+          },
+          "readyMs": 180.980875,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.875,
+            "roundTripUs": 68,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 96.839708,
+            "state": 0.226833,
+            "appKit": 46.930625,
+            "earlyInit": 0.92525,
+            "webview": 64.649542,
+            "window": 15.85475
+          },
+          "readyMs": 225.426708,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.875,
+            "roundTripUs": 70,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 57.59725,
+            "state": 0.239375,
+            "appKit": 50.034416,
+            "earlyInit": 0.938,
+            "webview": 64.996917,
+            "window": 15.386667
+          },
+          "readyMs": 189.192625,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.875,
+            "roundTripUs": 68,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 102.274667,
+            "state": 0.311375,
+            "appKit": 44.300292,
+            "earlyInit": 1.102,
+            "webview": 63.597625,
+            "window": 15.855583
+          },
+          "readyMs": 227.441542,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.875,
+            "roundTripUs": 71,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 58.952833,
+            "state": 0.231208,
+            "appKit": 43.578958,
+            "earlyInit": 1.006542,
+            "webview": 67.011375,
+            "window": 17.796917
+          },
+          "readyMs": 188.577833,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 2.1875,
+            "roundTripUs": 68,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 94.245208,
+            "state": 0.239458,
+            "appKit": 43.618167,
+            "earlyInit": 0.965417,
+            "webview": 67.359208,
+            "window": 15.88775
+          },
+          "readyMs": 222.315208,
+          "platform": "macos"
+        }
+      ]
+    },
+    "afterScalarProbe": {
+      "median": {
+        "batchSize": 32,
+        "batchCommandUs": 1.875,
+        "roundTripUs": 67,
+        "calls": 1000
+      },
+      "warmup": {
+        "result": {
+          "batchSize": 32,
+          "batchCommandUs": 1.875,
+          "roundTripUs": 67,
+          "calls": 1000
+        },
+        "windows": [
+          "main"
+        ],
+        "phasesMs": {
+          "navigation": 94.270209,
+          "state": 0.340542,
+          "appKit": 61.887125,
+          "earlyInit": 1.028708,
+          "webview": 63.817083,
+          "window": 17.110583
+        },
+        "readyMs": 238.45425,
+        "platform": "macos"
+      },
+      "samples": [
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.875,
+            "roundTripUs": 71,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 54.336625,
+            "state": 0.251125,
+            "appKit": 47.533583,
+            "earlyInit": 1.041834,
+            "webview": 63.440375,
+            "window": 15.57525
+          },
+          "readyMs": 182.178792,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.875,
+            "roundTripUs": 67,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 54.017417,
+            "state": 0.241708,
+            "appKit": 47.798084,
+            "earlyInit": 1.019417,
+            "webview": 62.514958,
+            "window": 19.367083
+          },
+          "readyMs": 184.958667,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.875,
+            "roundTripUs": 68,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 54.326792,
+            "state": 0.247709,
+            "appKit": 44.371875,
+            "earlyInit": 0.956958,
+            "webview": 62.655208,
+            "window": 15.793125
+          },
+          "readyMs": 178.351667,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.875,
+            "roundTripUs": 66,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 53.554875,
+            "state": 0.255833,
+            "appKit": 48.122667,
+            "earlyInit": 1.028083,
+            "webview": 66.019167,
+            "window": 16.417833
+          },
+          "readyMs": 185.398458,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.875,
+            "roundTripUs": 67,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 57.595125,
+            "state": 0.236292,
+            "appKit": 47.524083,
+            "earlyInit": 0.920958,
+            "webview": 67.797417,
+            "window": 16.975708
+          },
+          "readyMs": 191.049583,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.875,
+            "roundTripUs": 68,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 55.821417,
+            "state": 0.228041,
+            "appKit": 44.158584,
+            "earlyInit": 0.869959,
+            "webview": 63.029625,
+            "window": 15.569833
+          },
+          "readyMs": 179.677459,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.875,
+            "roundTripUs": 67,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 56.274209,
+            "state": 0.252334,
+            "appKit": 47.578666,
+            "earlyInit": 0.995333,
+            "webview": 62.76675,
+            "window": 15.092125
+          },
+          "readyMs": 182.959417,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.5625,
+            "roundTripUs": 73,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 55.429416,
+            "state": 0.223667,
+            "appKit": 45.033791,
+            "earlyInit": 0.934792,
+            "webview": 68.44925,
+            "window": 16.741959
+          },
+          "readyMs": 186.812875,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.875,
+            "roundTripUs": 70,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 58.273458,
+            "state": 0.274042,
+            "appKit": 43.207917,
+            "earlyInit": 1.094208,
+            "webview": 62.939583,
+            "window": 15.108875
+          },
+          "readyMs": 180.898083,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.875,
+            "roundTripUs": 67,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 56.990875,
+            "state": 0.231833,
+            "appKit": 48.5675,
+            "earlyInit": 0.93825,
+            "webview": 65.620708,
+            "window": 15.4525
+          },
+          "readyMs": 187.801666,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.875,
+            "roundTripUs": 67,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 55.492917,
+            "state": 0.243291,
+            "appKit": 46.37725,
+            "earlyInit": 1.017834,
+            "webview": 62.564292,
+            "window": 15.453125
+          },
+          "readyMs": 181.148709,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.875,
+            "roundTripUs": 67,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 54.733375,
+            "state": 0.243583,
+            "appKit": 45.0755,
+            "earlyInit": 0.986833,
+            "webview": 70.781875,
+            "window": 15.478917
+          },
+          "readyMs": 187.300083,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.5625,
+            "roundTripUs": 70,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 54.55675,
+            "state": 0.248375,
+            "appKit": 47.172083,
+            "earlyInit": 0.972292,
+            "webview": 63.163,
+            "window": 15.765625
+          },
+          "readyMs": 181.878125,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.875,
+            "roundTripUs": 71,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 54.577125,
+            "state": 0.240583,
+            "appKit": 45.060958,
+            "earlyInit": 0.891209,
+            "webview": 62.4425,
+            "window": 15.731459
+          },
+          "readyMs": 178.943834,
+          "platform": "macos"
+        },
+        {
+          "result": {
+            "batchSize": 32,
+            "batchCommandUs": 1.875,
+            "roundTripUs": 67,
+            "calls": 1000
+          },
+          "windows": [
+            "main"
+          ],
+          "phasesMs": {
+            "navigation": 58.288125,
+            "state": 0.217,
+            "appKit": 48.404791,
+            "earlyInit": 0.894584,
+            "webview": 64.13225,
+            "window": 15.317709
+          },
+          "readyMs": 187.254459,
+          "platform": "macos"
+        }
+      ]
+    }
+  }
+}

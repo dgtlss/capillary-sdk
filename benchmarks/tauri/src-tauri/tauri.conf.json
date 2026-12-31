@@ -1,0 +1,13 @@
+{
+  "productName": "Counter",
+  "version": "0.1.0",
+  "identifier": "dev.capillary.comparison.tauri",
+  "build": { "frontendDist": "../web" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      { "title": "Counter", "width": 480, "height": 360, "incognito": true }
+    ]
+  },
+  "bundle": { "active": true, "targets": ["app"] }
+}

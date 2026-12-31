@@ -1,0 +1,162 @@
+namespace search
+
+// One Unicode scalar insertion, deletion, substitution or adjacent transposition.
+priv fn near(a: str, b: str) -> bool {
+    if a.len() > b.len() + 4 || b.len() > a.len() + 4 { return false }
+    let i: u64 = 0
+    while i < a.len() && i < b.len() {
+        let left = std.text.decode_char(a, i)
+        let right = std.text.decode_char(b, i)
+        if left.c != right.c {
+            let x = i + left.len
+            let y = i + right.len
+            if a[x..] == b[y..] || a[x..] == b[i..] || a[i..] == b[y..] { return true }
+            if x >= a.len() || y >= b.len() { return false }
+            let next_a = std.text.decode_char(a, x)
+            let next_b = std.text.decode_char(b, y)
+            return left.c == next_b.c && right.c == next_a.c && a[x + next_a.len..] == b[y + next_b.len..]
+        }
+        i += left.len
+    }
+    if i < a.len() { return i + std.text.decode_char(a, i).len == a.len() }
+    if i < b.len() { return i + std.text.decode_char(b, i).len == b.len() }
+    true
+}
+
+// Fuzzy alternatives contribute once per row. Exact matches outrank even
+// seven occurrences of a correction. Keep the union sorted for intersection.
+priv fn merge(a: [Posting], b: [Posting], multiplier: u32) -> Vec<Posting> {
+    let out = Vec.with_capacity<Posting>(a.len() + b.len())
+    let i: u64 = 0
+    for p in b {
+        while i < a.len() && a[i].row < p.row {
+            out.push(a[i])
+            i += 1
+        }
+        let weight = p.weight * multiplier
+        if i < a.len() && a[i].row == p.row {
+            weight = std.num.max(weight, a[i].weight)
+            i += 1
+        }
+        out.push(Posting { row: p.row, weight })
+    }
+    while i < a.len() {
+        out.push(a[i])
+        i += 1
+    }
+    out
+}
+
+priv fn corrections(data: Data, term: str) -> Vec<Posting> fails { Invalid } {
+    let out: Vec<Posting> = []
+    if std.text.char_count(term) < 3 { return out }
+    let count: u64 = 0
+    for i in 0..data.lists.len() {
+        let word = data.lists.keys_view()[i]
+        if word == term || !near(term, word) { continue }
+        count += 1
+        if count > 32 { fail Invalid { reason: "Too many fuzzy alternatives" } }
+        out = merge(out, data.lists.values_view()[i], 1)
+    }
+    if !out.is_empty() && data.lists.get_view_str(term) is .Some(exact) {
+        out = merge(out, exact.view_of(), 8)
+    }
+    out
+}
+
+@derive(Copy)
+priv struct Group { postings: [Posting], multiplier: u32 }
+
+priv fn ranked(mut groups: Vec<Group>, limit: u64) -> Vec<Posting> {
+    let cursors = Vec.filled<u64>(groups.len(), 0)
+    let best = Vec.with_capacity<Posting>(limit)
+    if groups.is_empty() { return best }
+    groups.sort_by { a, b => a.postings.len().cmp(b.postings.len()) }
+    // Drive the search with the rarest word. Advance the other cursors in
+    // order, skipping distant ranges by binary search.
+    for pos in 0..groups[0].postings.len() {
+        let p = groups[0].postings[pos]
+        let score = p.weight * groups[0].multiplier
+        for j in 1..groups.len() {
+            let list = groups[j].postings
+            let at = cursors[j]
+            if at < list.len() && list[at].row < p.row {
+                let stop = std.num.min(at + 8, list.len())
+                if list[stop - 1].row < p.row {
+                    at = lower_bound(list, p.row, stop)
+                } else {
+                    while list[at].row < p.row { at += 1 }
+                }
+            }
+            if at == list.len() { return best }
+            cursors[j] = at
+            if list[at].row != p.row { score = 0; break }
+            score += list[at].weight * groups[j].multiplier
+        }
+        if score > 0 {
+            best.insert_top_k(Posting { row: p.row, weight: score }, limit) { a, b => a.weight > b.weight }
+        }
+    }
+    best
+}
+
+priv fn snippet(text: str, terms: Vec<str>, fuzzy: bool) -> Vec<Highlight> {
+    let parts: Vec<Highlight> = []
+    let cursor: u64 = 0
+    let end: u64 = 0
+    tokens(text) { word, start, stop =>
+        if end > 0 && stop > end { return false }
+        if stop - start > 96 { return true }
+        for term in terms {
+            if term != word && !(fuzzy && std.text.char_count(term) >= 3 && near(term, word)) { continue }
+            if end == 0 {
+                if start > 48 { cursor = text.floor_char_boundary(start - 48) }
+                end = text.floor_char_boundary(std.num.min(text.len(), stop + 112))
+            }
+            if start > cursor { parts.push(Highlight { text: text[cursor..start].clone(), r#match: false }) }
+            parts.push(Highlight { text: text[start..stop].clone(), r#match: true })
+            cursor = stop
+            break
+        }
+        true
+    }
+    if end > cursor { parts.push(Highlight { text: text[cursor..end].clone(), r#match: false }) }
+    parts
+}
+
+/// All distinct query terms must match. Only the top rows need snippets.
+pub fn Index.query(index: Index, q: Query) -> Vec<Hit> fails { Invalid } {
+    if q.text.len() > 512 || q.limit == 0 || q.limit > 100 {
+        fail Invalid { reason: "Invalid search query or limit" }
+    }
+    let terms: Vec<str> = []
+    let too_long = false
+    tokens(q.text) { word, start, end =>
+        if end - start > 96 { too_long = true; return false }
+        if !terms.contains(word) { terms.push(word.clone()) }
+        true
+    }
+    if too_long { fail Invalid { reason: "Search term exceeds 96 bytes" } }
+    if terms.len() > 8 { fail Invalid { reason: "Too many search terms" } }
+    let expanded: Vec<Vec<Posting>> = []
+    if q.fuzzy {
+        for term in terms { expanded.push(corrections(index.data, term)?) }
+    }
+    let groups: Vec<Group> = []
+    for i in 0..terms.len() {
+        if q.fuzzy && !expanded[i].is_empty() {
+            groups.push(Group { postings: expanded[i], multiplier: 1 })
+        } else {
+            let .Some(exact) = index.data.lists.get_view_str(terms[i]) else { return [] }
+            groups.push(Group { postings: exact.view_of(), multiplier: 8 })
+        }
+    }
+    let out: Vec<Hit> = []
+    for p in ranked(mut groups, q.limit) {
+        let doc = index.data.docs[p.row.to_u64()]
+        let highlights = snippet(doc.text, terms, q.fuzzy)
+        if highlights.is_empty() { highlights = snippet(doc.title, terms, q.fuzzy) }
+        out.push(Hit { id: doc.id.clone(), title: doc.title.clone(), score: p.weight, highlights })
+    }
+    out
+}

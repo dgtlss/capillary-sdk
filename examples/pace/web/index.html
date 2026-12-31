@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pace</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="main.js"></script>
+</head>
+<body>
+  <main>
+    <textarea id="script" aria-label="Speech script" placeholder="Type or paste your script…" disabled></textarea>
+    <p role="alert" hidden></p>
+    <footer>
+      <output for="script speed" aria-label="Estimated speaking time and word count">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <circle cx="12" cy="14" r="8"/><path d="M12 6V2M9 2h6M18 8l2-2M12 14l3-4"/>
+        </svg>
+        <strong id="time">0:00</strong>
+        <span id="words">0 words</span>
+      </output>
+      <label><span>Speed</span>
+        <select id="speed" aria-label="Speaking speed" disabled>
+          <option value="120">120 wpm</option>
+          <option value="150" selected>150 wpm</option>
+          <option value="180">180 wpm</option>
+        </select>
+      </label>
+      <button id="copy" disabled>Copy time</button>
+    </footer>
+  </main>
+</body>
+</html>

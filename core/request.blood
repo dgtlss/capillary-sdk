@@ -1,0 +1,105 @@
+namespace capillary
+
+pub const MAX_REQUEST: u64 = 1048576
+pub const MAX_REPLY: u64 = 4194304
+
+@derive(Eq, Copy)
+pub enum Kind { Invoke, Started, Ready, Focused, Blurred, Closed, Menu, Quitting, Activated, Control }
+
+pub struct Request {
+    kind: Kind
+    window: str
+    name: str
+    data: str = "null"
+}
+
+pub fn Request.decode<T: std.Json>(req: Request) -> T fails { std.json.Bad } {
+    std.json.decode<T>(req.data)?
+}
+
+pub struct Reply { priv json: str, priv success: bool, priv buffer: Option<Buffer> = .None }
+
+// Hold successful JSON values separately so batched values need no envelopes.
+priv fn envelope(reply: Reply) -> str {
+    if !reply.success { return reply.json.clone() }
+    "{\"ok\":true,\"value\":${reply.json}}"
+}
+
+pub fn ok<T: std.Json>(value: T) -> Reply {
+    Reply { json: std.json.encode(value), success: true }
+}
+
+pub fn empty() -> Reply { Reply { json: "null", success: true } }
+
+pub fn error(code: str, message: str) -> Reply {
+    let json = "{\"ok\":false,\"error\":{\"code\":${std.json.encode(code)},\"message\":${std.json.encode(message)}}}"
+    Reply { json, success: false }
+}
+
+pub fn invalid() -> Reply { error("invalid_argument", "Invalid command arguments.") }
+pub fn denied() -> Reply { error("forbidden", "This window has no access to that command.") }
+pub fn unknown() -> Reply { error("unknown_command", "The app has no handler for that command.") }
+
+pub enum Route { Handle, Native { action: Packet }, Reject { reason: Reply } }
+
+priv fn valid_json(data: str) -> bool fails { std.json.Bad } {
+    let at: u64 = 0
+    std.json.skip_value(data, mut at)?
+    std.json.skip_ws(data, at) == data.len()
+}
+
+@derive(std.Json)
+pub struct SaveText { name: str, text: str }
+
+@derive(std.Json)
+pub struct Message { title: str, message: str, accept: str }
+
+@derive(std.Json)
+pub struct StoreWrite { key: str, value: str }
+
+priv fn native_grant(name: str) -> Option<Permission> {
+    match name {
+        "cap.updates.check" => .Some(.Updates)
+        "cap.notifications.show" => .Some(.Notifications)
+        "cap.sqlite.query" => .Some(.SQLite)
+        "cap.secure.get" | "cap.secure.set" | "cap.secure.remove" => .Some(.Secure)
+        "cap.http.request" => .Some(.HTTP)
+        "cap.fs.read" | "cap.fs.write" | "cap.fs.list" | "cap.fs.remove" | "cap.fs.stat" => .Some(.FileSystem)
+        "cap.process.run" => .Some(.Process)
+        "cap.window.title" | "cap.window.close" | "cap.window.minimize" | "cap.window.zoom" => .Some(.Window)
+        "cap.clipboard.read" => .Some(.ClipboardRead)
+        "cap.clipboard.write" => .Some(.ClipboardWrite)
+        "cap.dialog.importFile" => .Some(.ImportFile)
+        "cap.dialog.openText" => .Some(.OpenText)
+        "cap.dialog.saveText" => .Some(.SaveText)
+        "cap.dialog.message" | "cap.dialog.confirm" => .Some(.Message)
+        "cap.store.get" | "cap.store.set" | "cap.store.remove" => .Some(.Storage)
+        _ => .None
+    }
+}
+
+/// Window identity and event kind come from the host, never from renderer JSON.
+pub fn App.route(app: App, req: Request) -> Route {
+    if req.kind is .Started | .Quitting { return .Handle }
+    if req.kind == .Activated && req.window.is_empty() { return .Handle }
+    if !app.has_window(req.window) { return .Reject(denied()) }
+    if req.kind == .Control {
+        let value = req.decode<str>() ?? return .Reject(invalid())
+        if !valid_control(app, req.window, req.name, value, true) { return .Reject(invalid()) }
+        return .Handle
+    }
+    if req.kind != .Invoke { return .Handle }
+    if !identifier(req.name) { return .Reject(invalid()) }
+    if req.data.len() > MAX_REQUEST { return .Reject(error("too_large", "Request exceeds 1 MiB.")) }
+    if !(valid_json(req.data) ?? false) { return .Reject(invalid()) }
+    for w in app.windows {
+        if w.id != req.window { continue }
+        if req.name.starts_with("cap.") {
+            let .Some(grant) = native_grant(req.name) else { return .Reject(denied()) }
+            if !w.permissions.contains(grant) { return .Reject(denied()) }
+            return native_route(req) ?? .Reject(invalid())
+        }
+        if w.commands.contains(req.name) { return .Handle }
+    }
+    .Reject(denied())
+}

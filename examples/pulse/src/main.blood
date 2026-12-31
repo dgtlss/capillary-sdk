@@ -1,0 +1,50 @@
+namespace app
+
+@derive(std.Json)
+pub struct Votes { prompt: str = "Ready for the next topic?", count: u64 = 0 }
+
+@derive(std.Json)
+pub struct State { topic: str = "Planning", votes: Votes = Votes {} }
+
+pub fn start() -> State { State {} }
+
+pub fn configure() -> capillary.App {
+    capillary.App { windows: [
+        capillary.Window {
+            title: "Pulse", width: 540, height: 370
+            commands: ["topic.set", "topic.read", "increment"], states: ["topic", "votes"]
+            toolbar: [capillary.Control { id: "topic", kind: "text", label: "Topic", state: "topic" }]
+        },
+        capillary.Window {
+            id: "display", title: "Now discussing", width: 420, height: 300
+            states: ["topic", "votes"]
+        }
+    ] }
+}
+
+// @command increment () -> u64
+// @command topic.read () -> str
+// @command topic.set str -> null
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply fails { std.json.Bad } {
+    if req.kind == .Started {
+        ui.publish("topic", state.topic)
+        ui.publish("votes", state.votes)
+    }
+    if req.kind == .Invoke && req.name == "increment" {
+        state.votes.count += 1
+        ui.publish("votes", state.votes)
+        return capillary.ok(state.votes.count)
+    }
+    if req.kind == .Invoke && req.name == "topic.read" { return capillary.ok(state.topic) }
+    if req.kind == .Control || (req.kind == .Invoke && req.name == "topic.set") {
+        let text = req.decode<str>()?
+        if text.len() > 256 || text.contains("\n") || text.contains("\r") || text.contains("\u{0}") {
+            return capillary.invalid()
+        }
+        state.topic = move text
+        state.votes.count = 0
+        ui.publish("topic", state.topic)
+        ui.publish("votes", state.votes)
+    }
+    capillary.empty()
+}

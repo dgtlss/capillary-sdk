@@ -1,0 +1,237 @@
+{
+  "capillary": "3.0.0",
+  "blood": "blood 0.0.26 (#2be6ca2d, store vintage #33f2e756)",
+  "os": "Windows-2022Server-10.0.20348-SP0",
+  "compiler": "clang version 19.1.5",
+  "summary": {
+    "readyMs": {
+      "median": 636.16245,
+      "min": 606.4264,
+      "max": 668.6167
+    },
+    "roundTripUs": {
+      "median": 274.0000000000582,
+      "min": 271.4000000000233,
+      "max": 281.30000000004657
+    },
+    "batchCommandUs": {
+      "median": 10.749999999989086,
+      "min": 10.531250000021828,
+      "max": 11.09375
+    },
+    "nativeNs": {
+      "median": 469.092,
+      "min": 466.085,
+      "max": 535.911
+    },
+    "release": {
+      "counter": {
+        "executableBytes": 567808,
+        "installedBytes": 832900,
+        "archiveBytes": 391823
+      },
+      "notes": {
+        "executableBytes": 623104,
+        "installedBytes": 891630,
+        "archiveBytes": 419217
+      },
+      "pace": {
+        "executableBytes": 567808,
+        "installedBytes": 843464,
+        "archiveBytes": 396711
+      },
+      "ink": {
+        "executableBytes": 628224,
+        "installedBytes": 1004621,
+        "archiveBytes": 516466
+      }
+    }
+  },
+  "native": [
+    {
+      "iterations": 100000,
+      "nsPerCall": 476.903
+    },
+    {
+      "iterations": 100000,
+      "nsPerCall": 535.911
+    },
+    {
+      "iterations": 100000,
+      "nsPerCall": 466.93
+    },
+    {
+      "iterations": 100000,
+      "nsPerCall": 468.257
+    },
+    {
+      "iterations": 100000,
+      "nsPerCall": 469.927
+    },
+    {
+      "iterations": 100000,
+      "nsPerCall": 489.18
+    },
+    {
+      "iterations": 100000,
+      "nsPerCall": 466.194
+    },
+    {
+      "iterations": 100000,
+      "nsPerCall": 466.085
+    },
+    {
+      "iterations": 100000,
+      "nsPerCall": 467.765
+    },
+    {
+      "iterations": 100000,
+      "nsPerCall": 474.659
+    }
+  ],
+  "warmup": {
+    "platform": "windows",
+    "readyMs": 609.979,
+    "result": {
+      "batchCommandUs": 10.812499999992724,
+      "batchSize": 32,
+      "calls": 1000,
+      "roundTripUs": 274.19999999995343
+    },
+    "windows": [
+      "main"
+    ]
+  },
+  "web": [
+    {
+      "platform": "windows",
+      "readyMs": 636.1516,
+      "result": {
+        "batchCommandUs": 11.09375,
+        "batchSize": 32,
+        "calls": 1000,
+        "roundTripUs": 272.9000000000233
+      },
+      "windows": [
+        "main"
+      ]
+    },
+    {
+      "platform": "windows",
+      "readyMs": 652.8264,
+      "result": {
+        "batchCommandUs": 10.750000000007276,
+        "batchSize": 32,
+        "calls": 1000,
+        "roundTripUs": 272.9000000000233
+      },
+      "windows": [
+        "main"
+      ]
+    },
+    {
+      "platform": "windows",
+      "readyMs": 636.1733,
+      "result": {
+        "batchCommandUs": 10.750000000007276,
+        "batchSize": 32,
+        "calls": 1000,
+        "roundTripUs": 272
+      },
+      "windows": [
+        "main"
+      ]
+    },
+    {
+      "platform": "windows",
+      "readyMs": 647.3143,
+      "result": {
+        "batchCommandUs": 10.812500000029104,
+        "batchSize": 32,
+        "calls": 1000,
+        "roundTripUs": 271.4000000000233
+      },
+      "windows": [
+        "main"
+      ]
+    },
+    {
+      "platform": "windows",
+      "readyMs": 660.3927,
+      "result": {
+        "batchCommandUs": 10.749999999970896,
+        "batchSize": 32,
+        "calls": 1000,
+        "roundTripUs": 275.5
+      },
+      "windows": [
+        "main"
+      ]
+    },
+    {
+      "platform": "windows",
+      "readyMs": 622.4475,
+      "result": {
+        "batchCommandUs": 10.78125,
+        "batchSize": 32,
+        "calls": 1000,
+        "roundTripUs": 275.0999999999767
+      },
+      "windows": [
+        "main"
+      ]
+    },
+    {
+      "platform": "windows",
+      "readyMs": 626.698,
+      "result": {
+        "batchCommandUs": 10.687499999985448,
+        "batchSize": 32,
+        "calls": 1000,
+        "roundTripUs": 274.4000000000233
+      },
+      "windows": [
+        "main"
+      ]
+    },
+    {
+      "platform": "windows",
+      "readyMs": 668.6167,
+      "result": {
+        "batchCommandUs": 10.718750000014552,
+        "batchSize": 32,
+        "calls": 1000,
+        "roundTripUs": 273.60000000009313
+      },
+      "windows": [
+        "main"
+      ]
+    },
+    {
+      "platform": "windows",
+      "readyMs": 606.4264,
+      "result": {
+        "batchCommandUs": 10.531250000021828,
+        "batchSize": 32,
+        "calls": 1000,
+        "roundTripUs": 281.30000000004657
+      },
+      "windows": [
+        "main"
+      ]
+    },
+    {
+      "platform": "windows",
+      "readyMs": 635.5527,
+      "result": {
+        "batchCommandUs": 10.718749999978172,
+        "batchSize": 32,
+        "calls": 1000,
+        "roundTripUs": 274.9000000000233
+      },
+      "windows": [
+        "main"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+namespace app
+
+pub struct State {}
+pub fn start() -> State { State {} }
+
+pub fn configure() -> capillary.App {
+    capillary.App {
+        windows: [capillary.Window {
+            title: "Bulletin", width: 520, height: 360, min_width: 360, min_height: 300
+            permissions: [.Process]
+        }]
+    }
+}
+
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply fails { std.json.Bad } {
+    capillary.empty()
+}

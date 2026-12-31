@@ -1,0 +1,71 @@
+namespace app
+
+priv fn padded(n: u64) -> str { if n < 10 { "0$n" } else { "$n" } }
+
+// A short, local incident replay. No clock, disk, or network dependency.
+priv fn sample() -> str {
+    let events: Vec<str> = [
+        "INFO   gateway    Listening on 127.0.0.1:8080",
+        "INFO   cluster    Registered worker 03 in eu-west-2",
+        "DEBUG  config     Loaded 12 routes from gateway.toml",
+        "INFO   queue      Subscribed to order.created",
+        "INFO   health     Ready · 3 healthy upstreams",
+        "DEBUG  cache      Warmed 184 product keys in 32 ms",
+        "INFO   gateway    GET /api/products?limit=24   200   18 ms",
+        "INFO   gateway    GET /api/cart               200    4 ms",
+        "DEBUG  session    Refreshed access token for user 819",
+        "INFO   gateway    POST /api/checkout          202   41 ms",
+        "INFO   orders     Reserved 3 items for order #1842",
+        "WARN   payments   Upstream latency above 500 ms",
+        "DEBUG  queue      Waiting for payment.authorized",
+        "ERROR  payments   Connection timeout · api.payments.test:443",
+        "WARN   orders     Holding order #1842 for retry",
+        "INFO   backoff    Retry 1 of 3 scheduled in 2 s",
+        "DEBUG  health     Probing alternate endpoint eu-west-1",
+        "INFO   payments   Connected to secondary upstream",
+        "INFO   orders     Payment authorized for order #1842",
+        "INFO   mailer     Queued receipt for delivery",
+        "INFO   gateway    GET /api/orders/1842        200    7 ms",
+        "DEBUG  cache      Invalidated 3 inventory entries",
+        "INFO   queue      Acknowledged 18 events · 0 pending",
+        "INFO   health     All systems healthy"
+    ]
+    let log = ""
+    for i in 0..350 {
+        let id = 1492 + i
+        let ms = 3 + (i * 37) % 103
+        let event = match i % 23 {
+            0 => "INFO   queue      Processed inventory update #$id"
+            5 => "DEBUG  cache      Product #$id refreshed in $ms ms"
+            7 => "WARN   metrics    Slow query · inventory lookup took ${ms + 370} ms"
+            13 => "INFO   health     Worker heartbeat · ${ms + 80} MiB resident"
+            19 => "DEBUG  session    Reclaimed $ms expired sessions"
+            _ => "INFO   gateway    GET /api/products/$id      200   $ms ms"
+        }
+        log.push("14:${padded(21 + i / 60)}:${padded(i % 60)}.${100 + (i * 541) % 900}  $event\n")
+    }
+    for i in 0..events.len() {
+        log.push("14:27:${padded(i + 1)}.${100 + (i * 337) % 900}  ${events[i]}\n")
+    }
+    move log
+}
+
+// Follow can be tried without a real writer. Only the sample changes, and
+// old records roll off so leaving the demonstration on cannot grow memory.
+priv fn tick(mut s: State) {
+    s.ticks += 1
+    let time = 14 * 3600 + 27 * 60 + 24 + s.ticks
+    let clock = "${padded((time / 3600) % 24)}:${padded((time / 60) % 60)}:${padded(time % 60)}"
+    let event = match s.ticks % 19 {
+        4 => "DEBUG  cache      Refreshed product index"
+        8 => "WARN   payments   Response time above 500 ms"
+        9 => "INFO   payments   Retry succeeded"
+        14 => "INFO   health     All systems healthy"
+        _ => "INFO   gateway    GET /api/orders/${1842 + s.ticks}        200    ${1 + s.ticks % 9} ms"
+    }
+    s.demo.push("$clock.000  $event\n")
+    if s.demo.len() > 65536 {
+        let split = s.demo.find_from("\n", 8192) ?? return
+        s.demo = s.demo[split + 1..].clone()
+    }
+}

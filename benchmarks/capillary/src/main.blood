@@ -1,0 +1,30 @@
+namespace app
+
+pub struct State { count: i64 = 0 }
+pub fn start() -> State { State {} }
+
+pub fn configure() -> capillary.App {
+    capillary.App {
+        windows: [capillary.Window {
+            title: "Counter", width: 480, height: 360, min_width: 320, min_height: 300
+            commands: ["read", "increment", "report"]
+        }]
+    }
+}
+
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply
+    needs { std.sys.Stdio } fails { std.json.Bad } {
+    if req.kind != .Invoke { return capillary.empty() }
+    match req.name {
+        "increment" => {
+            state.count += 1
+            return capillary.ok(state.count)
+        }
+        "report" => {
+            let result = req.decode<str>()?
+            std.sys.Stdio.write_out("BENCH $result\n") ?? return capillary.invalid()
+            return capillary.empty()
+        }
+        _ => return capillary.unknown()
+    }
+}

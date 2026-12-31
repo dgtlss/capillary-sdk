@@ -1,0 +1,113 @@
+name: Windows
+on:
+  workflow_dispatch:
+    inputs:
+      ink_signing_only:
+        description: Test only the signed Ink ZIP with real timestamps and save a test-only copy
+        type: boolean
+        default: false
+      test_timestamp:
+        description: Request real RFC 3161 timestamps for the disposable signing test
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(github.event_name == 'push' && '["launch"]' || inputs.ink_signing_only && '["signing"]' || '["core","desktop","packages","benchmark"]') }}
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: '1'
+      BLOOD_CPU: x86-64
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Prepare Blood and WebView2
+        shell: pwsh
+        run: |
+          $archive = "$env:RUNNER_TEMP\blood.zip"
+          Invoke-WebRequest https://github.com/anomalyco/blood/releases/download/v0.0.26/blood-0.0.26-windows-x86_64.zip -OutFile $archive
+          if ((Get-FileHash $archive).Hash -ne '99ce754484151e748bb0a02d67c5e2889c25ba56f1b1a805a28bc4d96d3f3cbb') { throw 'Bad Blood download' }
+          Expand-Archive $archive "$env:RUNNER_TEMP\blood"
+          "$env:RUNNER_TEMP\blood\bin" >> $env:GITHUB_PATH
+          python tools/windows_deps.py
+          $runtime = "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application"
+          if (!(Test-Path $runtime)) {
+            Invoke-WebRequest https://go.microsoft.com/fwlink/p/?LinkId=2124703 -OutFile "$env:RUNNER_TEMP\wv2.exe"
+            if ((Get-AuthenticodeSignature "$env:RUNNER_TEMP\wv2.exe").Status -ne 'Valid') { throw 'Invalid WebView2 installer' }
+            Start-Process "$env:RUNNER_TEMP\wv2.exe" -ArgumentList '/silent','/install' -Wait
+          }
+          Get-ChildItem $runtime
+      - name: Check Windows development tools
+        shell: cmd
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          blood --version || exit /b 1
+          clang --version
+          call capillary.cmd doctor || exit /b 1
+          if "${{ matrix.group }}"=="core" choco install nsis -y --no-progress || exit /b 1
+      - name: Exercise Authenticode with a disposable certificate
+        if: matrix.group == 'core' || matrix.group == 'signing'
+        env:
+          CAPILLARY_TEST_TIMESTAMP: ${{ inputs.test_timestamp || inputs.ink_signing_only }}
+          CAPILLARY_TEST_INK: ${{ inputs.ink_signing_only }}
+        shell: cmd
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          powershell.exe -NoProfile -NonInteractive -File tests\windows_signing.ps1 || exit /b 1
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: inputs.ink_signing_only
+        with:
+          name: ink-windows-test-signed
+          path: build/ink-signing
+          retention-days: 7
+          if-no-files-found: error
+      - name: Check release and launch the starter
+        if: matrix.group == 'launch'
+        shell: cmd
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          python tests\sdk_test.py || exit /b 1
+          call capillary.cmd sdk package || exit /b 1
+          set /p VERSION=<VERSION
+          call capillary.cmd sdk verify build\sdk\capillary-sdk-%VERSION%.zip || exit /b 1
+          call capillary.cmd smoke templates\basic --timeout 60 || exit /b 1
+      - name: Verify SDK and extracted applications
+        if: matrix.group != 'signing' && matrix.group != 'benchmark' && matrix.group != 'launch'
+        shell: cmd
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          python tools/verify.py --group ${{ matrix.group }} || exit /b 1
+      - name: Benchmark and package examples
+        if: matrix.group == 'benchmark'
+        shell: cmd
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          python tools/benchmark.py --budget benchmarks/budgets/windows-x64.json || exit /b 1
+          python capillary smoke examples/ink --snapshot build/ink.png || exit /b 1
+          python capillary smoke examples/pace --snapshot build/pace.png || exit /b 1
+      - name: Collect Windows examples
+        if: matrix.group == 'benchmark'
+        shell: pwsh
+        run: |
+          $out = New-Item -Type Directory build/windows-artifacts
+          foreach ($app in 'templates/basic', 'examples/ink', 'examples/pace') {
+            Copy-Item "$app/.capillary/release/*-windows-x64.zip" $out
+          }
+          Copy-Item build/benchmark-windows-*.json, build/ink.png, build/pace.png $out
+          if ((Get-ChildItem "$out/*.zip").Count -ne 3) { throw 'Missing example ZIP' }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: matrix.group == 'benchmark'
+        with:
+          name: capillary-windows-x64
+          path: build/windows-artifacts
+          retention-days: 7
+          if-no-files-found: error

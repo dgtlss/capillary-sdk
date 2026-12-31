@@ -1,0 +1,13 @@
+[
+  {
+    "result": {
+      "calls": 152000,
+      "iterations": 4750
+    },
+    "windows": [
+      "main"
+    ],
+    "readyMs": 322.446292,
+    "platform": "macos"
+  }
+]

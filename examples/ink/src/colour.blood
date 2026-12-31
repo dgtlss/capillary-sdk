@@ -1,0 +1,139 @@
+namespace app
+
+@derive(std.Json, Eq)
+pub struct Palette { name: str, colours: Vec<str> }
+
+pub fn collection() -> Vec<Palette> {
+    [
+        Palette { name: "Golden hour", colours: ["#182E35", "#30605D", "#77A696", "#F87745", "#FFE6AF"] },
+        Palette { name: "Rosewater", colours: ["#301E44", "#714573", "#CF7783", "#F6AB72", "#FFE8D0"] },
+        Palette { name: "Blue distance", colours: ["#0B204D", "#205799", "#65A7D5", "#E5F5EC", "#BCD8F2"] },
+        Palette { name: "Paper & ink", colours: ["#262624", "#656363", "#ADA699", "#C02E20", "#F2EDE1"] },
+        Palette { name: "Night ferry", colours: ["#0B1126", "#1C3157", "#466282", "#FFE199", "#8A8DBB"] },
+        Palette { name: "Citrus grove", colours: ["#15392D", "#317C44", "#93B055", "#FFA520", "#FFF6CB"] }
+    ]
+}
+
+priv fn digit(c: u8) -> Option<u32> {
+    if c >= '0' && c <= '9' { return .Some((c - '0').to_u32()) }
+    if c >= 'A' && c <= 'F' { return .Some((c - 'A').to_u32() + 10) }
+    if c >= 'a' && c <= 'f' { return .Some((c - 'a').to_u32() + 10) }
+    .None
+}
+
+priv fn parse_hex(text: str) -> Option<u32> {
+    if text.len() != 7 || text.byte(0) != '#' { return .None }
+    let n: u32 = 0
+    for i in 1..7 { n = n * 16 + digit(text.byte(i))? }
+    .Some(n)
+}
+
+priv fn hex(n: u32) -> str {
+    let result = "#"
+    let digits = "0123456789ABCDEF"
+    for i in 0..6 {
+        let value = (n >> ((5 - i) * 4).to_u32()) & 15
+        let pos = value.to_u64()
+        result.push(digits[pos..pos + 1])
+    }
+    result
+}
+
+pub fn normalize(colour: str) -> Option<str> { .Some(hex(parse_hex(colour)?)) }
+
+pub fn valid_palette(p: Palette) -> bool {
+    if p.name.trim().is_empty() || p.name.len() > 48 || p.colours.len() != 5 { return false }
+    for c in p.name.chars() { if c < 32 || c == 127 { return false } }
+    for colour in p.colours { if parse_hex(colour).is_none() { return false } }
+    true
+}
+
+// WCAG 2.2 relative luminance, using the sRGB transfer function.
+priv fn linear(n: u32) -> f64 {
+    let c = n.to_f64() / 255.0
+    if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).pow(2.4) }
+}
+
+priv fn luminance(rgb: u32) -> f64 {
+    0.2126 * linear(rgb >> 16) + 0.7152 * linear((rgb >> 8) & 255) + 0.0722 * linear(rgb & 255)
+}
+
+pub fn contrast(a: str, b: str) -> f64 {
+    let x = luminance(parse_hex(a) ?? 0)
+    let y = luminance(parse_hex(b) ?? 0)
+    (std.num.max(x, y) + 0.05) / (std.num.min(x, y) + 0.05)
+}
+
+priv fn channel(h: f64, s: f64, l: f64, offset: f64) -> u32 {
+    let v = offset + h / 30.0
+    let k = v - 12.0 * (v / 12.0).floor()
+    let a = s * std.num.min(l, 1.0 - l)
+    let wave = std.num.clamp(std.num.min(k - 3.0, 9.0 - k), -1.0, 1.0)
+    std.num.clamp(((l - a * wave) * 255.0).round(), 0.0, 255.0).to_u32()
+}
+
+priv fn hsl(h: f64, s: f64, l: f64) -> str {
+    hex(channel(h, s, l, 0.0) * 65536 + channel(h, s, l, 8.0) * 256 + channel(h, s, l, 4.0))
+}
+
+pub fn generate(seed: u64) -> Palette {
+    let h = (seed % 360).to_f64()
+    let spread = 10.0 + ((seed / 360) % 39).to_f64()
+    let sun = h + 155.0 + ((seed / 14040) % 50).to_f64()
+    let sat = 0.32 + ((seed / 702000) % 46).to_f64() / 100.0
+    Palette { name: "Untitled", colours: [
+        hsl(h, sat * 0.85, 0.14), hsl(h - spread, sat, 0.32),
+        hsl(h - spread * 1.8, sat * 0.84, 0.59), hsl(sun, 0.89, 0.61), hsl(sun + 22.0, 0.88, 0.88)
+    ] }
+}
+
+pub fn stylesheet(p: Palette) -> str {
+    let css = ":root {\n"
+    for i in 0..p.colours.len() { css.push("  --ink-${i + 1}: ${p.colours[i]};\n") }
+    css.push("}\n")
+    css
+}
+
+/// Import only the five custom properties that Ink exports. Never run input CSS.
+pub fn imported(css: str) -> Option<Palette> {
+    if css.len() > 65536 { return .None }
+    let colours = Vec.filled<str>(5, "")
+    for raw in css.lines() {
+        let line = raw.trim()
+        if !line.starts_with("--ink-") { continue }
+        let parts = line.split(":")
+        if parts.len() != 2 || !line.ends_with(";") { return .None }
+        let key = parts[0].trim()
+        if key.len() != 7 || key.byte(6) < '1' || key.byte(6) > '5' { return .None }
+        let index = (key.byte(6) - '1').to_u64()
+        if !colours[index].is_empty() { return .None }
+        let value = parts[1].trim()
+        colours[index] = normalize(value[0..value.len()-1].trim())?
+    }
+    let p = Palette { name: "Imported", colours }
+    if valid_palette(p) { .Some(move p) } else { .None }
+}
+
+test "hex input, luminance and contrast thresholds" {
+    assert normalize("#ff00ab") == .Some("#FF00AB")
+    for invalid in ["#FF00A", "#GG0000", "é12345", "rgb(0,0,0)", "#1234567"] {
+        assert normalize(invalid).is_none()
+    }
+    assert contrast("#000000", "#FFFFFF") == 21.0
+    assert contrast("#00AB45", "#00AB45") == 1.0
+    assert contrast("#777777", "#FFFFFF") < 4.5
+    assert contrast("#767676", "#FFFFFF") > 4.5
+    assert (contrast("#FF0000", "#FFFFFF") - 3.99847677).abs() < 0.00001
+}
+
+test "CSS round trips and ignores everything except validated colours" {
+    for seed in 0..256 {
+        let p = generate(seed * 99991)
+        assert valid_palette(p)
+        let loaded = imported(stylesheet(p)) ?? Palette { name: "", colours: [] }
+        assert loaded.colours == p.colours
+    }
+    assert imported("--ink-1: url(data:text/plain,x);").is_none()
+    assert imported("--ink-1: #111111;\n--ink-1: #222222;").is_none()
+    assert imported("").is_none()
+}

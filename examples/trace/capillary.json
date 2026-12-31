@@ -1,0 +1,10 @@
+{
+  "name": "Trace",
+  "id": "dev.capillary.trace",
+  "version": "0.1.0",
+  "trace": true,
+  "desktop": {
+    "documents": [{"extension":"log", "name":"Log file", "type":"public.log"}],
+    "drop": true
+  }
+}

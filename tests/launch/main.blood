@@ -1,0 +1,25 @@
+namespace app
+
+pub struct State { started: bool = false, report: str = "" }
+pub fn start() -> State { State {} }
+
+pub fn configure() -> capillary.App {
+    capillary.App { windows: [capillary.Window { title: "Launch Probe", commands: ["report"] }] }
+}
+
+// In this disposable app the only way to write the result is to complete the
+// full Started -> Ready -> renderer -> Invoke -> Quitting sequence.
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply
+    needs { std.sys.Fs, std.sys.Env } fails { std.json.Bad } {
+    if req.kind == .Started { state.started = true }
+    if req.kind == .Ready && state.started { ui.emit(req.window, "probe", "ready") }
+    if req.kind == .Invoke && req.name == "report" {
+        state.report = req.data.clone()
+        ui.quit()
+    }
+    if req.kind == .Quitting {
+        let path = std.sys.Env.var("PROBE_OUTPUT") ?? return capillary.invalid()
+        std.sys.Fs.write_atomic(path, state.report) ?? return capillary.error("io", "Could not save report.")
+    }
+    capillary.empty()
+}

@@ -1,0 +1,38 @@
+body:has(> .app-page) { color-scheme:light dark; background:Canvas; color:CanvasText; margin:0 }
+.app-page {
+  --accent:#2959cc;
+  --divider:light-dark(#d9dce6,#444650);
+  --secondary:light-dark(#535969,#b1b7c7);
+  color:CanvasText; background:Canvas;
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  overflow-wrap:anywhere; max-width:680px; margin:auto; padding:clamp(16px,4%,36px);
+}
+.app-page[data-accent=Teal] { --accent:#087264 }
+.app-page[data-accent=Plum] { --accent:#82399b }
+.app-page[data-accent=Rust] { --accent:#a63e21 }
+.app-page [data-block]+[data-block] { margin-top:16px }
+.app-page h2 { margin:0; font-size:1.55em; line-height:1.22; letter-spacing:-.03em }
+.app-page p,.app-page [role=status] { margin:0; color:var(--secondary); white-space:pre-wrap }
+.app-page [role=status]:not(:empty) { margin-top:12px; font-size:.9em }
+.app-page label { font:inherit; color:inherit }
+.app-page ul { list-style:none; padding:0; margin:5px 0 10px }
+.app-page li { border-bottom:1px solid var(--divider) }
+.app-page li label,.app-page form,.app-page .stepper { display:flex; gap:8px; align-items:center }
+.app-page li label { padding:7px 0 }
+.app-page input[type=checkbox] { flex:none; width:17px; height:17px; margin:0; accent-color:var(--accent) }
+.app-page input:checked+span { color:var(--secondary); text-decoration:line-through }
+.app-page input:not([type=checkbox]),.app-page textarea {
+  box-sizing:border-box; font:inherit; min-width:0; width:100%; color:inherit; background:transparent;
+  border:1px solid var(--divider); border-radius:7px; padding:6px 9px;
+}
+.app-page textarea { display:block; margin-top:6px; resize:vertical; min-height:90px }
+.app-page button,.app-page button:hover:not(:disabled) {
+  cursor:pointer; font:inherit; font-weight:550; background:var(--accent); color:white;
+  white-space:normal; border:0; padding:7px 13px; border-radius:7px; max-width:100%;
+}
+.app-page button:hover:not(:disabled) { filter:brightness(1.12) }
+.app-page :focus-visible { outline:2px solid light-dark(var(--accent),#aac2ff); outline-offset:2px }
+.app-page .stepper { flex-wrap:wrap }
+.app-page .stepper strong { margin-right:auto }
+.app-page output { font-variant-numeric:tabular-nums; min-width:2ch; text-align:center }
+.app-page form button { flex:none; white-space:nowrap }

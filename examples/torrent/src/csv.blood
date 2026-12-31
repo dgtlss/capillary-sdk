@@ -1,0 +1,121 @@
+namespace app
+
+priv const CSV_STEP_BYTES: u64 = 4194304
+priv const CSV_RECORD_BYTES: u64 = 65536
+priv const CSV_ROWS: u64 = 10000000
+priv const CSV_COLUMNS: u64 = 128
+
+pub struct CsvIndex {
+    columns: Vec<str> = []
+    // After the header, row i occupies [offsets[i], offsets[i+1]).
+    // The last boundary is also where the next read starts.
+    offsets: Vec<u64> = []
+    done: bool = false
+}
+
+// A zero width decodes fields. Otherwise only check the width and advance,
+// without allocating strings. Return bytes consumed, or zero for an open
+// quoted field at the end of a block. Blocks always end on LF or at EOF.
+priv fn csv_record(data: [u8], width: u64, mut cells: Vec<str>) -> Option<u64> {
+    let pos: u64 = 0
+    let count: u64 = 0
+    while true {
+        count += 1
+        if count > CSV_COLUMNS { return .None }
+        let start = pos
+        let end = pos
+        let escaped = false
+        if pos < data.len && data[pos] == '"' {
+            pos += 1
+            start = pos
+            while true {
+                end = std.bytes.find_byte(data, pos, data.len, '"')
+                if end == data.len { return .Some(0) }
+                pos = end + 1
+                if pos == data.len || data[pos] != '"' { break }
+                escaped = true
+                pos += 1
+            }
+        } else {
+            while pos < data.len {
+                let b = data[pos]
+                if b == ',' || b == '\n' || b == '\r' { break }
+                if b == '"' { return .None }
+                pos += 1
+            }
+            end = pos
+        }
+        if pos > CSV_RECORD_BYTES { return .None }
+        if width == 0 {
+            let text = std.text.from_utf8_slice(data[start..end]) ?? return .None
+            if escaped { text = text.replace("\"\"", "\"") }
+            cells.push(move text)
+        }
+        if pos == data.len { break }
+        let sep = data[pos]
+        pos += 1
+        if sep == ',' { continue }
+        if sep == '\r' {
+            if pos == data.len || data[pos] != '\n' { return .None }
+            pos += 1
+        } else if sep != '\n' { return .None }
+        break
+    }
+    if pos > CSV_RECORD_BYTES || (width != 0 && count != width) { return .None }
+    .Some(pos)
+}
+
+pub fn csv_cells(data: [u8]) -> Option<Vec<str>> {
+    if data.len == 0 || data.len > CSV_RECORD_BYTES { return .None }
+    let cells: Vec<str> = []
+    if csv_record(data, 0, mut cells)? != data.len { return .None }
+    .Some(move cells)
+}
+
+pub fn csv_step(mut index: CsvIndex, fd: std.os.Fd, size: u64) -> bool needs { std.sys.Fs } {
+    if index.done { return true }
+    let first = index.offsets.is_empty()
+    let base: u64 = if first { 0 } else { index.offsets[index.offsets.len() - 1] }
+    if base >= size { return false }
+    let n = std.num.min(size - base, CSV_STEP_BYTES)
+    let block = std.bytes.Bytes.with_capacity(n)
+    let got = std.sys.Fs.read_at(fd, base, n, mut block) ?? return false
+    if got != n { return false }
+
+    // A physical LF is a UTF-8 boundary, even inside a quoted field.
+    // Re-read the incomplete logical record on the next step.
+    let eof = base + n == size
+    let limit = if eof { n } else { (std.bytes.rfind_byte(block, '\n') ?? return false) + 1 }
+    let data = block.view_range(0, limit)
+    std.bytes.validate_utf8(data) ?? return false
+    let pos: u64 = 0
+    if first {
+        // Only the file signature is special. Preserve U+FEFF in data rows.
+        if limit >= 3 && data[0] == 239 && data[1] == 187 && data[2] == 191 { pos = 3 }
+        if pos == limit { return false }
+        let header = csv_record(data[pos..], 0, mut index.columns) ?? return false
+        if header == 0 { return false }
+        pos += header
+        index.offsets.push(pos)
+    }
+    let width = index.columns.len()
+    while pos < limit {
+        if index.offsets.len() > CSV_ROWS { return false }
+        let used = csv_record(data[pos..], width, mut index.columns) ?? return false
+        if used == 0 { break }
+        pos += used
+        index.offsets.push(base + pos)
+    }
+    if pos < n && (eof || n - pos >= CSV_RECORD_BYTES) { return false }
+    if first && !eof {
+        // Estimate from complete records to avoid copying a large offsets
+        // vector during later steps. Leave room for shorter rows.
+        let estimate = std.num.min(CSV_ROWS, size / (pos / index.offsets.len()))
+        let capacity = std.num.min(CSV_ROWS, estimate + estimate / 8) + 1
+        if capacity > index.offsets.cap() {
+            index.offsets.reserve(capacity - index.offsets.len())
+        }
+    }
+    index.done = eof
+    true
+}

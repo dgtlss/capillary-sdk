@@ -1,0 +1,129 @@
+namespace search
+
+@derive(std.Json)
+pub struct Document { id: str, title: str = "", text: str }
+
+@derive(std.Json)
+pub struct Query { text: str, limit: u64 = 20, fuzzy: bool = false }
+
+@derive(std.Json)
+pub struct Highlight { text: str, r#match: bool }
+
+@derive(std.Json)
+pub struct Hit { id: str, title: str, score: u32, highlights: Vec<Highlight> }
+
+@derive(Show)
+pub struct Invalid { reason: str }
+
+@derive(Copy, std.Json)
+priv struct Posting { row: u32, weight: u32 }
+
+// Rows stay stable across edits. A removed row is empty and can be reused.
+// Only the documents and sorted posting lists need to be persisted.
+@derive(std.Json)
+priv struct Data {
+    docs: Vec<Document> = []
+    lists: Map<str, Vec<Posting>> = Map.new<str, Vec<Posting>>()
+}
+
+pub struct Index {
+    priv data: Data = Data {}
+    priv ids: Map<str, u32> = Map.new<str, u32>()
+    priv free: Vec<u32> = []
+}
+
+pub fn Index.new() -> Index { Index {} }
+pub fn Index.len(index: Index) -> u64 { index.ids.len() }
+
+priv fn valid(doc: Document) -> bool {
+    !doc.id.is_empty() && doc.id.len() <= 256 && doc.title.len() <= 1024 && doc.text.len() <= 262144
+}
+
+// Return original byte offsets. Lowercasing can change the byte length.
+priv fn tokens(text: str, visit: (str, u64, u64) -> bool) {
+    let at: u64 = 0
+    while at < text.len() {
+        let start = at
+        while at < text.len() {
+            let c = std.text.decode_char(text, at)
+            if !std.text.is_alphanumeric(c.c) { break }
+            at += c.len
+        }
+        if at > start && !visit(std.text.lower(text[start..at]), start, at) { break }
+        if at < text.len() { at += std.text.decode_char(text, at).len }
+    }
+}
+
+priv fn lower_bound(list: [Posting], row: u32, start: u64) -> u64 {
+    let lo = start
+    let hi = list.len()
+    while lo < hi {
+        let mid = (lo + hi) / 2
+        if list[mid].row < row { lo = mid + 1 } else { hi = mid }
+    }
+    lo
+}
+
+priv fn add(mut list: Vec<Posting>, row: u32, weight: u32) {
+    if list.is_empty() || list[list.len() - 1].row < row {
+        list.push(Posting { row, weight })
+        return
+    }
+    let i = lower_bound(list, row, 0)
+    if list[i].row == row {
+        list[i].weight = std.num.min(7, list[i].weight + weight)
+    } else {
+        list.insert_copy(i, Posting { row, weight }) ?? return
+    }
+}
+
+priv fn add_field(mut data: Data, row: u32, text: str, weight: u32) {
+    tokens(text) { term, start, end =>
+        if end - start > 96 { return true }
+        let key = data.lists.ensure_str(term, [])
+        data.lists.with_value_mut(key) { mut list => add(mut list, row, weight) }
+        true
+    }
+}
+
+priv fn drop_field(mut lists: Map<str, Vec<Posting>>, row: u32, text: str) {
+    tokens(text) { term, start, end =>
+        if end - start > 96 { return true }
+        let .Some(key) = lists.index_of_str_opt(term) else { return true }
+        let list = lists.values_view()[key]
+        let i = lower_bound(list, row, 0)
+        if i < list.len() && list[i].row == row {
+            lists.with_value_mut(key) { mut values => let _ = values.remove_copy(i) ?? return }
+            if lists.values_view()[key].is_empty() { let _ = lists.remove(term) }
+        }
+        true
+    }
+}
+
+pub fn Index.remove(mut index: Index, id: str) -> bool {
+    let .Some(row) = index.ids.remove(id) else { return false }
+    let doc = index.data.docs[row.to_u64()]
+    drop_field(mut index.data.lists, row, doc.title)
+    drop_field(mut index.data.lists, row, doc.text)
+    index.data.docs[row.to_u64()] = Document { id: "", text: "" }
+    index.free.push(row)
+    true
+}
+
+/// Validate the whole batch before mutation. Later documents with the same ID replace earlier ones.
+pub fn Index.index(mut index: Index, move docs: Vec<Document>) -> u64 fails { Invalid } {
+    if index.len() + docs.len() > std.u32.MAX.to_u64() { fail Invalid { reason: "Too many documents" } }
+    for doc in docs {
+        if !valid(doc) { fail Invalid { reason: "Invalid search document" } }
+    }
+    for doc in move docs {
+        let _ = index.remove(doc.id)
+        let row = index.free.pop() ?? index.data.docs.len().to_u32()
+        index.ids.insert(doc.id.clone(), row)
+        add_field(mut index.data, row, doc.title, 4)
+        add_field(mut index.data, row, doc.text, 1)
+        if row.to_u64() == index.data.docs.len() { index.data.docs.push(move doc) }
+        else { index.data.docs[row.to_u64()] = move doc }
+    }
+    index.len()
+}

@@ -1,0 +1,14 @@
+const check = (pass, message) => { if (!pass) throw new Error(message); };
+const failure = promise => promise.then(() => "unexpected success", error => error.code);
+const seen = [];
+const first = capillary.compute("primes", 1000000, { onProgress: n => seen.push(n) });
+const second = capillary.compute("primes", 100000, { priority: "high" });
+check(await capillary.invoke("ping") === "pong", "Session unavailable");
+check(await first === 78498 && await second === 9592, "Incorrect prime count");
+check(seen.at(-1) === 100, "Missing completion");
+const cancelled = capillary.compute("primes", 10000000);
+cancelled.cancel();
+check(await failure(cancelled) === "cancelled", "Cancellation failed");
+check(await failure(capillary.compute("ping", null)) === "forbidden", "Accepted a serial command");
+check(await failure(capillary.compute("primes", "x".repeat(65))) === "too_large", "Ignored input limit");
+check(await failure(capillary.compute("primes", -1)) === "invalid_argument", "Invalid input accepted");

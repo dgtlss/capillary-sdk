@@ -1,0 +1,145 @@
+:root {
+  color-scheme:light dark;
+  --bg:light-dark(#f6f8fc,#12151c);
+  --paper:light-dark(#fff,#1c202a);
+  --ink:light-dark(#182135,#f0f3fc);
+  --sub:light-dark(#58667e,#a5b2c9);
+  --line:light-dark(#dce2ed,#343c4d);
+  --blue:light-dark(#244fc7,#9cbbff);
+  --quiet:light-dark(#eff3fe,#283652);
+  --error:light-dark(#a8302c,#ffaa9e);
+  --download:light-dark(#4265dc,#7b9bff);
+  --feed:light-dark(#1f978a,#51cbb6);
+  font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+  color:var(--ink);
+  background:var(--bg);
+}
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+body,h1,h2 { margin:0 }
+.wrap { max-width:1120px; width:91%; margin:auto }
+main { padding:34px 0 60px }
+header { background:var(--paper); border-bottom:1px solid var(--line) }
+header .wrap { min-height:70px }
+.row,.brand,#session,nav,#issue,#metrics { display:flex; gap:12px; align-items:center }
+.row { justify-content:space-between }
+.brand { font-size:19px; letter-spacing:-.5px; font-weight:680; gap:8px }
+.brand span { color:var(--sub); font-weight:450 }
+h1 { font-size:28px; letter-spacing:-.9px; font-weight:650 }
+h2 { font-size:18px; letter-spacing:-.3px; font-weight:620 }
+p,small { color:var(--sub) }
+small { display:block; font-size:13px }
+.title { margin-bottom:16px }
+.panel,dialog { color:inherit; background:var(--paper); border:1px solid var(--line); border-radius:14px; box-shadow:0 2px 4px #15275b06 }
+#login,dialog { max-width:415px; width:100%; padding:32px }
+#login { margin:10vh auto 0 }
+#login small,dialog button { margin-top:18px }
+#login label { display:block; margin-top:25px }
+#login input,#login button { width:100%; margin-top:9px; height:42px }
+#login button { margin-top:16px }
+dialog::backdrop { background:#11234677 }
+input,button,textarea { color:inherit; font:inherit; background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:7px 12px; min-width:0 }
+input { width:100% }
+label,button { font-weight:550; font-size:13px }
+button { cursor:pointer; white-space:nowrap }
+button:hover { background:var(--quiet); color:var(--blue) }
+button:disabled { opacity:.6; cursor:wait }
+.primary { color:white; background:#325bdd; border-color:#3054c4 }
+.primary:hover { color:white; background:#2145bd }
+.quiet,nav button { background:none; border-color:transparent }
+:focus-visible { outline:3px solid var(--blue); outline-offset:2px }
+#search { width:min(42%,260px) }
+#issue { padding:16px; margin-bottom:14px; align-items:end; flex-wrap:wrap }
+#issue label:first-child { flex:1 1 190px }
+#issue input { display:block; margin-top:4px }
+#seats { width:112px }
+.activity { padding:22px 26px 18px }
+#metrics { gap:8%; align-items:start }
+#metrics strong { font-size:26px; font-weight:620; letter-spacing:-.8px }
+#metrics small::before { content:""; display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:7px }
+#metrics div:first-child small::before { background:var(--download) }
+#metrics div:nth-child(2) small::before { background:var(--feed) }
+#metrics div:last-child small::before { display:none }
+#chart { margin-top:20px; display:grid; grid-template-columns:repeat(14,1fr); background:linear-gradient(var(--line) 1px,transparent 1px) 0 0/100% 40px; height:160px }
+#chart button { font-size:12px; color:var(--sub); padding:0; border:0; background:none; border-radius:4px }
+#chart button:hover,#chart button:focus-visible { background:var(--quiet) }
+#chart svg { display:block; margin:0 auto 6px; width:58%; height:120px }
+.download { fill:var(--download) }
+.feed { fill:var(--feed) }
+#detail { color:var(--sub); font-size:13px; text-align:center; min-height:1.5em }
+nav { flex-wrap:wrap; margin:23px 0; border-bottom:1px solid var(--line); gap:0 24px }
+nav button { border:none; border-bottom:2px solid transparent; border-radius:0; padding:12px 2px; color:var(--sub); font-size:14px }
+nav button[aria-current] { color:var(--blue); border-color:currentColor }
+#result { overflow:auto }
+table { border-collapse:collapse; width:100%; text-align:left; font-size:13px }
+td,th { padding:13px 17px; white-space:nowrap }
+th { font-size:12px; color:var(--sub); font-weight:550 }
+td { border-top:1px solid var(--line) }
+td:first-child { white-space:normal; overflow-wrap:anywhere; min-width:170px; font-weight:550 }
+td:last-child { text-align:right }
+td small { font-weight:400; font-size:12px; margin-top:3px }
+td button { font-size:12px; padding:6px 11px }
+a { color:var(--blue); text-decoration:none }
+a:hover { text-decoration:underline }
+#result p { padding:25px; text-align:center }
+#hint { font-size:13px }
+#error { text-align:center; font-weight:550 }
+#error,.danger { color:var(--error) }
+@media(max-width:680px) {
+  header .wrap { min-height:58px }
+  .brand { gap:4px; font-size:15px }
+  .brand svg { width:22px }
+  #session { gap:2px }
+  #session button { font-size:12px; padding:6px }
+  main { padding-top:22px }
+  h1 { font-size:22px }
+  h2 { font-size:16px }
+  #login { padding:22px }
+  .activity { padding:16px 11px 12px }
+  #metrics { justify-content:space-between; gap:5px }
+  #metrics small { font-size:11px }
+  #metrics small::before { margin-right:4px; width:7px; height:7px }
+  #metrics strong { font-size:18px }
+  #detail,.title small { font-size:12px }
+  #chart button { font-size:10px }
+  nav { margin:15px 0 18px; gap:0 14px }
+  #result { background:none; border:none; box-shadow:none }
+  table,tbody,tr { display:block }
+  thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(100%) }
+  tr { border:1px solid var(--line); border-radius:12px; margin-bottom:10px; background:var(--paper); padding:8px 14px }
+  td { display:flex; justify-content:space-between; border:0; padding:4px 0; white-space:normal; overflow-wrap:anywhere }
+  td:first-child { display:block; border-bottom:1px solid var(--line); padding:7px 0 11px; margin-bottom:6px }
+  td:not(:first-child)::before { content:attr(data-label); color:var(--sub); margin-right:10px }
+  td:has(button) { justify-content:flex-end }
+  td button { padding:8px 18px }
+}
+details { font:12px/1.5 ui-monospace,monospace; margin-top:4px; max-width:340px }
+summary { cursor:pointer; color:var(--sub) }
+#issued { font:13px ui-monospace,monospace }
+
+#newSettings { margin-bottom:14px }
+#settingsDialog,#rolloutDialog { max-width:min(520px,94vw); padding:24px }
+dialog form > label,textarea,dialog input { display:block; margin:12px 0 4px }
+dialog label input { margin-top:4px }
+dialog fieldset { margin:16px 0; border:1px solid var(--line); border-radius:8px; padding:12px }
+dialog legend { font-weight:600 }
+dialog textarea { width:100%; font:13px/1.6 ui-monospace,monospace; margin-top:4px; resize:vertical }
+dialog [role=alert] { color:var(--error) }
+#feedPath { overflow-wrap:anywhere }
+.buttons,.flag { display:flex; gap:8px; align-items:center }
+.buttons { justify-content:flex-end; flex-wrap:wrap }
+.flag { margin-bottom:8px }
+.flag label { display:flex; gap:4px; align-items:center }
+.flag button,.flag input,#addFlag { margin:0 }
+.flag input[type=checkbox] { min-width:24px; height:24px; accent-color:var(--blue) }
+@media(max-width:680px) {
+  td .buttons button { padding:6px 9px }
+  .flag { flex-wrap:wrap }
+  .flag input[type=text] { flex:1 0 110px }
+  #settingsDialog,#rolloutDialog { padding:16px }
+}
+@media(max-width:400px) {
+  #chart { grid-template-columns:repeat(7,1fr); height:240px }
+  #chart svg { height:80px }
+}

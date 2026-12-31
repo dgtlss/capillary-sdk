@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src $scripts; style-src '$style_hash'; img-src $images; base-uri 'none'; form-action 'none'">
+  <title>$title · Capillary documentation</title>
+  <link rel="icon" href="$mark">
+  <style>$style</style>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header>
+    <div class="layout">
+      <div class="brand">
+        <button type="button" id="menu" aria-label="Browse guides" aria-controls="guides" aria-expanded="false">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4h16M2 10h16M2 16h16"/></svg>
+        </button>
+        <a href="$home"><img src="$mark" width="31" height="31" alt="">Capillary</a>
+        <span>v$version</span>
+      </div>
+      <a class="browse" href="#guides">Guides</a>
+      <button type="button" id="search" aria-label="Search documentation" aria-haspopup="dialog">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5 5"/></svg>
+        <span>Search documentation</span><kbd>/</kbd>
+      </button>
+      <nav aria-label="Resources">
+        <a href="$install">Install SDK</a>
+        <a href="https://github.com/dgtlss/capillary-sdk">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+  <div class="layout">
+    <nav id="guides" aria-label="Guides">$menu</nav>
+    <main id="content" tabindex="-1">$guides</main>
+    <aside>$outlines</aside>
+  </div>
+  <dialog aria-label="Search documentation">
+    <div class="query">
+      <input type="search" aria-label="Search documentation" placeholder="Search guides, commands and examples" autocomplete="off" spellcheck="false">
+      <button type="button" id="close">Close</button>
+    </div>
+    <p role="status"></p>
+    <div id="results"></div>
+  </dialog>
+  $search_index
+  <script>$script</script>
+</body>
+</html>

@@ -1,0 +1,811 @@
+{
+  "workload": "ledger",
+  "date": "2026-12-31",
+  "macOS": "27.3",
+  "build": "26C5056a",
+  "cpu": "Apple M5",
+  "memoryBytes": 17179869184,
+  "versions": {
+    "python": "3.9.6",
+    "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+    "capillary": "Capillary 4.0.0",
+    "blood": "blood 0.0.26 (#26b18274, store vintage #33f2e756)",
+    "node": "v26.12.1",
+    "npm": "11.20.0",
+    "electron": "45.8.3",
+    "packager": "20.3.1",
+    "tauri": "2.13.1",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  },
+  "results": {
+    "capillary": {
+      "installedBytes": 308560,
+      "warmBuildMs": [
+        318.62,
+        365.88,
+        356.93
+      ],
+      "warmup": {
+        "readyMs": 341,
+        "roundTripUs": 102.0,
+        "hostBytes": 42091600,
+        "totalBytes": 77450192,
+        "helpers": [
+          [
+            "com.apple.WebKit.GPU",
+            12042936
+          ],
+          [
+            "com.apple.WebKit.WebContent",
+            18891520
+          ],
+          [
+            "com.apple.WebKit.Networking",
+            4424136
+          ]
+        ],
+        "queryUs": 1125.0,
+        "discardedLaunches": 0
+      },
+      "samples": [
+        {
+          "readyMs": 301,
+          "roundTripUs": 85.0,
+          "hostBytes": 41747584,
+          "totalBytes": 76549192,
+          "helpers": [
+            [
+              "com.apple.WebKit.GPU",
+              11960968
+            ],
+            [
+              "com.apple.WebKit.WebContent",
+              18383688
+            ],
+            [
+              "com.apple.WebKit.Networking",
+              4456952
+            ]
+          ],
+          "queryUs": 989.583,
+          "discardedLaunches": 0
+        },
+        {
+          "readyMs": 301,
+          "roundTripUs": 101.0,
+          "hostBytes": 47318120,
+          "totalBytes": 82512896,
+          "helpers": [
+            [
+              "com.apple.WebKit.GPU",
+              12075704
+            ],
+            [
+              "com.apple.WebKit.WebContent",
+              18612992
+            ],
+            [
+              "com.apple.WebKit.Networking",
+              4506080
+            ]
+          ],
+          "queryUs": 1072.917,
+          "discardedLaunches": 0
+        },
+        {
+          "readyMs": 276,
+          "roundTripUs": 87.0,
+          "hostBytes": 47236200,
+          "totalBytes": 82185216,
+          "helpers": [
+            [
+              "com.apple.WebKit.GPU",
+              11993760
+            ],
+            [
+              "com.apple.WebKit.WebContent",
+              18416384
+            ],
+            [
+              "com.apple.WebKit.Networking",
+              4538872
+            ]
+          ],
+          "queryUs": 968.75,
+          "discardedLaunches": 0
+        },
+        {
+          "readyMs": 273,
+          "roundTripUs": 102.0,
+          "hostBytes": 42255488,
+          "totalBytes": 78072712,
+          "helpers": [
+            [
+              "com.apple.WebKit.GPU",
+              12239448
+            ],
+            [
+              "com.apple.WebKit.WebContent",
+              19071720
+            ],
+            [
+              "com.apple.WebKit.Networking",
+              4506056
+            ]
+          ],
+          "queryUs": 1083.333,
+          "discardedLaunches": 0
+        },
+        {
+          "readyMs": 292,
+          "roundTripUs": 87.0,
+          "hostBytes": 41174096,
+          "totalBytes": 115248104,
+          "helpers": [
+            [
+              "com.apple.WebKit.GPU",
+              48136864
+            ],
+            [
+              "com.apple.WebKit.WebContent",
+              21463832
+            ],
+            [
+              "com.apple.WebKit.Networking",
+              4473312
+            ]
+          ],
+          "queryUs": 1000.0,
+          "discardedLaunches": 0
+        },
+        {
+          "readyMs": 302,
+          "roundTripUs": 87.0,
+          "hostBytes": 41256016,
+          "totalBytes": 76663832,
+          "helpers": [
+            [
+              "com.apple.WebKit.GPU",
+              12092088
+            ],
+            [
+              "com.apple.WebKit.WebContent",
+              18875184
+            ],
+            [
+              "com.apple.WebKit.Networking",
+              4440544
+            ]
+          ],
+          "queryUs": 1031.25,
+          "discardedLaunches": 0
+        },
+        {
+          "readyMs": 254,
+          "roundTripUs": 88.0,
+          "hostBytes": 42026088,
+          "totalBytes": 77466552,
+          "helpers": [
+            [
+              "com.apple.WebKit.GPU",
+              12206680
+            ],
+            [
+              "com.apple.WebKit.WebContent",
+              18760472
+            ],
+            [
+              "com.apple.WebKit.Networking",
+              4473312
+            ]
+          ],
+          "queryUs": 979.167,
+          "discardedLaunches": 0
+        },
+        {
+          "readyMs": 280,
+          "roundTripUs": 84.0,
+          "hostBytes": 41649232,
+          "totalBytes": 76647424,
+          "helpers": [
+            [
+              "com.apple.WebKit.GPU",
+              12059296
+            ],
+            [
+              "com.apple.WebKit.WebContent",
+              18416408
+            ],
+            [
+              "com.apple.WebKit.Networking",
+              4522488
+            ]
+          ],
+          "queryUs": 989.583,
+          "discardedLaunches": 0
+        },
+        {
+          "readyMs": 270,
+          "roundTripUs": 86.0,
+          "hostBytes": 41436264,
+          "totalBytes": 76368944,
+          "helpers": [
+            [
+              "com.apple.WebKit.GPU",
+              12059320
+            ],
+            [
+              "com.apple.WebKit.WebContent",
+              18400024
+            ],
+            [
+              "com.apple.WebKit.Networking",
+              4473336
+            ]
+          ],
+          "queryUs": 989.583,
+          "discardedLaunches": 0
+        }
+      ],
+      "summary": {
+        "readyMs": {
+          "median": 280,
+          "min": 254,
+          "max": 302
+        },
+        "roundTripUs": {
+          "median": 87.0,
+          "min": 84.0,
+          "max": 102.0
+        },
+        "hostBytes": {
+          "median": 41747584,
+          "min": 41174096,
+          "max": 47318120
+        },
+        "totalBytes": {
+          "median": 77466552,
+          "min": 76368944,
+          "max": 115248104
+        },
+        "queryUs": {
+          "median": 989.583,
+          "min": 968.75,
+          "max": 1083.333
+        },
+        "warmBuildMs": {
+          "median": 356.93,
+          "min": 318.62,
+          "max": 365.88
+        },
+        "installedBytes": 308560
+      }
+    },
+    "electron": {
+      "installedBytes": 262833485,
+      "warmBuildMs": [
+        1807.99,
+        1611.98,
+        1125.05
+      ],
+      "warmup": {
+        "readyMs": 1991,
+        "roundTripUs": 49.0,
+        "hostBytes": 55903912,
+        "totalBytes": 123736744,
+        "helpers": [
+          [
+            "Counter Helper",
+            34833416
+          ],
+          [
+            "Counter Helper",
+            7750448
+          ],
+          [
+            "Counter Helper (Renderer)",
+            25248968
+          ]
+        ],
+        "queryUs": 1348.958,
+        "discardedLaunches": 0
+      },
+      "samples": [
+        {
+          "readyMs": 310,
+          "roundTripUs": 53.0,
+          "hostBytes": 56198824,
+          "totalBytes": 99914336,
+          "helpers": [
+            [
+              "Counter Helper",
+              13059032
+            ],
+            [
+              "Counter Helper",
+              7144216
+            ],
+            [
+              "Counter Helper (Renderer)",
+              23512264
+            ]
+          ],
+          "queryUs": 1083.333,
+          "discardedLaunches": 0
+        },
+        {
+          "readyMs": 322,
+          "roundTripUs": 54.4,
+          "hostBytes": 56034960,
+          "totalBytes": 99897928,
+          "helpers": [
+            [
+              "Counter Helper",
+              12977088
+            ],
+            [
+              "Counter Helper",
+              7275336
+            ],
+            [
+              "Counter Helper (Renderer)",
+              23610544
+            ]
+          ],
+          "queryUs": 1206.25,
+          "discardedLaunches": 0
+        },
+        {
+          "readyMs": 322,
+          "roundTripUs": 54.4,
+          "hostBytes": 55772864,
+          "totalBytes": 98996784,
+          "helpers": [
+            [
+              "Counter Helper",
+              12633024
+            ],
+            [
+              "Counter Helper",
+              7111424
+            ],
+            [
+              "Counter Helper (Renderer)",
+              23479472
+            ]
+          ],
+          "queryUs": 1132.292,
+          "discardedLaunches": 0
+        },
+        {
+          "readyMs": 321,
+          "roundTripUs": 54.3,
+          "hostBytes": 55920272,
+          "totalBytes": 99635784,
+          "helpers": [
+            [
+              "Counter Helper",
+              12993496
+            ],
+            [
+              "Counter Helper",
+              7258952
+            ],
+            [
+              "Counter Helper (Renderer)",
+              23463064
+            ]
+          ],
+          "queryUs": 1230.208,
+          "discardedLaunches": 0
+        },
+        {
+          "readyMs": 355,
+          "roundTripUs": 57.6,
+          "hostBytes": 56215184,
+          "totalBytes": 100356656,
+          "helpers": [
+            [
+              "Counter Helper",
+              13386712
+            ],
+            [
+              "Counter Helper",
+              7275312
+            ],
+            [
+              "Counter Helper (Renderer)",
+              23479448
+            ]
+          ],
+          "queryUs": 1358.333,
+          "discardedLaunches": 0
+        },
+        {
+          "readyMs": 325,
+          "roundTripUs": 52.9,
+          "hostBytes": 55953088,
+          "totalBytes": 99668624,
+          "helpers": [
+            [
+              "Counter Helper",
+              12993496
+            ],
+            [
+              "Counter Helper",
+              7193368
+            ],
+            [
+              "Counter Helper (Renderer)",
+              23528672
+            ]
+          ],
+          "queryUs": 1123.958,
+          "discardedLaunches": 0
+        },
+        {
+          "readyMs": 296,
+          "roundTripUs": 53.8,
+          "hostBytes": 55953040,
+          "totalBytes": 99619448,
+          "helpers": [
+            [
+              "Counter Helper",
+              12927960
+            ],
+            [
+              "Counter Helper",
+              7209776
+            ],
+            [
+              "Counter Helper (Renderer)",
+              23528672
+            ]
+          ],
+          "queryUs": 1106.25,
+          "discardedLaunches": 0
+        },
+        {
+          "readyMs": 312,
+          "roundTripUs": 54.7,
+          "hostBytes": 55854760,
+          "totalBytes": 99340944,
+          "helpers": [
+            [
+              "Counter Helper",
+              12698584
+            ],
+            [
+              "Counter Helper",
+              7177008
+            ],
+            [
+              "Counter Helper (Renderer)",
+              23610592
+            ]
+          ],
+          "queryUs": 1128.125,
+          "discardedLaunches": 0
+        },
+        {
+          "readyMs": 302,
+          "roundTripUs": 55.6,
+          "hostBytes": 55707352,
+          "totalBytes": 99144432,
+          "helpers": [
+            [
+              "Counter Helper",
+              12665840
+            ],
+            [
+              "Counter Helper",
+              7226184
+            ],
+            [
+              "Counter Helper (Renderer)",
+              23545056
+            ]
+          ],
+          "queryUs": 1104.167,
+          "discardedLaunches": 0
+        }
+      ],
+      "summary": {
+        "readyMs": {
+          "median": 321,
+          "min": 296,
+          "max": 355
+        },
+        "roundTripUs": {
+          "median": 54.4,
+          "min": 52.9,
+          "max": 57.6
+        },
+        "hostBytes": {
+          "median": 55953040,
+          "min": 55707352,
+          "max": 56215184
+        },
+        "totalBytes": {
+          "median": 99635784,
+          "min": 98996784,
+          "max": 100356656
+        },
+        "queryUs": {
+          "median": 1128.125,
+          "min": 1083.333,
+          "max": 1358.333
+        },
+        "warmBuildMs": {
+          "median": 1611.98,
+          "min": 1125.05,
+          "max": 1807.99
+        },
+        "installedBytes": 262833485
+      }
+    },
+    "tauri": {
+      "installedBytes": 6445674,
+      "warmBuildMs": [
+        956.71,
+        612.1,
+        577.67
+      ],
+      "warmup": {
+        "readyMs": 580,
+        "roundTripUs": 179.0,
+        "hostBytes": 43320400,
+        "totalBytes": 90623096,
+        "helpers": [
+          [
+            "com.apple.WebKit.GPU",
+            11993760
+          ],
+          [
+            "com.apple.WebKit.WebContent",
+            30835600
+          ],
+          [
+            "com.apple.WebKit.Networking",
+            4473336
+          ]
+        ],
+        "queryUs": 645.833,
+        "discardedLaunches": 0
+      },
+      "samples": [
+        {
+          "readyMs": 331,
+          "roundTripUs": 154.0,
+          "hostBytes": 42075192,
+          "totalBytes": 85642288,
+          "helpers": [
+            [
+              "com.apple.WebKit.GPU",
+              12059368
+            ],
+            [
+              "com.apple.WebKit.WebContent",
+              27018032
+            ],
+            [
+              "com.apple.WebKit.Networking",
+              4489696
+            ]
+          ],
+          "queryUs": 656.25,
+          "discardedLaunches": 0
+        },
+        {
+          "readyMs": 393,
+          "roundTripUs": 200.0,
+          "hostBytes": 42140704,
+          "totalBytes": 84986952,
+          "helpers": [
+            [
+              "com.apple.WebKit.GPU",
+              11944680
+            ],
+            [
+              "com.apple.WebKit.WebContent",
+              26395464
+            ],
+            [
+              "com.apple.WebKit.Networking",
+              4506104
+            ]
+          ],
+          "queryUs": 750.0,
+          "discardedLaunches": 0
+        },
+        {
+          "readyMs": 352,
+          "roundTripUs": 152.0,
+          "hostBytes": 48415800,
+          "totalBytes": 91884616,
+          "helpers": [
+            [
+              "com.apple.WebKit.GPU",
+              11895480
+            ],
+            [
+              "com.apple.WebKit.WebContent",
+              27083616
+            ],
+            [
+              "com.apple.WebKit.Networking",
+              4489720
+            ]
+          ],
+          "queryUs": 645.833,
+          "discardedLaunches": 0
+        },
+        {
+          "readyMs": 352,
+          "roundTripUs": 153.0,
+          "hostBytes": 42550328,
+          "totalBytes": 86035480,
+          "helpers": [
+            [
+              "com.apple.WebKit.GPU",
+              12026480
+            ],
+            [
+              "com.apple.WebKit.WebContent",
+              26968928
+            ],
+            [
+              "com.apple.WebKit.Networking",
+              4489744
+            ]
+          ],
+          "queryUs": 656.25,
+          "discardedLaunches": 0
+        },
+        {
+          "readyMs": 409,
+          "roundTripUs": 168.0,
+          "hostBytes": 43009056,
+          "totalBytes": 85740424,
+          "helpers": [
+            [
+              "com.apple.WebKit.GPU",
+              11813512
+            ],
+            [
+              "com.apple.WebKit.WebContent",
+              26493744
+            ],
+            [
+              "com.apple.WebKit.Networking",
+              4424112
+            ]
+          ],
+          "queryUs": 687.5,
+          "discardedLaunches": 0
+        },
+        {
+          "readyMs": 336,
+          "roundTripUs": 142.0,
+          "hostBytes": 42714192,
+          "totalBytes": 89639984,
+          "helpers": [
+            [
+              "com.apple.WebKit.GPU",
+              11780792
+            ],
+            [
+              "com.apple.WebKit.WebContent",
+              30638920
+            ],
+            [
+              "com.apple.WebKit.Networking",
+              4506080
+            ]
+          ],
+          "queryUs": 604.167,
+          "discardedLaunches": 0
+        },
+        {
+          "readyMs": 343,
+          "roundTripUs": 143.0,
+          "hostBytes": 42484768,
+          "totalBytes": 89148392,
+          "helpers": [
+            [
+              "com.apple.WebKit.GPU",
+              11862736
+            ],
+            [
+              "com.apple.WebKit.WebContent",
+              30294856
+            ],
+            [
+              "com.apple.WebKit.Networking",
+              4506032
+            ]
+          ],
+          "queryUs": 604.167,
+          "discardedLaunches": 0
+        },
+        {
+          "readyMs": 262,
+          "roundTripUs": 149.0,
+          "hostBytes": 43156488,
+          "totalBytes": 87313408,
+          "helpers": [
+            [
+              "com.apple.WebKit.GPU",
+              12255928
+            ],
+            [
+              "com.apple.WebKit.WebContent",
+              27394912
+            ],
+            [
+              "com.apple.WebKit.Networking",
+              4506080
+            ]
+          ],
+          "queryUs": 593.75,
+          "discardedLaunches": 0
+        },
+        {
+          "readyMs": 312,
+          "roundTripUs": 142.0,
+          "hostBytes": 42992648,
+          "totalBytes": 86658024,
+          "helpers": [
+            [
+              "com.apple.WebKit.GPU",
+              12059320
+            ],
+            [
+              "com.apple.WebKit.WebContent",
+              27116384
+            ],
+            [
+              "com.apple.WebKit.Networking",
+              4489672
+            ]
+          ],
+          "queryUs": 604.167,
+          "discardedLaunches": 0
+        }
+      ],
+      "summary": {
+        "readyMs": {
+          "median": 343,
+          "min": 262,
+          "max": 409
+        },
+        "roundTripUs": {
+          "median": 152.0,
+          "min": 142.0,
+          "max": 200.0
+        },
+        "hostBytes": {
+          "median": 42714192,
+          "min": 42075192,
+          "max": 48415800
+        },
+        "totalBytes": {
+          "median": 86658024,
+          "min": 84986952,
+          "max": 91884616
+        },
+        "queryUs": {
+          "median": 645.833,
+          "min": 593.75,
+          "max": 750.0
+        },
+        "warmBuildMs": {
+          "median": 612.1,
+          "min": 577.67,
+          "max": 956.71
+        },
+        "installedBytes": 6445674
+      }
+    }
+  }
+}

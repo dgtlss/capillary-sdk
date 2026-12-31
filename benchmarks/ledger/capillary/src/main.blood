@@ -1,0 +1,51 @@
+namespace app
+
+pub struct State { categories: Vec<u32>, days: Vec<u32>, cents: Vec<u32> }
+
+@derive(std.Json)
+priv struct Query { category: u32, first: u32, end: u32 }
+
+pub fn start() -> State {
+    let rows = 1000000u64
+    let categories = Vec.with_capacity<u32>(rows)
+    let days = Vec.with_capacity<u32>(rows)
+    let cents = Vec.with_capacity<u32>(rows)
+    let seed = 42u64
+    for i in 0..rows {
+        seed = seed * 48271 % 2147483647
+        categories.push((seed % 16).to_u32())
+        seed = seed * 48271 % 2147483647
+        days.push((seed % 365).to_u32())
+        seed = seed * 48271 % 2147483647
+        cents.push((seed % 1000000 + 1).to_u32())
+    }
+    State { categories, days, cents }
+}
+
+pub fn configure() -> capillary.App {
+    capillary.App {
+        windows: [capillary.Window {
+            title: "Ledger", width: 480, height: 360, min_width: 320, min_height: 300
+            commands: ["read", "sum", "report"]
+        }]
+    }
+}
+
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply
+    needs { std.sys.Stdio, std.tasks.Tasks } fails { std.json.Bad } {
+    if req.kind != .Invoke { return capillary.empty() }
+    match req.name {
+        "sum" => {
+            let query = req.decode<Query>()?
+            let .Some(total) = dataset.sum_u32_parallel(state.categories.view_of(), state.days.view_of(),
+                state.cents.view_of(), query.category, query.first, query.end, dataset.Limits {}) else { return capillary.invalid() }
+            return capillary.ok(total)
+        }
+        "report" => {
+            let result = req.decode<str>()?
+            std.sys.Stdio.write_out("BENCH $result\n") ?? return capillary.invalid()
+            return capillary.empty()
+        }
+        _ => return capillary.unknown()
+    }
+}

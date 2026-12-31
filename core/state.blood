@@ -1,0 +1,158 @@
+namespace capillary
+
+priv fn state_key(key: str) -> bool { key.len() <= 54 && identifier(key) }
+
+@derive(std.Json)
+priv struct Entry { key: str, version: u64, json: str }
+
+@derive(std.Json)
+pub struct Store { priv entries: Vec<Entry> = [] }
+
+pub fn UI.publish<T: std.Json>(mut ui: UI, key: str, value: T) {
+    ui.effects.push(Effect { op: "publish", name: key.clone(), data: std.json.encode(value) })
+}
+
+pub fn App.read_state(app: App, store: Store, req: Request) -> Packet {
+    let key = req.decode<str>() ?? return reject(invalid())
+    for w in app.windows {
+        if w.id != req.window || !w.states.contains(key) { continue }
+        for item in store.entries {
+            if item.key == key { return reject(ok(item)) }
+        }
+        return reject(empty())
+    }
+    reject(denied())
+}
+
+priv fn controls(w: Window, group: Vec<Control>, item: Entry, mut ui: UI) -> bool {
+    for c in group {
+        if c.state != item.key { continue }
+        let value = std.json.decode<str>(item.json) ?? return false
+        ui.control(w.id, c.id, value)
+    }
+    true
+}
+
+priv fn bind_entry(w: Window, item: Entry, mut ui: UI) -> bool {
+    controls(w, w.controls, item, mut ui) && controls(w, w.toolbar, item, mut ui) && controls(w, w.sidebar, item, mut ui)
+        && controls(w, w.settings, item, mut ui)
+}
+
+pub fn App.bind(app: App, store: Store, window: str, mut ui: UI) {
+    for w in app.windows {
+        if w.id == window {
+            for item in store.entries { let _ = bind_entry(w, item, mut ui) }
+        }
+    }
+}
+
+// Compacted builds without renderer state grants only need control bindings.
+priv const STATE_PATCHES: bool = true
+
+// Encoded struct fields have a stable order. Walk both objects in lockstep
+// and copy only changed fields, preserving exact JSON numbers and escapes.
+// A change of shape or order needs a full replacement.
+priv fn changed_fields(old: str, next: str) -> str fails { std.json.Bad } {
+    if !old.starts_with("{") || !next.starts_with("{") { return "" }
+    let left: u64 = 1
+    let right: u64 = 1
+    let patch = "{"
+    while left < old.len() && right < next.len() {
+        if old.byte(left) == '}' && next.byte(right) == '}' {
+            patch.push("}")
+            return move patch
+        }
+        if old.byte(left) != '"' || next.byte(right) != '"' { return "" }
+        let a = left
+        let b = right
+        std.json.skip_value(old, mut left)?
+        std.json.skip_value(next, mut right)?
+        if left >= old.len() || right >= next.len() || old.byte(left) != ':' || next.byte(right) != ':'
+            || old[a..left] != next[b..right] { return "" }
+        left += 1
+        right += 1
+        let x = left
+        let y = right
+        std.json.skip_value(old, mut left)?
+        std.json.skip_value(next, mut right)?
+        if old[x..left] != next[y..right] {
+            if patch.len() > 1 { patch.push(",") }
+            patch.push(next[b..right])
+        }
+        if left < old.len() && right < next.len() && old.byte(left) == ',' && next.byte(right) == ',' {
+            left += 1
+            right += 1
+        }
+    }
+    ""
+}
+
+@derive(std.Json)
+priv struct Patch { key: str, version: u64, base: u64, patch: str }
+
+priv fn publication(items: Vec<Entry>, index: u64, item: Entry) -> str {
+    if STATE_PATCHES && index < items.len() {
+        let patch = changed_fields(items[index].json, item.json) ?? ""
+        if !patch.is_empty() && patch.len() + 24 < item.json.len() {
+            return std.json.encode(Patch {
+                key: item.key.clone(), version: item.version, base: items[index].version, patch
+            })
+        }
+    }
+    std.json.encode(item)
+}
+
+priv fn update(app: App, mut store: Store, e: Effect, mut ui: UI) -> bool {
+    if !state_key(e.name) || e.data.len() > 524288 { return false }
+    let item = Entry { key: e.name.clone(), version: 1, json: e.data.clone() }
+    let index = store.entries.len()
+    let size = item.json.len()
+    for i in 0..store.entries.len() {
+        if store.entries[i].key == item.key {
+            index = i
+            item.version = store.entries[i].version + 1
+        } else { size += store.entries[i].json.len() }
+    }
+    if size > MAX_REPLY || index >= 128 { return false }
+    let data = publication(store.entries, index, item)
+    let before = ui.effects.len()
+    let bytes: u64 = 0
+    for w in app.windows {
+        if w.states.contains(item.key) {
+            ui.effects.push(Effect {
+                op: "event", window: w.id.clone(), name: "cap.state.${item.key}", data: data.clone()
+            })
+            bytes += data.len()
+        }
+        if bytes > MAX_REPLY || !bind_entry(w, item, mut ui) || ui.effects.len() > 128 { return false }
+    }
+    if before == ui.effects.len() { return false }
+    if index == store.entries.len() { store.entries.push(move item) }
+    else { store.entries[index] = move item }
+    true
+}
+
+pub fn App.commit(app: App, mut store: Store, move reply: Reply, move ui: UI) -> Packet {
+    let publishing = false
+    for e in ui.effects { if e.op == "publish" { publishing = true } }
+    if !publishing || !reply.success { return app.finish(move reply, move ui) }
+    let next = store.clone()
+    let actions = UI.new()
+    let bytes: u64 = 0
+    for e in ui.effects {
+        if e.op == "publish" {
+            let before = actions.effects.len()
+            if !update(app, mut next, e, mut actions) { return reject(error("bad_state", "Invalid or undeclared state.")) }
+            for i in before..actions.effects.len() { bytes += actions.effects[i].data.len() }
+        } else {
+            actions.effects.push(e.clone())
+            bytes += e.data.len()
+        }
+        if bytes > MAX_REPLY { return reject(error("too_large", "State delivery exceeds 4 MiB.")) }
+    }
+    let packet = app.finish(move reply, move actions)
+    if packet.tag == 2 { store = move next }
+    move packet
+}
+
+pub fn Store.new() -> Store { Store {} }

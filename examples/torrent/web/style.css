@@ -1,0 +1,70 @@
+:root {
+  color-scheme: light dark;
+  --bg:#fff; --tint:#f6f7f7; --line:#e5e8e8; --text:#202827; --muted:#5d6866;
+  --green:#057663; --active:#ddf3ed; --warn:#8d4619; --warn-bg:#fff2df;
+  font:13px -apple-system, system-ui, sans-serif; background:var(--bg); color:var(--text);
+}
+@media(prefers-color-scheme:dark){
+  :root {--bg:#000; --tint:#101010; --line:#292929; --text:#f3f3f3; --muted:#aaa;
+    --green:#64d8bb; --active:#09372e; --warn:#ffcf80; --warn-bg:#352408}
+}
+* {box-sizing:border-box}
+[hidden],body.collapsed aside {display:none!important}
+body,main,aside {display:flex; margin:0; height:100vh; overflow:hidden}
+main,aside {flex-direction:column; min-width:0}
+button,input,select {font:inherit; background:none; color:inherit; border:0; border-radius:7px}
+button,select {cursor:pointer}
+button {display:flex; align-items:center; gap:7px; padding:0 11px; height:32px; font-weight:500; flex-shrink:0}
+button:hover:enabled {background:var(--line)}
+button:disabled {opacity:.48; cursor:default}
+button[aria-pressed=true],button[aria-current=true] {color:var(--green); background:var(--active)}
+button.primary,#open {background:#097663; color:white}
+button.primary:hover:enabled,#open:hover:enabled {background:#065747}
+:focus-visible {outline:2px solid var(--green); outline-offset:-2px}
+svg {width:17px; height:17px; flex:none; fill:none; stroke:currentColor; stroke-width:1.55; stroke-linejoin:round; stroke-linecap:round}
+aside {width:210px; background:var(--tint); border-right:1px solid var(--line); padding:0 14px}
+.brand,header,.tools,footer,.tools label,#notice {display:flex; align-items:center; gap:10px; flex-shrink:0}
+.brand,header {height:63px}
+.brand {font-size:19px; font-weight:650; letter-spacing:-.6px; padding:0 4px}
+.brand svg {width:28px; height:28px; stroke:none}
+#open {height:35px; margin-bottom:10px}
+#shortcut {margin-left:auto; font-size:12px; opacity:.86}
+nav,main,.space,#grid {flex:1}
+nav {overflow:auto; padding-bottom:15px}
+h2 {font-size:11px; font-weight:600; color:var(--muted); margin:22px 9px 7px; text-transform:uppercase; letter-spacing:.07em}
+#fields {float:right; font-variant-numeric:tabular-nums}
+nav button {width:100%; padding:0 9px; gap:10px; font-weight:450}
+nav span, h1,#kind,#notice span,.bar span {overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+nav i {font:13px ui-monospace,monospace; color:var(--muted); width:15px}
+#sources i {font-size:19px; color:inherit}
+.hint {padding:16px 8px; border-top:1px solid var(--line); font-size:12px; line-height:1.55; color:var(--muted)}
+header,.tools,footer,#notice {padding:0 20px}
+header {border-bottom:1px solid var(--line)}
+#sidebar {color:var(--muted); padding:6px; margin-left:-6px}
+h1 {font-size:17px; letter-spacing:-.35px; font-weight:600; margin:0}
+#kind {font-size:11px; color:var(--muted); padding:3px 7px; border:1px solid var(--line); border-radius:6px}
+#revert {margin-left:auto}
+.tools {height:60px}
+.tools label {position:relative; max-width:340px; flex:1; min-width:100px}
+.tools label svg {position:absolute; left:10px; color:var(--muted)}
+input {background:var(--bg); border:1px solid var(--line); height:33px}
+#search {padding:0 10px 0 34px; width:100%; min-width:0}
+#notice {background:var(--warn-bg); color:var(--warn); justify-content:space-between}
+#chart {display:flex; padding:0 20px 19px; gap:30px; align-items:center}
+#chart h2 {margin:0 0 7px}
+#field {display:block; font-size:16px; font-weight:600; width:138px; margin:0 0 6px -4px}
+small,footer {font-size:12px; color:var(--muted)}
+#bars {display:flex; flex:1; min-width:0; gap:18px; align-items:flex-end}
+.bar {flex:1; min-width:0; font-variant-numeric:tabular-nums}
+.bar span {display:block}
+.bar strong {display:block; margin:3px 0 9px; font-size:18px; font-weight:550}
+.bar div {height:5px; background:var(--line); border-radius:3px}
+.bar b {display:block; height:100%; border-radius:3px; background:var(--green)}
+#grid {min-height:0; border-block:1px solid var(--line); --cap-grid-padding:16px}
+.cap-grid-row .cap-grid-cell:first-child {color:var(--muted); font-variant-numeric:tabular-nums}
+footer {height:43px; font-variant-numeric:tabular-nums}
+#count {color:var(--text); font-weight:500}
+#changes,#progress {color:var(--green)}
+#jump {margin-left:5px; width:86px; height:26px; text-align:right; padding-right:8px}
+@media(max-width:950px) {aside {width:177px; padding:0 9px} #chart {gap:12px} #bars {gap:9px} header,.tools,footer {padding-inline:12px}}
+@media(max-height:600px) {.hint {display:none} .brand,header,.tools {height:48px} #chart {padding-bottom:12px}}

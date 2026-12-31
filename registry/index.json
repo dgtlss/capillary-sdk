@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "packages": [
+    {
+      "name": "paging",
+      "version": "1.0.0",
+      "description": "Count pages for a collection of records.",
+      "files": {
+        "package.blood": "c55543655e27e14e927be59039c704bf50c84a9f20b3d99895fb4bc746eda81c",
+        "paging.blood": "ed58d8bd6a5022c281be826fd4af8f92fd91b3d86703c854550f27590d0a1cad"
+      }
+    },
+    {
+      "name": "backoff",
+      "version": "1.0.0",
+      "description": "Compute bounded retry delays for background work.",
+      "files": {
+        "backoff.blood": "0467e241fa5fc0c2bd3c37414dbb9e61cdb42499976f6cbbbf6a28eb11f17d9d",
+        "package.blood": "99b52b79c4b5f89624fea383acc805c7a7bc5253c06ad75b864fb69196475437"
+      }
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Bulletin",
+  "id": "dev.capillary.jobs",
+  "version": "1.0.0",
+  "services": {"process": ["capillary-jobs"]}
+}

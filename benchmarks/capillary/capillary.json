@@ -1,0 +1,7 @@
+{
+  "name": "Counter",
+  "id": "dev.capillary.comparison.blood",
+  "profile": "compact",
+  "scalarReads": {"read": {"field": "count", "type": "i64"}},
+  "version": "0.1.0"
+}

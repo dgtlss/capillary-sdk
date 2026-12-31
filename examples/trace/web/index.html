@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Trace</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="main.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="document" viewBox="0 0 24 24"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M14 2v5h5M8 11h7m-7 4h7m-7 4h4"/></symbol>
+    <symbol id="glass" viewBox="0 0 20 20"><circle cx="8" cy="8" r="5.7"/><path d="m12.4 12.4 5 5"/></symbol>
+    <symbol id="up" viewBox="0 0 20 20"><path d="m5 12 5-5 5 5"/></symbol>
+    <symbol id="down" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></symbol>
+    <symbol id="lines" viewBox="0 0 20 20"><path d="M2 5h16M2 10h13a3 3 0 1 1 0 6h-4m2-2-2 2 2 2M2 15h5"/></symbol>
+    <symbol id="tail" viewBox="0 0 20 20"><path d="M3 4h7M3 9h5m-5 5h5m6-10v12m-4-4 4 4 4-4"/></symbol>
+    <symbol id="left" viewBox="0 0 20 20"><path d="m12 5-5 5 5 5"/></symbol>
+    <symbol id="right" viewBox="0 0 20 20"><path d="m8 5 5 5-5 5"/></symbol>
+    <symbol id="first" viewBox="0 0 20 20"><path d="M4 5v10m11-10-5 5 5 5"/></symbol>
+    <symbol id="last" viewBox="0 0 20 20"><path d="M16 5v10M5 5l5 5-5 5"/></symbol>
+    <symbol id="danger" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.6"/><path d="M10 6v5m0 3v.1"/></symbol>
+    <symbol id="warning" viewBox="0 0 20 20"><path d="M9 3a1.2 1.2 0 0 1 2 0l7 12a1.2 1.2 0 0 1-1 2H3a1.2 1.2 0 0 1-1-2ZM10 7v4m0 3v.1"/></symbol>
+    <symbol id="close" viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></symbol>
+  </svg>
+  <header>
+    <div class="source">
+      <svg aria-hidden="true"><use href="#document"/></svg>
+      <div><h1 id="name">Trace</h1><div id="size"></div></div>
+    </div>
+    <form role="search" id="search">
+      <svg aria-hidden="true"><use href="#glass"/></svg>
+      <input type="search" id="query" placeholder="Find in log" aria-label="Find exact text in log" title="Case-sensitive text · Enter for next, Shift-Enter for previous" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="512">
+      <button type="button" id="previous" aria-label="Previous match" title="Previous match (Shift-Enter)"><svg aria-hidden="true"><use href="#up"/></svg></button>
+      <button id="next" aria-label="Next match" title="Next match (Enter)"><svg aria-hidden="true"><use href="#down"/></svg></button>
+    </form>
+    <button id="wrap" aria-label="Wrap lines" aria-pressed="false" title="Wrap lines"><svg aria-hidden="true"><use href="#lines"/></svg></button>
+    <button id="follow" aria-pressed="false" title="Follow changes at the end of the log"><svg aria-hidden="true"><use href="#tail"/></svg><span>Follow</span></button>
+  </header>
+  <section id="overview" aria-label="Loaded window">
+    <span id="count"></span>
+    <button id="errors" title="Jump to next error in this window"><svg aria-hidden="true"><use href="#danger"/></svg><span></span></button>
+    <button id="warnings" title="Jump to next warning in this window"><svg aria-hidden="true"><use href="#warning"/></svg><span></span></button>
+    <span id="hint">Drop a log to open</span>
+    <span id="status" role="status"></span>
+    <button id="cancel" hidden>Cancel</button>
+  </section>
+  <div id="notice" hidden>
+    <span role="alert"></span>
+    <button id="retry">Retry</button>
+    <button id="demo">Open sample</button>
+    <button id="dismiss" aria-label="Dismiss"><svg aria-hidden="true"><use href="#close"/></svg></button>
+  </div>
+  <main tabindex="0" aria-label="Log contents">
+    <div id="rows"></div>
+    <p id="empty" hidden>This log is empty. Turn on Follow to watch for new entries.</p>
+  </main>
+  <footer>
+    <button id="start" aria-label="Start of file" title="Start of file"><svg aria-hidden="true"><use href="#first"/></svg></button>
+    <button id="before" aria-label="Previous window" title="Previous window"><svg aria-hidden="true"><use href="#left"/></svg></button>
+    <input id="position" type="range" aria-label="Position in file" min="0" max="1000" value="1000">
+    <button id="after" aria-label="Next window" title="Next window"><svg aria-hidden="true"><use href="#right"/></svg></button>
+    <button id="end" aria-label="End of file" title="End of file"><svg aria-hidden="true"><use href="#last"/></svg></button>
+    <span id="range"></span>
+  </footer>
+</body>
+</html>

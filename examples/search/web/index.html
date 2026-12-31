@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fieldbook</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="main.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Fieldbook</h1>
+      <button id="save" hidden>Save index</button>
+      <button id="reload" hidden>Reload</button>
+      <button id="add" class="primary">New note</button>
+    </header>
+    <section aria-label="Find notes">
+      <input id="query" aria-label="Search notes" type="search" placeholder="Search notes" value="tide" autofocus>
+      <label><input id="fuzzy" type="checkbox"> Match typos</label>
+    </section>
+    <p role="alert"></p>
+    <div class="status">
+      <output id="count"></output>
+      <span id="storage"></span>
+    </div>
+    <ol aria-label="Results"></ol>
+    <dialog aria-labelledby="heading">
+      <form>
+        <h2 id="heading">New note</h2>
+        <label>Title<input id="title" maxlength="90" required></label>
+        <label>Observation<textarea id="note" rows="5" maxlength="2000" required></textarea></label>
+        <footer>
+          <button id="cancel" type="button">Cancel</button>
+          <button class="primary">Add to index</button>
+        </footer>
+      </form>
+    </dialog>
+  </main>
+</body>
+</html>

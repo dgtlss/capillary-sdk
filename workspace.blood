@@ -1,0 +1,1 @@
+Workspace { toolchain: "0.0.26", members: ["core", "templates/basic/src", "bridge", "tools/inspect"] }

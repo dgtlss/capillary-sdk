@@ -1,0 +1,96 @@
+namespace bridge
+
+// Generated C declarations are the only interface a platform adapter needs.
+// The sink copies the borrowed slice synchronously. No Blood pointers escape.
+pub extern service Sink {
+    fn deliver(context: u64, tag: u32, bytes: [u8]) = "cap_deliver"
+}
+
+priv struct Session { config: capillary.App, state: app.State, store: capillary.Store = capillary.Store.new() }
+
+@export("cap_start")
+pub fn start(context: u64) -> u64 needs { Sink } {
+    let config = app.configure()
+    if config.validate() is .Some(problem) {
+        Sink.deliver(context, 0, problem)
+        return 0
+    }
+    let json = std.json.encode(config)
+    let .Ok(token) = std.hot.try_box_new_shared(Session { config, state: app.start() }) else { return 0 }
+    Sink.deliver(context, 0, json)
+    token
+}
+
+priv fn from_host(kind: u32, id: [u8], name: [u8], json: [u8]) -> Option<capillary.Request> {
+    if id.len() > 64 || name.len() > 64 || json.len() > capillary.MAX_REQUEST { return .None }
+    let event: capillary.Kind = match kind {
+        0 => .Invoke
+        1 => .Started
+        2 => .Ready
+        3 => .Focused
+        4 => .Blurred
+        5 => .Closed
+        6 => .Menu
+        7 => .Quitting
+        8 => .Activated
+        9 => .Control
+        _ => return .None
+    }
+    let window = std.text.from_utf8_slice(id) ?? return .None
+    let command = std.text.from_utf8_slice(name) ?? return .None
+    let data = std.text.from_utf8_slice(json) ?? return .None
+    .Some(capillary.Request { kind: event, window, name: command, data })
+}
+
+priv fn read_field(state: app.State, req: capillary.Request) -> Option<capillary.Reply> {
+    // SCALAR_READS
+    .None
+}
+
+@export("cap_call")
+pub fn call(token: u64, kind: u32, id: [u8], name: [u8], json: [u8], context: u64) -> bool {
+    // App handlers may declare standard Blood services. The renderer reaches
+    // them only through the authorized commands implemented by that app.
+    provide { std.sys.Host, Sink } {
+        let .Some(req) = from_host(kind, id, name, json) else {
+            Sink.deliver(context, 0, capillary.reject(capillary.invalid()).bytes)
+            return true
+        }
+        let .Some(packet) = std.hot.try_with_box_mut<Session, capillary.Packet>(token, { mut session =>
+            if req.kind == .Invoke && req.name == "cap.state.read" {
+                return session.config.read_state(session.store, req)
+            }
+            if req.kind == .Invoke && (req.name == "cap.batch" || req.name == "cap.values") {
+                let .Some(calls) = session.config.commands(req) else { return capillary.reject(capillary.denied()) }
+                let batch = capillary.Responses.new(req.name == "cap.values")
+                for item in calls {
+                    let ui = capillary.UI.new()
+                    let reply = if read_field(session.state, item) is .Some(value) { move value }
+                        else { app.handle(mut session.state, item, mut ui) ?? capillary.invalid() }
+                    if !batch.append(move reply, move ui) { return capillary.reject(capillary.invalid()) }
+                }
+                return session.config.complete(mut session.store, move batch)
+            }
+            match move session.config.route(req) {
+                .Reject(reason) => capillary.reject(reason)
+                .Native(action) => move action
+                .Handle => {
+                    if read_field(session.state, req) is .Some(reply) { return capillary.reject(reply) }
+                    let ui = capillary.UI.new()
+                    if req.kind == .Ready { session.config.bind(session.store, req.window, mut ui) }
+                    let reply = app.handle(mut session.state, req, mut ui) ?? capillary.invalid()
+                    session.config.commit(mut session.store, move reply, move ui)
+                }
+            }
+        }) else { return false }
+        if move packet.buffer is .Some(output) {
+            Sink.deliver(context, 3, output.name)
+            Sink.deliver(context, 4, output.data)
+        }
+        Sink.deliver(context, packet.tag, packet.bytes)
+        true
+    }
+}
+
+@export("cap_stop")
+pub fn stop(token: u64) -> bool { std.hot.try_box_drop<Session>(token) }

@@ -1,0 +1,32 @@
+namespace app
+
+pub struct State {
+    count: i64 = 0
+    enabled: bool = false
+    values: Vec<u32> = []
+    limit: u64 = 9007199254740991
+    overflow: u64 = 9007199254740992
+}
+
+pub fn configure() -> capillary.App {
+    capillary.App {
+        windows: [
+            capillary.Window {
+                title: "Scalar Probe"
+                commands: ["read", "enabled", "size", "limit", "overflow", "change"]
+            },
+            capillary.Window { id: "other", title: "Other", visible: false, commands: ["private"] }
+        ]
+    }
+}
+
+pub fn start() -> State { State {} }
+
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply fails { std.json.Bad } {
+    if req.kind != .Invoke { return capillary.empty() }
+    if req.name != "change" { return capillary.unknown() }
+    state.count = req.decode<i64>()?
+    state.enabled = true
+    state.values.push(1)
+    capillary.ok(state.count)
+}

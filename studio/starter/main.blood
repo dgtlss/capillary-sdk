@@ -1,0 +1,22 @@
+namespace app
+
+@derive(Copy)
+pub struct State {}
+pub fn start() -> State { State {} }
+
+pub fn configure() -> capillary.App {
+    capillary.App { windows: [WINDOW_DRAFT] }
+}
+
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply fails { std.json.Bad } {
+    if req.kind == .Control {
+        ui.emit(req.window, req.name, req.decode<str>()?)
+        return capillary.empty()
+    }
+    if req.kind == .Invoke { return capillary.unknown() }
+    capillary.empty()
+}
+
+test "generated window is valid" {
+    assert configure().validate() is .None
+}

@@ -1,0 +1,65 @@
+name: Desktop
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sdk:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            target: macos-arm64
+            sha256: d057a989731a975d68da322a5cee546b72dff5a0553ae9a7df0bf3cdbe2bf028
+          - os: ubuntu-24.04
+            target: linux-x86_64
+            sha256: 48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang libc6-dev pkg-config libwebkit2gtk-4.1-dev libjson-glib-dev xvfb xauth dbus-x11 fonts-dejavu-core
+      - name: Install Blood 0.0.26
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/blood"
+          cd "$RUNNER_TEMP/blood"
+          curl -fsSL --retry 3 -o blood.tar.gz "https://github.com/anomalyco/blood/releases/download/v0.0.26/blood-0.0.26-${{ matrix.target }}.tar.gz"
+          echo "${{ matrix.sha256 }}  blood.tar.gz" | shasum -a 256 -c -
+          tar xzf blood.tar.gz
+          echo "$PWD" >> "$GITHUB_PATH"
+      - name: Test framework, documentation and portable SDK
+        run: |
+          ./capillary doctor
+          tools/check-core.sh
+          python3 tests/cli_test.py
+          python3 tests/sdk_test.py
+          python3 tests/docs.py
+          node --test tests/*.test.mjs
+          ./capillary sdk package
+          ./capillary sdk verify "build/sdk/capillary-sdk-$(cat VERSION).zip"
+      - name: Run a new project from the extracted release
+        shell: bash
+        run: |
+          dest="$RUNNER_TEMP/capillary-release"
+          unzip -q "build/sdk/capillary-sdk-$(cat VERSION).zip" -d "$dest"
+          cd "$dest/capillary-sdk-$(cat VERSION)"
+          ./capillary new ../MyApp
+          ./capillary package ../MyApp
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            dbus-run-session -- xvfb-run -a ./capillary smoke ../MyApp --timeout 60
+          else
+            ./capillary smoke ../MyApp --timeout 60
+          fi

@@ -1,0 +1,6 @@
+{
+  "name": "Desktop Test",
+  "id": "dev.capillary.verify.desktop",
+  "version": "0.1.0",
+  "desktop": { "notifications": true, "notificationClicks": true }
+}

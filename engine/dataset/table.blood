@@ -1,0 +1,501 @@
+namespace dataset
+
+priv const SAFE: i64 = 9007199254740991
+
+priv struct Column {
+    name: str
+    numeric: bool = false
+    numbers: Vec<i64> = []
+    texts: Vec<str> = []
+    codes: Vec<u32> = []
+    low: i64 = 0
+    high: i64 = 0
+}
+
+priv struct View {
+    key: str = ""
+    ids: Vec<u32> = []
+    indexed: bool = false
+    sum_name: str = ""
+    sum: i64 = 0
+}
+
+pub struct Table {
+    priv columns: Vec<Column> = []
+    priv size: u64 = 0
+    priv view: View = View {}
+}
+
+pub fn Table.new() -> Table { Table {} }
+pub fn Table.len(t: Table) -> u64 { t.size }
+
+priv fn find(t: Table, name: str) -> Option<u64> {
+    for i in 0..t.columns.len() {
+        if t.columns[i].name == name { return .Some(i) }
+    }
+    .None
+}
+
+priv fn add(mut t: Table, move column: Column, size: u64) -> bool {
+    if size > 4294967295 || (!t.columns.is_empty() && size != t.size) ||
+       column.name.is_empty() || column.name.len() > 128 || t.columns.len() >= 128 ||
+       find(t, column.name) is .Some(_) { return false }
+    t.size = size
+    t.view = View {}
+    t.columns.push(move column)
+    true
+}
+
+pub fn Table.add_number(mut t: Table, name: str, move values: Vec<i64>) -> bool {
+    let size = values.len()
+    let low = if size == 0 { 0i64 } else { values[0] }
+    let high = low
+    for value in values {
+        low = std.num.min(low, value)
+        high = std.num.max(high, value)
+    }
+    if low < -SAFE || high > SAFE { return false }
+    add(mut t, Column { name: name.clone(), numeric: true, numbers: move values, low, high }, size)
+}
+
+pub fn Table.add_text(mut t: Table, name: str, move values: Vec<str>) -> bool {
+    let size = values.len()
+    add(mut t, Column { name: name.clone(), texts: move values }, size)
+}
+
+pub fn Table.add_labels(mut t: Table, name: str, move labels: Vec<str>, move codes: Vec<u32>) -> bool {
+    let size = codes.len()
+    for code in codes { if code.to_u64() >= labels.len() { return false } }
+    add(mut t, Column { name: name.clone(), texts: move labels, codes: move codes }, size)
+}
+
+@derive(std.Json)
+pub struct Filter { column: str, op: str, text: str = "", number: i64 = 0 }
+
+@derive(std.Json)
+pub struct Query {
+    filters: Vec<Filter> = []
+    sort: str = ""
+    direction: str = "asc"
+    sum: str = ""
+    offset: u64 = 0
+    limit: u64 = 50
+}
+
+priv fn narrow(mut ids: Vec<u32>, c: Column, f: Filter) -> bool {
+    if c.numeric {
+        match f.op {
+            "equal" => ids.retain { i => c.numbers[i.to_u64()] == f.number }
+            "greaterThan" => ids.retain { i => c.numbers[i.to_u64()] > f.number }
+            "lessThan" => ids.retain { i => c.numbers[i.to_u64()] < f.number }
+            _ => return false
+        }
+    } else {
+        if f.op != "text" && f.op != "contains" { return false }
+        let needle = std.text.lower(f.text)
+        if !c.codes.is_empty() {
+            let keep = Vec.with_capacity<bool>(c.texts.len())
+            for value in c.texts {
+                keep.push(if f.op == "text" { value == f.text } else { std.text.lower(value).contains(needle) })
+            }
+            ids.retain { i => keep[c.codes[i.to_u64()].to_u64()] }
+        } else if f.op == "text" {
+            ids.retain { i => c.texts[i.to_u64()] == f.text }
+        } else {
+            ids.retain { i => std.text.lower(c.texts[i.to_u64()]).contains(needle) }
+        }
+    }
+    true
+}
+
+// Stable counting sort over narrow ranges. Only row IDs move.
+priv fn counting(mut ids: Vec<u32>, width: u64, desc: bool, key: u32 -> u64) {
+    let cursor = Vec.filled<u64>(width, 0)
+    for id in ids { cursor[key(id)] += 1 }
+    let pos: u64 = 0
+    for i in 0..width {
+        let k = if desc { width - i - 1 } else { i }
+        let count = cursor[k]
+        cursor[k] = pos
+        pos += count
+    }
+    let out = Vec.filled<u32>(ids.len(), 0)
+    for id in ids {
+        let k = key(id)
+        out[cursor[k]] = id
+        cursor[k] += 1
+    }
+    ids = move out
+}
+
+priv fn order(mut ids: Vec<u32>, c: Column, desc: bool) {
+    if ids.len() < 2 { return }
+    if c.numeric && c.high - c.low < 1048576 {
+        counting(mut ids, (c.high - c.low + 1).to_u64(), desc) { id => (c.numbers[id.to_u64()] - c.low).to_u64() }
+        return
+    }
+    if !c.codes.is_empty() && c.texts.len() <= 65536 {
+        let keys = Vec.with_capacity<u64>(c.texts.len())
+        for i in 0..c.texts.len() { keys.push(i) }
+        keys.sort_by { a, b => c.texts[a].cmp(c.texts[b]) }
+        let rank = Vec.filled<u64>(keys.len(), 0)
+        for i in 1u64..keys.len() {
+            rank[keys[i]] = if c.texts[keys[i]] == c.texts[keys[i-1]] { rank[keys[i-1]] } else { i }
+        }
+        counting(mut ids, keys.len(), desc) { id => rank[c.codes[id.to_u64()].to_u64()] }
+        return
+    }
+    ids.sort_by { a, b =>
+        let x = if desc { b.to_u64() } else { a.to_u64() }
+        let y = if desc { a.to_u64() } else { b.to_u64() }
+        if c.numeric {
+            if c.numbers[x] == c.numbers[y] { a.cmp(b) } else { c.numbers[x].cmp(c.numbers[y]) }
+        } else {
+            let i = if c.codes.is_empty() { x } else { c.codes[x].to_u64() }
+            let j = if c.codes.is_empty() { y } else { c.codes[y].to_u64() }
+            if c.texts[i] == c.texts[j] { a.cmp(b) } else { c.texts[i].cmp(c.texts[j]) }
+        }
+    }
+}
+
+@derive(Copy)
+priv struct Totals { total: u64 = 0, sum: i64 = 0 }
+
+// Intersect predicates before scanning. Clip exclusive bounds before shifting
+// them so even i64.MIN and i64.MAX are valid inputs.
+priv const MIN_SAFE: i64 = -SAFE
+@derive(Copy)
+priv struct Bounds { low: i64 = MIN_SAFE, high: i64 = SAFE }
+
+@derive(Copy)
+priv struct Scan {
+    first: u64 = 0, second: u64 = 0, a: Bounds = Bounds {}, b: Bounds = Bounds {}
+    sum_index: u64 = 0, summing: bool, filtered: bool
+}
+
+priv fn constrain(mut b: Bounds, f: Filter) -> bool {
+    match f.op {
+        "equal" => {
+            b.low = std.num.max(b.low, f.number)
+            b.high = std.num.min(b.high, f.number)
+        }
+        "greaterThan" => b.low = std.num.max(b.low, std.num.min(f.number, SAFE) + 1)
+        "lessThan" => b.high = std.num.min(b.high, std.num.max(f.number, -SAFE) - 1)
+        _ => return false
+    }
+    true
+}
+
+@inline(always)
+priv fn mask(value: i64, b: Bounds) -> i64 {
+    let lower = if value >= b.low { 1i64 } else { 0i64 }
+    let upper = if value <= b.high { 1i64 } else { 0i64 }
+    lower * upper
+}
+
+priv fn scan(x: [i64], y: [i64], amounts: [i64], a: Bounds, b: Bounds) -> Totals {
+    assert x.len() == y.len()
+    let count = 0i64
+    let sum = 0i64
+    if amounts.is_empty() {
+        for i in 0..x.len() {
+            count = count.wrapping_add(mask(x[i], a) * mask(y[i], b))
+        }
+    } else {
+        assert x.len() == amounts.len()
+        for i in 0..x.len() {
+            let keep = mask(x[i], a) * mask(y[i], b)
+            count = count.wrapping_add(keep)
+            sum = sum.wrapping_add(amounts[i] * keep)
+        }
+    }
+    Totals { total: count.to_u64(), sum }
+}
+
+// None delegates to the normal ordered, checked query. Counts fit in u32.
+// Only skip sorting and per-row sum checks if every possible prefix is safe.
+priv fn plan(t: Table, q: Query) -> Option<Scan> {
+    if !q.sort.is_empty() && find(t, q.sort) is .None { return .None }
+    let sum_index = 0u64
+    if !q.sum.is_empty() {
+        let .Some(k) = find(t, q.sum) else { return .None }
+        let limit = SAFE / std.num.max(1i64, t.size.to_i64())
+        if !t.columns[k].numeric || t.columns[k].low < -limit || t.columns[k].high > limit { return .None }
+        sum_index = k
+    }
+    let summing = !q.sum.is_empty()
+    if q.filters.is_empty() { return .Some(Scan { sum_index, summing, filtered: false }) }
+
+    let .Some(first) = find(t, q.filters[0].column) else { return .None }
+    // With a single filter column, the second interval accepts every value.
+    let second = first
+    let a = Bounds {}
+    let b = Bounds {}
+    for f in q.filters {
+        let .Some(k) = find(t, f.column) else { return .None }
+        if !t.columns[k].numeric { return .None }
+        if k == first {
+            if !constrain(mut a, f) { return .None }
+        } else {
+            if second != first && second != k { return .None }
+            second = k
+            if !constrain(mut b, f) { return .None }
+        }
+    }
+    .Some(Scan { first, second, a, b, sum_index, summing, filtered: true })
+}
+
+priv fn partial(t: Table, p: Scan, lo: u64, hi: u64) -> Totals {
+    if !p.filtered {
+        let sum = 0i64
+        if p.summing {
+            for value in t.columns[p.sum_index].numbers[lo..hi] { sum = sum.wrapping_add(value) }
+        }
+        return Totals { total: hi - lo, sum }
+    }
+    let x = t.columns[p.first].numbers[lo..hi]
+    let y = t.columns[p.second].numbers[lo..hi]
+    if !p.summing { return scan(x, y, [], p.a, p.b) }
+    scan(x, y, t.columns[p.sum_index].numbers[lo..hi], p.a, p.b)
+}
+
+priv fn valid(q: Query) -> bool {
+    q.filters.len() <= 32 && q.limit <= 500 && (q.direction == "asc" || q.direction == "desc")
+}
+
+/// Invalid queries and sums with unsafe intermediate values return None.
+pub fn Table.query(mut t: Table, q: Query) -> Option<Page> {
+    if !valid(q) { return .None }
+    let key = "${std.json.encode(q.filters)}${std.json.encode(q.sort)}${q.direction}"
+    if key != t.view.key {
+        if q.limit == 0 && plan(t, q) is .Some(p) {
+            let result = partial(t, p, 0, t.size)
+            return .Some(page(t, q, result.total, result.sum))
+        }
+        let indexed = !q.filters.is_empty() || !q.sort.is_empty()
+        let ids: Vec<u32> = []
+        if indexed {
+            ids.reserve(t.size)
+            for i in 0..t.size { ids.push(i.to_u32()) }
+            for f in q.filters {
+                let .Some(k) = find(t, f.column) else { return .None }
+                if !narrow(mut ids, t.columns[k], f) { return .None }
+            }
+            if !q.sort.is_empty() {
+                let .Some(k) = find(t, q.sort) else { return .None }
+                order(mut ids, t.columns[k], q.direction == "desc")
+            }
+        }
+        t.view = View { key: move key, ids: move ids, indexed }
+    }
+    if !q.sum.is_empty() && q.sum != t.view.sum_name {
+        let .Some(k) = find(t, q.sum) else { return .None }
+        if !t.columns[k].numeric { return .None }
+        let values = t.columns[k].numbers
+        let sum: i64 = 0
+        if t.view.indexed {
+            for id in t.view.ids {
+                sum += values[id.to_u64()]
+                if sum < -SAFE || sum > SAFE { return .None }
+            }
+        } else {
+            for value in values {
+                sum += value
+                if sum < -SAFE || sum > SAFE { return .None }
+            }
+        }
+        t.view.sum = sum
+        t.view.sum_name = q.sum.clone()
+    }
+    let total = if t.view.indexed { t.view.ids.len() } else { t.size }
+    .Some(page(t, q, total, if q.sum.is_empty() { 0 } else { t.view.sum }))
+}
+
+@derive(std.Json)
+pub struct Cells { name: str, numbers: Vec<i64> = [], texts: Vec<str> = [] }
+
+@derive(std.Json)
+pub struct Page { total: u64, sum: i64, columns: Vec<Cells> = [] }
+
+priv fn page(t: Table, q: Query, total: u64, sum: i64) -> Page {
+    let start = std.num.min(total, q.offset)
+    let end = std.num.min(total, start + q.limit)
+    if t.view.indexed { return collect(t, total, sum, start, end, t.view.ids) }
+    collect(t, total, sum, start, end, [])
+}
+
+priv fn collect(t: Table, total: u64, sum: i64, start: u64, end: u64, ids: [u32]) -> Page {
+    let result = Page { total, sum }
+    for c in t.columns {
+        let cells = Cells { name: c.name.clone() }
+        for i in start..end {
+            let row = if ids.is_empty() { i } else { ids[i].to_u64() }
+            if c.numeric { cells.numbers.push(c.numbers[row]) }
+            else {
+                let j = if c.codes.is_empty() { row } else { c.codes[row].to_u64() }
+                cells.texts.push(c.texts[j].clone())
+            }
+        }
+        result.columns.push(move cells)
+    }
+    result
+}
+
+pub fn handle(mut table: Table, req: capillary.Request) -> capillary.Reply fails { std.json.Bad } {
+    let q = req.decode<Query>()?
+    let .Some(result) = table.query(q) else { return capillary.invalid() }
+    capillary.ok(result)
+}
+
+test "columns are validated before replacement" {
+    let t = Table.new()
+    assert !t.add_number("bad", [9007199254740992i64])
+    assert !t.add_labels("bad", ["x"], [1u32])
+    assert t.add_number("amount", [-2i64, 0, 7])
+    assert !t.add_text("name", ["a"])
+    assert !t.add_text("amount", ["a", "b", "c"])
+    assert t.len() == 3
+    assert t.query(Query { limit: 501 }) is .None
+    assert t.query(Query { direction: "down" }) is .None
+    assert t.query(Query { filters: [Filter { column: "amount", op: "contains" }] }) is .None
+}
+
+test "stable ascending and descending ordering across duplicate labels" {
+    let t = Table.new()
+    assert t.add_labels("city", ["York", "Bath", "York"], [0u32, 1, 2])
+    assert t.add_text("name", ["C", "A", "A"])
+    assert t.add_number("n", [5000000i64, -5000000, -5000000])
+    let q = Query { sort: "city", sum: "n" }
+    let .Some(first) = t.query(q) else { assert false; return }
+    assert t.view.ids == [1u32, 0, 2]
+    assert first.sum == -5000000
+    q.direction = "desc"
+    assert t.query(q) is .Some(_)
+    assert t.view.ids == [0u32, 2, 1]
+    q.sort = "n"
+    assert t.query(q) is .Some(_)
+    assert t.view.ids == [0u32, 1, 2]
+    q.sort = "name"
+    q.direction = "asc"
+    assert t.query(q) is .Some(_)
+    assert t.view.ids == [1u32, 2, 0]
+    q.offset = 1
+    q.limit = 1
+    let .Some(last) = t.query(q) else { assert false; return }
+    assert last.columns[0].texts[0] == "York"
+}
+
+test "empty matches, range predicates and checked sums" {
+    let t = Table.new()
+    assert t.add_number("amount", [9007199254740991i64, 1])
+    assert t.query(Query { sum: "amount" }) is .None
+    let q = Query { sum: "amount", filters: [Filter { column: "amount", op: "lessThan", number: 10 }] }
+    let .Some(one) = t.query(q) else { assert false; return }
+    assert one.sum == 1
+    q.filters.push(Filter { column: "amount", op: "greaterThan", number: 5 })
+    let .Some(empty) = t.query(q) else { assert false; return }
+    assert empty.total == 0 && empty.sum == 0
+}
+
+test "numeric totals preserve the previous page and its sum" {
+    let t = Table.new()
+    assert t.add_number("day", [0i64, 1, 1, 2, 3, 4, 5, 6, 7])
+    assert t.add_number("category", [1i64, 1, 2, 1, 1, 1, 2, 1, 1])
+    assert t.add_number("amount", [1i64, -20, 99, 3, 8, 7, 31, 1, -1])
+    let page_query = Query { sort: "amount", sum: "day", limit: 1 }
+    assert t.query(page_query) is .Some(_)
+    let key = t.view.key.clone()
+    let q = Query { filters: [
+        Filter { column: "day", op: "lessThan", number: 4 },
+        Filter { column: "category", op: "equal", number: 1 },
+        Filter { column: "day", op: "greaterThan", number: 0 },
+        Filter { column: "day", op: "lessThan", number: 6 }
+    ], sum: "amount", sort: "day", direction: "desc", offset: 99, limit: 0 }
+    let .Some(totals) = t.query(q) else { assert false; return }
+    assert totals.total == 3 && totals.sum == -9
+    assert totals.columns.len() == 3 && totals.columns[0].numbers.is_empty()
+    q.sum = ""
+    let .Some(count) = t.query(q) else { assert false; return }
+    assert count.total == 3 && count.sum == 0
+    assert t.view.key == key && t.view.sum_name == "day"
+    let .Some(cached) = t.query(page_query) else { assert false; return }
+    assert cached.columns[2].numbers == [-20i64] && cached.sum == 29
+    q.offset = 0
+    q.limit = 2
+    q.sum = "amount"
+    let .Some(rows) = t.query(q) else { assert false; return }
+    assert rows.total == totals.total && rows.sum == totals.sum
+    assert rows.columns[2].numbers == [8i64, 3]
+    q.limit = 0
+    q.filters.push(Filter { column: "amount", op: "greaterThan", number: 0 })
+    let .Some(three) = t.query(q) else { assert false; return }
+    assert three.total == 2 && three.sum == 11
+}
+
+test "numeric aggregate bounds handle extremes, contradictions and empty columns" {
+    let t = Table.new()
+    assert t.add_number("n", [-2i64, 0, 4])
+    let .Some(all) = t.query(Query { limit: 0, sum: "n" }) else { assert false; return }
+    assert all.total == 3 && all.sum == 2
+    let q = Query { limit: 0, sum: "n", filters: [
+        Filter { column: "n", op: "greaterThan", number: std.i64.MIN },
+        Filter { column: "n", op: "lessThan", number: std.i64.MAX },
+        Filter { column: "n", op: "equal", number: -2 }
+    ] }
+    let .Some(one) = t.query(q) else { assert false; return }
+    assert one.total == 1 && one.sum == -2
+    q.filters.push(Filter { column: "n", op: "equal", number: 0 })
+    let .Some(none) = t.query(q) else { assert false; return }
+    assert none.total == 0 && none.sum == 0
+    assert t.view.key.is_empty()
+    let empty = Table.new()
+    assert empty.add_number("n", [])
+    let .Some(zero) = empty.query(q) else { assert false; return }
+    assert zero.total == 0 && zero.sum == 0
+}
+
+test "unsafe running sums still fail in the requested order even if the final sum fits" {
+    let t = Table.new()
+    assert t.add_number("value", [SAFE, 1i64, -1])
+    assert t.add_number("key", [1i64, 1, 1])
+    let q = Query { limit: 0, sum: "value", filters: [Filter { column: "key", op: "equal", number: 1 }] }
+    assert t.query(q) is .None
+    q.sort = "value"
+    let .Some(ordered) = t.query(q) else { assert false; return }
+    assert ordered.sum == SAFE && ordered.total == 3
+    q.direction = "desc"
+    assert t.query(q) is .None
+    let negative = Table.new()
+    assert negative.add_number("value", [-SAFE, -1i64, 1])
+    assert negative.query(Query { limit: 0, sum: "value" }) is .None
+}
+
+test "aggregate-only validation and fallback filters" {
+    let t = Table.new()
+    assert t.add_number("n", [1i64, 2])
+    assert t.add_text("label", ["A", "B"])
+    assert t.query(Query { limit: 0, sort: "missing" }) is .None
+    assert t.query(Query { limit: 0, sum: "label" }) is .None
+    assert t.query(Query { limit: 0, direction: "down" }) is .None
+    assert t.query(Query { limit: 0, filters: [Filter { column: "n", op: "text" }] }) is .None
+    assert t.query(Query { limit: 0, filters: [Filter { column: "missing", op: "equal" }] }) is .None
+    let q = Query { limit: 0, sum: "n", filters: [Filter { column: "label", op: "text", text: "B" }] }
+    let .Some(row) = t.query(q) else { assert false; return }
+    assert row.total == 1 && row.sum == 2
+    for i in 0..32 { q.filters.push(Filter { column: "n", op: "greaterThan", number: 0 }) }
+    assert t.query(q) is .None
+}
+
+test "bridge totals keep the page response shape without building an index" {
+    let t = Table.new()
+    assert t.add_number("grams", [800i64, 250, 700])
+    let req = capillary.Request {
+        kind: .Invoke, window: "main", name: "parcels.query",
+        data: r#"{"filters":[{"column":"grams","op":"greaterThan","number":300}],"sum":"grams","limit":0}"#
+    }
+    let reply = handle(mut t, req) ?? capillary.invalid()
+    let config = capillary.App { windows: [capillary.Window { title: "Main" }] }
+    let packet = config.finish(move reply, capillary.UI.new())
+    assert packet.bytes == r#"{"ok":true,"value":{"total":2,"sum":1500,"columns":[{"name":"grams","numbers":[],"texts":[]}]}}"#
+    assert t.view.key.is_empty() && t.view.ids.is_empty()
+}

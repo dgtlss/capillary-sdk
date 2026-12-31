@@ -1,0 +1,46 @@
+namespace search
+
+// CCS1 + little-endian CRC32 + UTF-8 JSON. This is an app-private cache.
+// Use an app-owned path. The checksum detects accidental corruption.
+pub fn Index.save(index: Index, path: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let json = std.json.encode(index.data)
+    let bytes = std.bytes.Bytes.with_capacity(json.len() + 8)
+    bytes.push_str("CCS1")
+    bytes.push_u32_le(std.hash.crc32(json))
+    bytes.push_str(json)
+    std.sys.Fs.write(path, std.bytes.Bytes.into_vec(move bytes))?
+}
+
+pub fn load(path: str) -> Index needs { std.sys.Fs } fails { std.sys.IoError, Invalid } {
+    let bytes = std.sys.Fs.read(path)?
+    let reader = std.bytes.Reader.new(bytes)
+    let .Some(header) = reader.take(4) else { fail Invalid { reason: "Missing search header" } }
+    let .Some(crc) = reader.u32_le() else { fail Invalid { reason: "Missing search checksum" } }
+    let json = bytes[8..]
+    let magic: [u8] = "CCS1"
+    if header != magic || std.hash.crc32(json) != crc {
+        fail Invalid { reason: "Invalid search snapshot" }
+    }
+    let data = std.json.decode_bytes<Data>(json) ?? fail Invalid { reason: "Invalid search data" }
+    if data.docs.len() > std.u32.MAX.to_u64() { fail Invalid { reason: "Too many documents" } }
+    let index = Index { data }
+    for i in 0..index.data.docs.len() {
+        let doc = index.data.docs[i]
+        if doc.id.is_empty() && doc.title.is_empty() && doc.text.is_empty() {
+            index.free.push(i.to_u32())
+        } else {
+            if !valid(doc) || index.ids.contains(doc.id) { fail Invalid { reason: "Invalid stored document" } }
+            index.ids.insert(doc.id.clone(), i.to_u32())
+        }
+    }
+    for list in index.data.lists.values_view() {
+        for i in 0..list.len() {
+            let p = list[i]
+            if p.row.to_u64() >= index.data.docs.len() || index.data.docs[p.row.to_u64()].id.is_empty() ||
+               p.weight == 0 || p.weight > 7 || (i > 0 && p.row <= list[i - 1].row) {
+                fail Invalid { reason: "Invalid posting" }
+            }
+        }
+    }
+    index
+}

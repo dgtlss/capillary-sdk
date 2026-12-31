@@ -1,0 +1,158 @@
+namespace scene
+
+// Dense zero-based endpoints keep a 50,000-link request below the bridge limit.
+// Supplying xy preserves a hand-authored layout, including negative coordinates.
+@derive(std.Json)
+pub struct Graph { count: u64, edges: Vec<u64>, xy: Vec<i64> = [] }
+
+@derive(std.Json)
+pub struct Geometry {
+    xy: Vec<i64>, width: i64 = 168, height: i64 = 48
+    heads: Vec<u64>, next: Vec<u64>, workers: u64
+}
+
+priv struct Vertex { id: u64, neighbours: Vec<u64> = [] }
+@derive(Copy)
+priv struct Rank { id: u64, key: u64 }
+
+priv fn arrange(g: Graph) -> Vec<i64> needs { std.tasks.Tasks } {
+    let vertices: Vec<Vertex> = []
+    for i in 0..g.count { vertices.push(Vertex { id: i }) }
+    for j in 0..g.edges.len() / 2 {
+        let a = g.edges[2 * j]
+        let b = g.edges[2 * j + 1]
+        vertices[a].neighbours.push(b)
+        vertices[b].neighbours.push(a)
+    }
+    // Pack connected components together in breadth-first order.
+    let order: Vec<u64> = []
+    let seen = Vec.filled(g.count, false)
+    let cursor: u64 = 0
+    for root in 0..g.count {
+        if seen[root] { continue }
+        seen[root] = true
+        order.push(root)
+        while cursor < order.len() {
+            for v in vertices[order[cursor]].neighbours {
+                if !seen[v] {
+                    order.push(v)
+                    seen[v] = true
+                }
+            }
+            cursor += 1
+        }
+    }
+    let columns: u64 = 1
+    while columns * columns * 3 < g.count * 2 { columns += 1 }
+    let slots: Vec<u64> = Vec.filled(g.count, 0)
+    for i in 0..order.len() { slots[order[i]] = i }
+    // Barycentric sweeps reduce horizontal edge spans. Workers score immutable
+    // snapshots. Row and ID tie-breaks make the result independent of scheduling.
+    for sweep in 0..4 {
+        let scores = std.tasks.par_map(vertices) { v =>
+            let slot = slots[v.id]
+            let sum = slot % columns
+            for n in v.neighbours { sum += slots[n] % columns }
+            let x = sum * 1024 / (v.neighbours.len() + 1)
+            Rank { id: v.id, key: ((slot / columns) * columns * 1024 + x) * g.count + v.id }
+        }
+        scores.sort_by_key { r => r.key }
+        for i in 0..scores.len() { slots[scores[i].id] = i }
+    }
+    let xy: Vec<i64> = []
+    for slot in slots {
+        xy.push((slot % columns).to_i64() * 224)
+        xy.push((slot / columns).to_i64() * 88)
+    }
+    move xy
+}
+
+// Hash each top-left corner into a one-based linked list. A point can hit
+// only its own cell and the three adjacent cells to the left and above.
+priv fn bucket(col: i64, row: i64, size: u64) -> u64 {
+    ((col * 73856093 + row * 19349663).abs().to_u64()) % size
+}
+
+pub fn layout(g: Graph) -> Option<Geometry> needs { std.tasks.Tasks } {
+    if g.count > 10000 || g.edges.len() > 100000 || g.edges.len() % 2 != 0 { return .None }
+    for v in g.edges { if v >= g.count { return .None } }
+    if !g.xy.is_empty() && g.xy.len() != 2 * g.count { return .None }
+    for x in g.xy { if x < -1000000 || x > 1000000 { return .None } }
+    let workers: u64 = 1
+    let xy = if g.xy.is_empty() && g.count > 0 {
+        workers = std.tasks.Tasks.width()
+        arrange(g)
+    } else { g.xy.clone() }
+    let geo = Geometry {
+        xy: move xy, workers
+        heads: Vec.filled(2 * g.count + 1, 0), next: []
+    }
+    for i in 0..g.count {
+        let k = bucket((geo.xy[2 * i] + 1000000) / geo.width,
+            (geo.xy[2 * i + 1] + 1000000) / geo.height, geo.heads.len())
+        geo.next.push(geo.heads[k])
+        geo.heads[k] = i + 1
+    }
+    .Some(move geo)
+}
+
+pub fn Geometry.hit(geo: Geometry, x: i64, y: i64) -> Option<u64> {
+    if x < -1000000 || x > 1000168 || y < -1000000 || y > 1000048 { return .None }
+    let top: u64 = 0
+    for corner in 0..4 {
+        let col = (x + 1000000) / geo.width - (corner % 2).to_i64()
+        let row = (y + 1000000) / geo.height - (corner / 2).to_i64()
+        let item = geo.heads[bucket(col, row, geo.heads.len())]
+        while item > top {
+            let left = geo.xy[(item - 1) * 2]
+            let upper = geo.xy[(item - 1) * 2 + 1]
+            if x >= left && x < left + geo.width && y >= upper && y < upper + geo.height { top = item }
+            item = geo.next[item - 1]
+        }
+    }
+    if top == 0 { return .None }
+    .Some(top - 1)
+}
+
+test "layout visits 10k nodes and indexes every box in a 50k-link graph" {
+    provide { std.tasks.PoolTasks } {
+        let graph = Graph { count: 10000, edges: [] }
+        for i in 0..graph.count {
+            for step in [1u64, 3, 7, 51, 151] {
+                graph.edges.push(i)
+                graph.edges.push((i + step) % graph.count)
+            }
+        }
+        let .Some(geo) = layout(graph) else {
+            assert false
+            return
+        }
+        assert geo.next.len() == graph.count
+        for i in 0..graph.count {
+            assert geo.hit(geo.xy[i * 2] + 167, geo.xy[i * 2 + 1] + 47) == .Some(i)
+        }
+    }
+}
+
+test "overlaps use paint order, negative coordinates and half-open edges" {
+    provide { std.tasks.PoolTasks } {
+        let g = Graph { count: 2, edges: [0, 1], xy: [-135, -20, -125, -25] }
+        let .Some(geo) = layout(g) else {
+            assert false
+            return
+        }
+        assert geo.hit(-135, -20) == .Some(0)
+        assert geo.hit(-120, 0) == .Some(1)
+        assert geo.hit(43, 0).is_none()
+        g.edges.push(1)
+        assert layout(g).is_none()
+        g.edges.push(2)
+        assert layout(g).is_none()
+        g.edges.clear()
+        g.xy[0] = -1000001
+        assert layout(g).is_none()
+        g.xy.clear()
+        g.count = 10001
+        assert layout(g).is_none()
+    }
+}

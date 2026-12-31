@@ -1,0 +1,20 @@
+namespace app
+
+@derive(Copy)
+pub struct State {}
+pub fn start() -> State { State {} }
+
+pub fn configure() -> capillary.App {
+    capillary.App {
+        windows: [capillary.Window {
+            title: "Paper Proof"
+            min_width: 480
+            min_height: 510
+            permissions: [.Process]
+        }]
+    }
+}
+
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply fails { std.json.Bad } {
+    capillary.empty()
+}

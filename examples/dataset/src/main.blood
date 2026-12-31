@@ -1,0 +1,56 @@
+namespace app
+
+pub struct State { parcels: dataset.Table = dataset.Table.new() }
+pub fn start() -> State { State {} }
+
+pub fn configure() -> capillary.App {
+    capillary.App { windows: [capillary.Window {
+        title: "Dispatch", width: 740, height: 700, min_width: 540, min_height: 440
+        commands: ["parcels.query"], compute: ["parcels.query"]
+    }] }
+}
+
+// The first request allocates columns once. No records are needed at build time.
+priv fn load(mut table: dataset.Table, count: u64, step: |u64| -> bool) -> bool {
+    let reference = Vec.with_capacity<i64>(count)
+    let depot = Vec.with_capacity<u32>(count)
+    let grams = Vec.with_capacity<i64>(count)
+    for i in 0..count {
+        if i % 65536 == 0 && !step(std.num.min(65536u64, count - i)) { return false }
+        reference.push(10000000 + i.to_i64())
+        depot.push((i % 4).to_u32())
+        grams.push((100 + i * 3191 % 9001).to_i64())
+    }
+    table.add_number("reference", move reference) &&
+    table.add_labels("depot", ["Leeds", "Cardiff", "Bristol", "York"], move depot) &&
+    table.add_number("grams", move grams)
+}
+
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply
+    needs { std.tasks.Tasks } fails { std.json.Bad } {
+    if req.kind != .Invoke { return capillary.empty() }
+    if req.name != "parcels.query" { return capillary.unknown() }
+    if state.parcels.len() == 0 && !load(mut state.parcels, 1000000, { _ => true }) { return capillary.invalid() }
+    dataset.handle_parallel(mut state.parcels, req, dataset.Limits {})?
+}
+
+// Compute handlers own their data. Rebuild this deterministic snapshot for a
+// background report without touching the session or transferring the columns.
+pub fn compute(job: capillary.Job) -> capillary.Reply
+    needs { capillary.Compute, std.tasks.Tasks } fails { std.json.Bad } {
+    if job.name != "parcels.query" { return capillary.unknown() }
+    let rows = 1000000u64
+    let column_bytes = rows * 20
+    if job.max_memory_bytes < column_bytes {
+        return capillary.error("memory_limit", "Not enough room for the parcel columns.")
+    }
+    let parcels = dataset.Table.new()
+    if !load(mut parcels, rows, { work => job.step(work, 0) }) { return capillary.invalid() }
+    dataset.handle_job(mut parcels, job, column_bytes)?
+}
+
+test "parcel columns align" {
+    let table = dataset.Table.new()
+    assert load(mut table, 25, { _ => true })
+    assert table.len() == 25
+}

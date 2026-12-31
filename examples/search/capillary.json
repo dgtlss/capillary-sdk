@@ -1,0 +1,6 @@
+{
+  "name": "Fieldbook",
+  "id": "dev.capillary.fieldbook",
+  "version": "0.1.0",
+  "engines": ["search"]
+}

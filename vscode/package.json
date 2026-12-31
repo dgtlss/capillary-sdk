@@ -1,0 +1,43 @@
+{
+  "name": "capillary",
+  "license": "MIT",
+  "displayName": "Capillary",
+  "description": "Run Capillary desktop projects and complete Blood command and event names in the renderer.",
+  "publisher": "dgtlss",
+  "version": "1.0.0",
+  "engines": { "vscode": "^1.85.0" },
+  "repository": { "type": "git", "url": "https://github.com/dgtlss/capillary-sdk.git", "directory": "vscode" },
+  "categories": ["Programming Languages", "Other"],
+  "main": "./extension.js",
+  "activationEvents": ["workspaceContains:capillary.json"],
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": false },
+    "virtualWorkspaces": { "supported": false }
+  },
+  "contributes": {
+    "commands": [
+      { "category": "Capillary", "command": "capillary.dev", "title": "Run in Development" },
+      { "category": "Capillary", "command": "capillary.check", "title": "Check Project" },
+      { "category": "Capillary", "command": "capillary.test", "title": "Run Blood Tests" },
+      { "category": "Capillary", "command": "capillary.smoke", "title": "Run Desktop Smoke Test" },
+      { "category": "Capillary", "command": "capillary.inspect", "title": "Inspect Windows and Permissions" },
+      { "category": "Capillary", "command": "capillary.types", "title": "Generate TypeScript Declarations" },
+      { "category": "Capillary", "command": "capillary.build", "title": "Build Application" }
+    ],
+    "configuration": {
+      "title": "Capillary",
+      "properties": {
+        "capillary.executable": {
+          "type": "string",
+          "scope": "machine",
+          "default": "",
+          "description": "Absolute path to the Capillary CLI. Leave empty to use capillary on PATH."
+        }
+      }
+    },
+    "jsonValidation": [
+      { "fileMatch": "capillary.json", "url": "./manifest.schema.json" }
+    ]
+  },
+  "scripts": { "package": "npx --yes @vscode/vsce@4.1.1 package --no-dependencies" }
+}

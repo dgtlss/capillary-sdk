@@ -1,0 +1,129 @@
+namespace app
+
+// Sizes are bytes. Positions are half-open u64 offsets, even on 32-bit hosts.
+priv const PAGE: u64 = 32768
+priv const LINES: u64 = 256
+priv const STEP: u64 = 2097152
+priv const MAX_QUERY: u64 = 512
+priv const MAX_SAFE: u64 = 9007199254740991
+
+@derive(std.Json)
+priv struct Jump { mode: str, at: u64 }
+
+@derive(std.Json)
+priv struct Find { first: u64, last: u64, reverse: bool, query: str }
+
+@derive(std.Json)
+priv struct ResultPage {
+    name: str
+    demo: bool
+    stamp: str
+    size: u64
+    first: u64
+    last: u64
+    rows: Vec<Row>
+    column: u64
+}
+
+@derive(std.Json)
+priv struct Row { offset: u64, text: str }
+
+@derive(Copy, std.Json)
+priv struct Progress { found: bool, at: u64, next: u64, done: bool }
+
+@derive(Copy)
+priv struct Span { first: u64, last: u64 }
+
+priv fn window_range(size: u64, jump: Jump) -> Span {
+    let at = std.num.min(size, jump.at)
+    if jump.mode == "tail" || jump.mode == "before" {
+        let end = if jump.mode == "tail" { size } else { at }
+        return Span { first: end - std.num.min(end, PAGE), last: end }
+    }
+    let start = if jump.mode == "around" { at - std.num.min(at, PAGE / 4) } else { at }
+    Span { first: start, last: std.num.min(size, start + PAGE) }
+}
+
+// Walk only the bounded buffer. Skip a leading partial record when looking
+// backward, but keep the fragment if one long record fills the entire page.
+priv fn previous_start(data: [u8], end: u64, limit: u64, partial: bool) -> u64 {
+    let pos = end
+    for _ in 0..limit {
+        if pos == 0 { break }
+        let .Some(i) = std.bytes.rfind_byte(data[..pos-1], '\n') else {
+            if !partial || pos == end { pos = 0 }
+            break
+        }
+        pos = i + 1
+    }
+    pos
+}
+
+priv fn page(data: [u8], base: u64, size: u64, jump: Jump, move name: str, move stamp: str, demo: bool) -> ResultPage {
+    let start: u64 = 0
+    let end = data.len()
+    if jump.mode == "before" || jump.mode == "tail" {
+        start = previous_start(data, end, LINES, base > 0)
+    } else {
+        if jump.mode == "around" {
+            let focus = std.num.min(jump.at, size) - base
+            let prior = std.bytes.rfind_byte(data[..focus], '\n')
+            if prior is .Some(i) { start = previous_start(data, i + 1, 12, base > 0) }
+        }
+        if base + end < size {
+            if std.bytes.rfind_byte(data, '\n') is .Some(i) && i >= start &&
+                (jump.mode != "around" || base + i >= jump.at) {
+                end = i + 1
+            } else {
+                // Retain an incomplete UTF-8 sequence for the next read.
+                let cut = end
+                while cut > 0 && end - cut < 3 && data[cut-1] & 192 == 128 { cut -= 1 }
+                if cut > 1 {
+                    let c = data[cut-1]
+                    if c >= 192 && end - cut < (if c >= 240 { 3 } else if c >= 224 { 2 } else { 1 }) {
+                        end = cut - 1
+                    }
+                }
+            }
+        }
+    }
+    if start == 0 && base > 0 && jump.mode != "after" {
+        while start < end && start < 3 && data[start] & 192 == 128 { start += 1 }
+    }
+    // Match columns use UTF-16 units in the DOM. Count the displayed
+    // prefix, including any replacement characters for malformed bytes.
+    let column: u64 = 0
+    let rows: Vec<Row> = []
+    let pos = start
+    while pos < end && rows.len() < LINES {
+        let stop = std.bytes.find_byte(data, pos, end, '\n')
+        let trim = if stop > pos && data[stop-1] == '\r' { stop - 1 } else { stop }
+        if jump.mode == "around" && base + pos <= jump.at && jump.at < base + trim {
+            let prefix = std.text.from_utf8_lossy(data[pos..jump.at - base])
+            for c in prefix.chars() { column += if c > 65535 { 2 } else { 1 } }
+        }
+        rows.push(Row { offset: base + pos, text: std.text.from_utf8_lossy(data[pos..trim]) })
+        pos = if stop == end { end } else { stop + 1 }
+    }
+    ResultPage { name, stamp, demo, size, first: base + start, last: base + pos, rows, column }
+}
+
+// The overlap belongs only to the reader. Each candidate start is tested
+// once, including matches split across two scan steps in either direction.
+priv fn scan_range(size: u64, find: Find) -> Span {
+    let hi = std.num.min(size, find.last)
+    let lo = std.num.min(hi, find.first)
+    if find.reverse { Span { first: hi - std.num.min(STEP, hi - lo), last: hi } }
+    else { Span { first: lo, last: std.num.min(hi, lo + STEP) } }
+}
+
+priv fn search(data: [u8], span: Span, find: Find) -> Progress {
+    let next = if find.reverse { span.first } else { span.last }
+    let done = if find.reverse { next <= find.first } else { next >= find.last }
+    let hit = if find.reverse { std.bytes.rfind(data, find.query) ?? data.len() }
+        else { std.bytes.find(data, 0, data.len(), find.query) }
+    if hit < span.last - span.first && hit < data.len() {
+        return Progress { found: true, at: span.first + hit, done: true, next }
+    }
+    Progress { found: false, at: 0, next, done }
+}

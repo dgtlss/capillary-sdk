@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notes</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="main.js"></script>
+</head>
+<body>
+  <aside>
+    <header>
+      <svg aria-hidden="true" width="26" height="29" viewBox="0 0 26 29" fill="none">
+        <rect x="3" y="2" width="21" height="25" rx="3" fill="currentColor"/>
+        <path d="M1 8h5m-5 6h5m-5 6h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <path d="M10 9h9m-9 5h6" stroke="var(--paper)" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <h1>Notebook</h1>
+    </header>
+    <button id="new" disabled><span aria-hidden="true">+</span> New note</button>
+    <input type="search" id="search" placeholder="Search titles" aria-label="Search titles" disabled>
+    <nav aria-label="Saved notes"></nav>
+  </aside>
+  <main>
+    <header>
+      <output>Opening notebook…</output>
+      <button id="delete" disabled>Delete</button>
+      <button id="save" disabled>Save</button>
+    </header>
+    <p role="alert"></p>
+    <input id="title" aria-label="Title" placeholder="Untitled" maxlength="120" disabled>
+    <textarea aria-label="Note" placeholder="Start writing…" maxlength="32000" disabled></textarea>
+    <footer><span id="words"></span><span>On this device</span></footer>
+  </main>
+  <dialog aria-labelledby="question">
+    <form method="dialog">
+      <h2 id="question">Delete this note?</h2>
+      <p>This will permanently remove the note from this device.</p>
+      <footer>
+        <button value="cancel" autofocus>Cancel</button>
+        <button type="button" value="delete">Delete note</button>
+      </footer>
+    </form>
+  </dialog>
+</body>
+</html>

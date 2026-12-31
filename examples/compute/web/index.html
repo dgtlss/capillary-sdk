@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prime Lab</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="main.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Count primes</h1>
+    <p>Run both ranges at once. Each job checks numbers in parallel.</p>
+    <form>
+      <label for="first">Upper limit</label>
+      <div><input id="first" type="number" required min="1" max="10000000" value="5000000"><button>Run</button></div>
+      <progress aria-label="First range" value="0" max="100"></progress>
+      <output>Ready</output>
+    </form>
+    <form>
+      <label for="second">Upper limit</label>
+      <div><input id="second" type="number" required min="1" max="10000000" value="10000000"><button>Run</button></div>
+      <progress aria-label="Second range" value="0" max="100"></progress>
+      <output>Ready</output>
+    </form>
+    <footer><button id="ping">Ping app</button><output id="latency"></output></footer>
+  </main>
+</body>
+</html>

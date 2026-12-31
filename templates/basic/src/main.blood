@@ -1,0 +1,45 @@
+namespace app
+
+@derive(Copy, std.Json)
+pub struct State { count: i64 = 0 }
+
+pub fn configure() -> capillary.App {
+    capillary.App {
+        windows: [capillary.Window {
+            title: "Counter", width: 480, height: 360, min_width: 320, min_height: 300
+            commands: ["read", "change", "reset"]
+        }]
+        menu: [capillary.MenuItem { id: "reset", menu: "Actions", label: "Reset Count", key: "r" }]
+    }
+}
+
+pub fn start() -> State { State {} }
+
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply fails { std.json.Bad } {
+    if req.kind != .Invoke && req.kind != .Menu { return capillary.empty() }
+    match req.name {
+        "read" => return capillary.ok(state.count)
+        "change" => {
+            let step = req.decode<i64>()?
+            if step != 1 && step != -1 { return capillary.invalid() }
+            state.count = std.num.clamp(state.count + step, -999999, 999999)
+        }
+        "reset" => state.count = 0
+        _ => return capillary.unknown()
+    }
+    ui.broadcast("changed", state.count)
+    capillary.ok(state.count)
+}
+
+test "buttons and the native menu update the same state" {
+    let state = start()
+    let ui = capillary.UI.new()
+    let req = capillary.Request { kind: .Invoke, window: "main", name: "change", data: "1" }
+    let _ = handle(mut state, req, mut ui)?
+    assert state.count == 1
+    req.data = "100"
+    let _ = handle(mut state, req, mut ui)?
+    assert state.count == 1
+    let _ = handle(mut state, capillary.Request { kind: .Menu, window: "main", name: "reset" }, mut ui)?
+    assert state.count == 0
+}

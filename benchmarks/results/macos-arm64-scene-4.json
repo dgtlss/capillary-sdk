@@ -1,0 +1,59 @@
+[
+  {
+    "result": {
+      "frames": 60,
+      "hits": 10000,
+      "layoutMs": 67,
+      "durationMs": 257,
+      "links": 50000,
+      "backend": "webgl2",
+      "hitMs": 2,
+      "nodes": 10000,
+      "msPerDraw": 4.283333333333333,
+      "workers": 10
+    },
+    "windows": [
+      "main"
+    ],
+    "readyMs": 402.598542,
+    "platform": "macos"
+  },
+  {
+    "result": {
+      "frames": 60,
+      "hits": 10000,
+      "layoutMs": 7,
+      "durationMs": 267,
+      "links": 50000,
+      "backend": "webgl2",
+      "hitMs": 2,
+      "nodes": 10000,
+      "msPerDraw": 4.45,
+      "workers": 10
+    },
+    "windows": [
+      "main"
+    ],
+    "readyMs": 230.762416,
+    "platform": "macos"
+  },
+  {
+    "result": {
+      "frames": 60,
+      "hits": 10000,
+      "layoutMs": 6,
+      "durationMs": 246,
+      "links": 50000,
+      "backend": "webgl2",
+      "hitMs": 1,
+      "nodes": 10000,
+      "msPerDraw": 4.1,
+      "workers": 10
+    },
+    "windows": [
+      "main"
+    ],
+    "readyMs": 217.252334,
+    "platform": "macos"
+  }
+]

@@ -1,0 +1,6 @@
+{
+  "id": "dev.capillary.servicekit",
+  "name": "Paper Proof",
+  "version": "1.0.0",
+  "services": {"process": ["cap-servicekit"]}
+}

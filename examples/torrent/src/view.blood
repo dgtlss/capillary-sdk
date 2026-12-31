@@ -1,0 +1,161 @@
+namespace app
+
+priv struct View { active: bool = false, ids: Vec<u32> = [] }
+priv struct Key { id: u32, text: str, number: i64 }
+priv struct Scan {
+    ticket: u64 = 0
+    text: str = ""
+    column: u64 = 999
+    desc: bool = false
+    numeric: bool = true
+    cursor: u64 = 0
+    bytes: u64 = 0
+    ids: Vec<u32> = []
+    keys: Vec<Key> = []
+}
+
+@derive(Copy, std.Json)
+priv struct Page { generation: u64, offset: u64, limit: u64 }
+@derive(std.Json)
+priv struct Edit { generation: u64, row: u64, column: u64, value: str }
+@derive(std.Json)
+priv struct Query { generation: u64, ticket: u64, text: str, column: u64, desc: bool }
+@derive(Copy, std.Json)
+priv struct Progress { done: bool, cursor: u64, count: u64 }
+
+priv fn length(d: Source) -> u64 {
+    if d.view.active { d.view.ids.len() } else { d.count }
+}
+
+priv fn original(d: Source, i: u64) -> u64 {
+    if d.view.active { d.view.ids[i].to_u64() } else { i }
+}
+
+priv fn order(i: u64) -> Vec<str> {
+    let customers = ["Juniper Studio", "Fieldwork", "Arbor Supply", "Forma Labs", "Orbit Works", "Northstar", "Goodside", "Atlas & Co.", "Paloma", "Common Ground", "Harbour", "Folio"]
+    let regions = ["London", "New York", "Tokyo", "Berlin", "Paris", "Sydney", "Toronto"]
+    let channels = ["Online", "Retail", "Wholesale"]
+    let statuses = ["Paid", "Paid", "Pending", "Paid", "Refunded", "Paid", "Processing", "Paid", "Pending"]
+    let units = 1 + (i * 7 + 2) % 23
+    let revenue = units * (24 + (i * 179 + 17) % 240)
+    ["OR-${100001+i}", customers[(i * 7) % 12].clone(), regions[(i * 3) % 7].clone(),
+     channels[(i + i/7) % 3].clone(), statuses[(i * 5) % 9].clone(), "${units}", "${revenue}"]
+}
+
+// Keep one contiguous input block per request. Random access and sorted
+// pages can miss this cache, but never materialise the complete CSV.
+priv struct Block { at: u64 = 0, data: std.bytes.Bytes = std.bytes.Bytes.with_capacity(0) }
+
+priv fn read_row(d: Source, i: u64, file: Option<std.os.Fd>, mut block: Block) -> Option<Vec<str>> needs { std.sys.Fs } {
+    let row: Vec<str> = []
+    if d.kind == "Sample" { row = order(i) }
+    else if d.kind == "SQLite" { row = d.rows[i].clone() }
+    else {
+        let start = d.csv.offsets[i]
+        let end = d.csv.offsets[i+1]
+        if start < block.at || end > block.at + block.data.len() {
+            block.at = start
+            block.data = sql_read(file?, start, std.num.min(d.size-start, 65536u64))?
+        }
+        let data: [u8] = block.data
+        row = csv_cells(data[start-block.at..end-block.at])?
+    }
+    if row.len() != d.columns.len() { return .None }
+    if !d.edits.is_empty() {
+        for col in 0..row.len() {
+            if d.edits.index_of_str_opt("${i}-${col}") is .Some(at) {
+                row[col] = d.edits.values_view()[at].clone()
+            }
+        }
+    }
+    .Some(move row)
+}
+
+priv fn matches(row: Vec<str>, text: str) -> bool {
+    if text.is_empty() { return true }
+    for value in row { if std.text.lower(value).contains(text) { return true } }
+    false
+}
+
+priv fn scan_step(mut d: Source, file: Option<std.os.Fd>) -> capillary.Reply needs { std.sys.Fs } {
+    let block = Block {}
+    let start = d.scan.cursor
+    while d.scan.cursor < d.count && d.scan.cursor-start < 8192 {
+        let i = d.scan.cursor
+        if d.kind == "CSV" && d.csv.offsets[i] - d.csv.offsets[start] >= 2097152 { break }
+        let .Some(row) = read_row(d, i, file, mut block) else { return unavailable() }
+        d.scan.cursor += 1
+        if !matches(row, d.scan.text) { continue }
+        if d.scan.column == 999 { d.scan.ids.push(i.to_u32()) }
+        else {
+            let value = row[d.scan.column]
+            d.scan.bytes += value.len() + 40
+            if d.scan.bytes > 67108864 || d.scan.keys.len() >= 1000000 {
+                d.scan = Scan {}
+                return capillary.error("limit", "Sort supports up to a million matches and 64 MiB of keys. Narrow your search first.")
+            }
+            let number: i64 = 0
+            if d.scan.numeric {
+                number = std.json.decode<i64>(value) ?? { d.scan.numeric = false; 0 }
+            }
+            d.scan.keys.push(Key { id: i.to_u32(), text: value.clone(), number })
+        }
+    }
+    let cursor = d.scan.cursor
+    if cursor < d.count { return capillary.ok(Progress { done: false, cursor, count: length(d) }) }
+    let numeric = d.scan.numeric
+    let desc = d.scan.desc
+    d.scan.keys.sort_by { a, b =>
+        if numeric { if desc { b.number.cmp(a.number) } else { a.number.cmp(b.number) } }
+        else { if desc { b.text.cmp(a.text) } else { a.text.cmp(b.text) } }
+    }
+    for key in d.scan.keys { d.scan.ids.push(key.id) }
+    d.view = View { active: true, ids: move d.scan.ids }
+    d.scan = Scan {}
+    capillary.ok(Progress { done: true, cursor, count: length(d) })
+}
+
+priv fn command(mut d: Source, generation: u64, file: Option<std.os.Fd>, req: capillary.Request) -> capillary.Reply
+    needs { std.sys.Fs } fails { std.json.Bad } {
+    if req.name == "page" {
+        let p = req.decode<Page>()?
+        if p.generation != generation || p.limit > 512 || p.offset > length(d) { return capillary.invalid() }
+        let rows: Vec<Vec<str>> = []
+        let bytes: u64 = 0
+        let block = Block {}
+        for i in p.offset..std.num.min(p.offset+p.limit, length(d)) {
+            let .Some(row) = read_row(d, original(d,i), file, mut block) else { return unavailable() }
+            for cell in row { bytes += cell.len()+4 }
+            if bytes > 128000 && !rows.is_empty() { break }
+            rows.push(move row)
+        }
+        return capillary.ok(rows)
+    }
+    if req.name == "edit" {
+        let e = req.decode<Edit>()?
+        if e.generation != generation || e.row >= length(d) || e.column >= d.columns.len() ||
+            e.value.len() > 2048 || d.scan.ticket != 0 { return capillary.invalid() }
+        let key = "${original(d,e.row)}-${e.column}"
+        if d.edits.len() >= 10000 && d.edits.index_of_str_opt(key) is .None {
+            return capillary.error("limit", "Export or revert your edits before changing more cells.")
+        }
+        d.edits.insert(move key, e.value.clone())
+        return capillary.ok(d.edits.len())
+    }
+    if req.name == "query" {
+        let q = req.decode<Query>()?
+        if q.generation != generation || d.loading || q.ticket == 0 || q.text.len() > 512 ||
+            (q.column != 999 && q.column >= d.columns.len()) { return capillary.invalid() }
+        if q.text.is_empty() && q.column == 999 {
+            d.view = View {}
+            d.scan = Scan {}
+            return capillary.ok(Progress { done: true, cursor: d.count, count: d.count })
+        }
+        d.scan = Scan { ticket: q.ticket, text: std.text.lower(q.text), column: q.column, desc: q.desc }
+        return scan_step(mut d, file)
+    }
+    if req.name == "scan" && d.scan.ticket != 0 && req.decode<u64>()? == d.scan.ticket {
+        return scan_step(mut d, file)
+    }
+    capillary.invalid()
+}

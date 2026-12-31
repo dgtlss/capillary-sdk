@@ -1,0 +1,77 @@
+[
+  {
+    "result": [
+      {
+        "sortMs": 13,
+        "rows": 1000000,
+        "matches": 231674,
+        "filterMs": 7,
+        "nextPageMs": 2,
+        "generatedMs": 14
+      },
+      {
+        "sortMs": 53,
+        "rows": 10000000,
+        "matches": 2316741,
+        "filterMs": 38,
+        "nextPageMs": 3,
+        "generatedMs": 94
+      }
+    ],
+    "windows": [
+      "main"
+    ],
+    "readyMs": 868.967,
+    "platform": "macos"
+  },
+  {
+    "result": [
+      {
+        "sortMs": 7,
+        "rows": 1000000,
+        "matches": 231674,
+        "filterMs": 6,
+        "nextPageMs": 2,
+        "generatedMs": 11
+      },
+      {
+        "sortMs": 44,
+        "rows": 10000000,
+        "matches": 2316741,
+        "filterMs": 25,
+        "nextPageMs": 2,
+        "generatedMs": 87
+      }
+    ],
+    "windows": [
+      "main"
+    ],
+    "readyMs": 355.740917,
+    "platform": "macos"
+  },
+  {
+    "result": [
+      {
+        "sortMs": 21,
+        "rows": 1000000,
+        "matches": 231674,
+        "filterMs": 4,
+        "nextPageMs": 2,
+        "generatedMs": 9
+      },
+      {
+        "sortMs": 44,
+        "rows": 10000000,
+        "matches": 2316741,
+        "filterMs": 25,
+        "nextPageMs": 2,
+        "generatedMs": 59
+      }
+    ],
+    "windows": [
+      "main"
+    ],
+    "readyMs": 305.347667,
+    "platform": "macos"
+  }
+]

@@ -1,0 +1,30 @@
+namespace app
+
+@derive(Copy, std.Json)
+pub struct State {}
+pub fn start() -> State { State {} }
+
+pub fn configure() -> capillary.App {
+    capillary.App {
+        windows: [capillary.Window {
+            title: "Notes", width: 850, height: 570, min_width: 540, min_height: 360
+            permissions: [.SQLite]
+        }]
+        menu: [
+            capillary.MenuItem { id: "new", label: "New Note", key: "n" },
+            capillary.MenuItem { id: "save", label: "Save Note", key: "s" }
+        ]
+    }
+}
+
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply fails { std.json.Bad } {
+    if req.kind == .Menu { ui.emit("main", "menu", req.name) }
+    capillary.empty()
+}
+
+test "the editor only has access to its local database" {
+    let config = configure()
+    assert config.validate().is_none()
+    assert config.windows[0].permissions.len() == 1
+    assert config.windows[0].permissions[0] == .SQLite
+}

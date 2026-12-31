@@ -1,0 +1,1 @@
+Package { name: "searchbench", deps: [Dep { name: "search" }] }

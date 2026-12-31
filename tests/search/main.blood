@@ -1,0 +1,52 @@
+namespace searchbench
+
+@derive(std.Json)
+priv struct Sample { query: str, fuzzy: bool, p50_us: u64, p95_us: u64 }
+
+priv fn measure(index: search.Index, move q: search.Query) -> Sample fails { search.Invalid } {
+    let times: Vec<u64> = []
+    for i in 0..105 {
+        let start = std.perf.now_ns()
+        let hits = index.query(q)?
+        let elapsed = std.perf.now_ns() - start
+        if hits.len() != 20 || hits[0].highlights.is_empty() {
+            fail search.Invalid { reason: "Missing benchmark results" }
+        }
+        if i >= 5 { times.push(elapsed) }
+    }
+    times.sort()
+    Sample { query: move q.text, fuzzy: q.fuzzy, p50_us: times[49] / 1000, p95_us: times[94] / 1000 }
+}
+
+@derive(std.Json)
+priv struct Report { documents: u64, build_ms: u64, samples: Vec<Sample> }
+
+pub fn main() fails { search.Invalid, std.sys.IoError } {
+    provide { std.sys.Host } {
+        let index = search.Index.new()
+        let start = std.perf.now_ns()
+        for batch in 0..1000 {
+            let docs = Vec.with_capacity<search.Document>(1000)
+            for offset in 0..1000 {
+                let n = batch * 1000 + offset
+                let topic = if n % 4 == 0 { "invoices" } else { "orders" }
+                docs.push(search.Document {
+                    id: "$n", title: "Customer $topic",
+                    text: "Account${n % 10000} branch${n % 251} payment received"
+                })
+            }
+            let _ = index.index(move docs)?
+        }
+        let elapsed = std.perf.now_ns() - start
+        let report = Report {
+            documents: index.len(), build_ms: elapsed / 1000000,
+            samples: [
+                measure(index, search.Query { text: "customer account3024" })?,
+                measure(index, search.Query { text: "customer invoices" })?,
+                measure(index, search.Query { text: "payment" })?,
+                measure(index, search.Query { text: "custmoer invoices", fuzzy: true })?
+            ]
+        }
+        std.sys.Stdio.write_out(std.json.encode(report))?
+    }
+}

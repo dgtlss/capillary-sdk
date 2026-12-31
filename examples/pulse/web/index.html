@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Pulse</title>
+<link rel="stylesheet" href="style.css">
+<main>
+  <nav hidden><button id="live">Live</button> <button id="draft">Draft</button></nav>
+  <section>
+    <h1>Now discussing</h1><output aria-live="polite"></output>
+    <p><span id="prompt"></span> <strong aria-live="polite" id="count"></strong>
+      <button id="vote" hidden>Add vote</button></p>
+  </section>
+  <form hidden><label>Next topic <input required maxlength="64"></label> <button>Publish</button></form>
+  <p role="alert"></p>
+</main>
+<script type="module" src="main.js"></script></html>

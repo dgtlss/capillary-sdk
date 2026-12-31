@@ -1,0 +1,36 @@
+namespace app
+
+pub struct State { last: str = "" }
+pub fn start() -> State { State {} }
+
+pub fn configure() -> capillary.App {
+    capillary.App {
+        windows: [capillary.Window {
+            title: "Hybrid Probe", commands: ["last"], titlebar: "unified", vibrancy: true
+            toolbar: [
+                capillary.Control {id: "save", label: "Save"},
+                capillary.Control {id: "query", label: "Filter", kind: "search"}
+            ]
+            sidebar: [
+                capillary.Control {id: "folder", label: "Inbox"},
+                capillary.Control {id: "locked", label: "Locked", enabled: false}
+            ]
+            settings: [
+                capillary.Control {id: "name", label: "Name", kind: "text"},
+                capillary.Control {id: "compact", label: "Compact", kind: "toggle", value: "false"},
+                capillary.Control {id: "sort", label: "Sort", kind: "select", items: ["Name", "Date"], value: "Name"}
+            ]
+        }]
+    }
+}
+
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply fails { std.json.Bad } {
+    if req.kind == .Control {
+        let value = req.decode<str>()?
+        state.last = "${req.name}=$value"
+        ui.emit(req.window, "changed", state.last)
+        if req.name == "folder" { ui.control(req.window, "query", "Inbox") }
+    }
+    if req.kind == .Invoke && req.name == "last" { return capillary.ok(state.last) }
+    capillary.empty()
+}

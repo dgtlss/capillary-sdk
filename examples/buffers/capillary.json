@@ -1,0 +1,19 @@
+{
+  "name": "Waveform",
+  "id": "dev.capillary.waveform",
+  "version": "0.1.0",
+  "buffers": {
+    "labels": {
+      "file": "data/labels.txt",
+      "rows": 8,
+      "columns": { "first": "u8", "second": "u8" },
+      "windows": ["main"]
+    },
+    "wave": {
+      "dynamic": true,
+      "rows": 1048576,
+      "columns": { "tick": "u32", "level": "u32" },
+      "windows": ["main"]
+    }
+  }
+}

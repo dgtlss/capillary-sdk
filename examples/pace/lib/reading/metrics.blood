@@ -1,0 +1,26 @@
+namespace reading
+
+@derive(Copy, Eq, std.Json)
+pub struct Estimate { words: u64, seconds: u64 }
+
+/// Count transitions into non-whitespace runs without allocating word strings.
+pub fn measure(text: str, wpm: u64) -> Option<Estimate> {
+    if wpm == 0 || wpm > 600 { return .None }
+    let words: u64 = 0
+    let between = true
+    for c in text.chars() {
+        let space = std.text.is_whitespace(c)
+        if between && !space { words += 1 }
+        between = space
+    }
+    let seconds = (words * 60 + wpm - 1) / wpm
+    .Some(Estimate { words, seconds })
+}
+
+test "count pasted Unicode whitespace and round up to a whole second" {
+    assert measure("  \t\n", 150) == .Some(Estimate { words: 0, seconds: 0 })
+    let sample = "  One\u{A0}two\tthree\n\ncrème brûlée  "
+    assert measure(sample, 120) == .Some(Estimate { words: 5, seconds: 3 })
+    assert measure("x", 0).is_none()
+    assert measure("x", 601).is_none()
+}

@@ -1,0 +1,87 @@
+# Capillary Studio
+
+Studio is a desktop control panel built with [Blood](../studio/src/main.blood) and the Capillary webview. Run it from a configured [SDK checkout](cli.md#requirements) with a desktop session.
+
+```sh
+./capillary studio examples/ink
+./capillary studio /path/to/your/project
+```
+
+On Windows use `capillary.cmd studio` in the developer shell. Linux needs Zenity for native pickers and confirmations. With no path, Studio opens the working directory if it contains `capillary.json`, otherwise it opens Ink. The launcher builds Studio itself and supervises SDK tasks. Keep it running. Opening the compiled Studio bundle separately shows connection instructions.
+
+![Studio showing Ink source sizes and local outputs on macOS](../studio/artifacts/overview.png)
+
+## Work with a project
+
+Open a project folder with the folder button or Command-O. The project selector keeps folders opened in this session alongside Ink, Pace, Counter and [Ledger](../examples/ledger/README.md). Command-R refreshes files, Command-D starts or stops development, and Command-B requests a build. Use Control on Windows and Linux. With the sidebar focused, use Up, Down, Home and End to change views. Choose System, Light or Dark in native Settings, or cycle through the same choices with the footer button.
+
+- **Overview** shows the project identity, source sizes and most recent outputs. Source sizes cover visible files under the Blood source, package and frontend directories. Check project runs the SDK checker, which executes project code.
+- **Manifest** shows the validated configuration. Generate TypeScript declarations or increment a major, minor or patch version. The SDK rewrites the manifest on a version change.
+- **Plugins** enables and disables SQLite, file system access, secure storage, notifications and single instance mode. Grant required permissions separately in the Blood window declaration. Manage HTTP hosts, bundled helpers and local packages with the CLI.
+- **Development** shows the SDK watcher, optional [debug console](#debug-a-running-app) and recent tasks for the current selection. Stylesheets and accepted [module edits](hot.md) can update the current page. Other web edits reload it. Blood edits rebuild the app. Stop the session before changing projects. Closing Studio interrupts the active SDK task.
+- **Performance** runs three isolated launches and reports navigation time, installed size and peak host memory. **Crash reports** scans for local SDK summaries. No crash upload is available. Measurements stay in the session and clear on project or configuration changes.
+
+## Design a window and review permissions
+
+1. Open **Window designer**. Start with the new draft or choose **Load from project**. Loading requires native confirmation because it executes the project's Blood configuration through `capillary inspect --json`. A successful load replaces the current project's drafts. The inspector report limit is 128 KiB.
+2. Select a window or add one. Set the ID, title, HTML page, dimensions, minimum size, title bar, vibrancy, resizability and launch visibility. The schematic preview shows the relative layout. It never loads the project's HTML.
+3. Add a toolbar, sidebar or Settings control. Select a control in the preview to change its kind, ID, label, initial value or enabled state. Select menus take one choice per line. Use Earlier and Later to change the order. Button, toggle, text, search and select controls send [Blood events](blood.md).
+4. In **Permissions**, enter the command IDs this window may invoke and check only the grants it needs. Each window starts with its own empty grants. Service hints identify missing manifest configuration. The editor leaves plugins and manifest settings unchanged.
+5. Review the generated Blood. **Copy window** copies one complete `capillary.Window { … }` expression, including commands and permissions. **Copy permissions** copies only the `permissions: […]` field. Paste the desired portion into `src/main.blood`, review the change and run Check project. Add handlers for new commands or controls yourself.
+
+Drafts stay in the Studio session across refreshes and project switches. Removing a draft affects only the preview. Closing Studio discards drafts. Neither editor writes project source.
+
+## Build a new app
+
+In **Window designer**, choose **App builder** to use the selected window or **+ Field Kit example** to add a separate draft. Field Kit is a packing list with a toolbar search field, a bag counter and a Settings toggle to hide packed gear.
+
+![Field Kit in App builder with its interactive packing list and checklist editor](../studio/artifacts/builder.png)
+
+1. Choose **Page content** and edit the label or text. In Field Kit, change the checklist to one item per line. The preview updates as you type. Use the type menu and **+ Add** to add headings, paragraphs, checklists, counters, notes or reset buttons. Use Earlier, Later and Remove to arrange the page. Each draft has its own content and accent.
+2. Try the preview. Check off an item, filter by name and click **Add bag**. **Restart** restores the initial values. Editing a block or leaving the view also restarts the preview. The page uses the same JavaScript and stylesheet that Studio exports. The surrounding native controls are simulations. No project HTML or Blood code runs in the preview.
+3. Choose **Edit window** to set dimensions and add native controls. Select a button and set **App builder action** to report a click, increment the first counter, clear completed items or reset page content. Search fields filter all checklists. Enabled toggles set to true hide completed items. Text fields and selects report their new values on the page. Return to **App builder** to try the changes.
+4. Under **New project**, enter a folder and app name and a reverse DNS ID. Click **Choose location…**, select the **parent** folder outside the open projects, then review the full destination in the native confirmation. Studio creates a new directory named after the app. Existing files, directories and links at that name are refused. Cancelling leaves your drafts in place.
+5. Studio opens the new project. Choose **Run Dev** to launch it, or use **Development → Run with console…**. Try changing the app's stylesheet while it runs. Use the project picker to return to the original drafts.
+
+The new app starts at version 0.1.0 with one visible window and a fresh `web/index.html`. It includes the selected window's title, dimensions, appearance and controls. Project scripts, other windows, commands, state bindings, plugins and permissions stay in the source project. The launcher validates the draft before opening a picker. Drafts can contain up to 32 blocks, 8 KiB of initial text per block and 128 KiB in total.
+
+Edit controls in `src/main.blood`. Blood sends native control events to `web/main.js`. Initial page content and control actions are data in `web/index.html`, rendered by `web/page.js`. The starter keeps interactions in memory until page reload or quit. Add your own storage for persistent data. Loading window declarations in Designer does not import page data. Run `capillary test` and `capillary smoke` in the generated folder to exercise the window and page.
+
+## Debug a running app
+
+In **Development**, choose **Run with console…** and review the native prompt. Stop an ordinary Run Dev session first. Studio shows timestamped console messages, uncaught renderer errors and watcher milestones, newest first. Filter by window ID or message and choose a level to isolate warnings, errors or watcher activity. In the running app, press Command-Shift-I or Control-Shift-I to open the [bridge inspector](developer-tools.md).
+
+Only start debug capture for a trusted app. Console text may include private data. Studio keeps up to 80 entries, each shortened to 512 characters, in its private session snapshot. Stopping the watcher leaves the entries available for review. **Clear**, switching projects, starting a new dev run or closing Studio removes the captured entries. Ordinary **Run Dev** shows only watcher status. For full compiler diagnostics, run `capillary dev` from a terminal.
+
+## Browse local data
+
+**Database** shows offline [database helper](database.md) metadata when present. Studio reads up to 1 MiB of configuration and migration files, with limits of 256 migrations and 512 named statements. Only the driver, pool settings, migration filenames and statement names reach the page. Studio never connects to a remote database.
+
+**Choose SQLite file** opens a native picker. Selecting a file authorizes Studio to show its contents, independently of any project plugin or grant. Use a closed, standalone database or a backup. The [reader](../studio/sqlite_browser.py) requires SQLite 3.37 or newer, opens the selected file read-only and refuses linked files, journal or WAL sidecars, and files that change between pages. Close and choose the file again to load a newer copy.
+
+Select an ordinary table and use Previous and Next to page through 25 rows at a time. The preview covers up to 256 tables, the first 32 ordinary columns and 160 characters per text value. Binary cells show byte counts. Views, virtual tables, generated columns and internal SQLite tables are excluded. The page sends table indices and paging actions. It has no path or SQL input. **Close file** or switch projects to clear the current preview from the session snapshot.
+
+## Prepare a release
+
+- **Releases** brings together version, host, signing setup, automatic updates and local channel files. For each channel Studio checks the current host and version's receipt structure and the presence of its listed files. The check does not verify hashes, signatures or publication. Choose **Review** to inspect that channel's destinations and signing action.
+- **Builds** builds locally, creates archives and shows up to 100 recent outputs in the project's default SDK directories. This inventory reflects files on disk, so replaced outputs and custom destinations are outside its history.
+- **Signing** checks for the presence of local [release defaults](signing.md). Check certificates counts valid Developer ID Application identities on macOS or code signing certificates in the current user's personal store on Windows. The count does not establish whether the configured identity matches, or whether notarization will succeed.
+- **Updates** selects stable, beta or nightly for a signed host release. Configure [automatic updates](updates.md) with the CLI. The stable channel uses the base URL and distribution directory. Beta and nightly use their own subdirectories. Signing on macOS sends the app and disk image to Apple for notarization. Studio has no publish action.
+
+## Trust and data
+
+Opening a project reads its local manifest and file metadata, plus a size-limited PNG icon, current host release receipts and offline database metadata when available. Studio accepts manifests up to 64 KiB and inventories up to 20,000 source entries. It skips linked previews and refuses links in source trees. Refresh after editing a manifest outside Studio.
+
+The [launcher](../studio/launch.py) owns project paths and uses a private temporary directory to exchange requests and snapshots with Blood. The renderer selects predefined actions, channel names, version components, plugin names and project indices. For new projects it sends bounded draft data to the [generator](../studio/builder.py). It cannot pass shell commands or choose a parent path. The launcher asks for native confirmation before invoking project commands and checks for manifest changes before starting. **Only run commands on trusted projects.** Compiled project code has your local user's access. The launcher keeps inspector JSON separate from compiler diagnostics. It shares renderer log text only for explicitly confirmed debug sessions. Never log credentials or signing secrets.
+
+## Verify Studio
+
+```sh
+./capillary test studio
+python3 -m unittest discover -s studio/tests
+python3 studio/tests/builder_smoke.py
+./capillary studio examples/ink --smoke --appearance light --snapshot studio/.capillary/light.png
+./capillary studio examples/pace --smoke --minimum --appearance dark --snapshot studio/.capillary/dark.png
+```
+
+The connected smoke test exercises every view, keyboard navigation, native appearance synchronization, draft editing and validation, interactive preview, channel selection, project switching and refresh. It checks rejection of database paths, SQL and publish arguments. Launcher actions in smoke mode are limited to project selection and refresh. The Python tests use disposable projects and SQLite fixtures and simulate native confirmations. Install Node to include renderer export tests. The separate [builder smoke test](../studio/tests/builder_smoke.py) drives Studio with a temporary destination, creates Field Kit, verifies its real dev logs after an edit, then tests the generated Blood and native controls. A direct `capillary smoke studio` checks the disconnected launch state.

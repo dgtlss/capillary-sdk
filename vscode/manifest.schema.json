@@ -1,0 +1,63 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Capillary desktop project",
+  "type": "object",
+  "required": ["name", "id", "version"],
+  "properties": {
+    "name": { "type": "string", "pattern": "^[A-Za-z0-9]([A-Za-z0-9 _-]{0,61}[A-Za-z0-9_-])?$" },
+    "id": { "type": "string", "maxLength": 180, "pattern": "^[A-Za-z][A-Za-z0-9-]*(\\.[A-Za-z][A-Za-z0-9-]*)+$" },
+    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "modules": {"type":"array","uniqueItems":true,"items":{"enum":["application","grid","cloud"]}},
+    "profile": { "type": "string", "enum": ["compact", "balanced", "performance"], "default": "balanced", "description": "Optimization profile for the release Blood library and native host." },
+    "renderer": { "enum": ["web", "native"], "default": "web", "description": "Choose native to build a widget-only app without a webview." },
+    "engines": { "type": "array", "uniqueItems": true, "items": { "enum": ["dataset", "search", "scene"] } },
+    "trace": { "type": "boolean", "description": "Allow the CLI to supply a local log path." },
+    "scalarReads": {
+      "type": "object", "minProperties": 1, "maxProperties": 64,
+      "propertyNames": { "pattern": "^(?!cap\\.)[A-Za-z][A-Za-z0-9_.-]{0,63}$" },
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false, "required": ["field", "type"],
+        "properties": {
+          "field": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$" },
+          "type": { "enum": ["i64", "u64", "bool", "length"] }
+        }
+      }
+    },
+    "compute": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "workers": { "type": "integer", "minimum": 1, "maximum": 16, "default": 4 },
+        "queue": { "type": "integer", "minimum": 1, "maximum": 128, "default": 32 },
+        "timeoutMs": { "type": "integer", "minimum": 1, "maximum": 3600000, "default": 30000 },
+        "maxThreads": { "type": "integer", "minimum": 1, "maximum": 16, "default": 4 },
+        "maxMemoryBytes": { "type": "integer", "minimum": 1, "maximum": 9007199254740991, "default": 67108864 },
+        "maxWork": { "type": "integer", "minimum": 1, "maximum": 9007199254740991, "default": 10000000 },
+        "maxInputBytes": { "type": "integer", "minimum": 1, "maximum": 1048576, "default": 1048576 }
+      }
+    },
+    "buffers": {
+      "type": "object", "minProperties": 1, "maxProperties": 64,
+      "propertyNames": { "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$" },
+      "additionalProperties": {
+        "type": "object", "required": ["windows", "rows", "columns"], "additionalProperties": false,
+        "oneOf": [{ "required": ["file"] }, { "required": ["dynamic"] }],
+        "properties": {
+          "windows": { "type": "array", "minItems": 1, "maxItems": 32, "uniqueItems": true, "items": { "type": "string" } },
+          "file": { "type": "string", "description": "Project-relative file outside the web root." },
+          "dynamic": { "const": true },
+          "rows": { "type": "integer", "minimum": 1, "maximum": 67108864 },
+          "columns": {
+            "type": "object", "minProperties": 1, "maxProperties": 64,
+            "additionalProperties": { "enum": ["i8", "u8", "i16", "u16", "i32", "u32", "i64", "u64", "f32", "f64"] }
+          }
+        }
+      }
+    },
+    "frontend": { "type": "string", "default": "web", "description": "Project-relative directory of local renderer assets." },
+    "icon": { "type": "string", "pattern": "\\.(png|icns)$" },
+    "packages": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+    "desktop": { "type": "object", "description": "Desktop integrations and menu actions." },
+    "services": { "type": "object", "description": "Optional services. Windows still need individual permission grants." },
+    "updates": { "type": "object", "description": "Signed application update configuration." }
+  }
+}

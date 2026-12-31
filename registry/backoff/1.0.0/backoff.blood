@@ -1,0 +1,21 @@
+namespace backoff
+
+/// Delay before a retry, starting at attempt zero. The caller owns scheduling.
+pub fn delay(initial_ms: u64, ceiling_ms: u64, attempt: u64) -> u64 {
+    if initial_ms == 0 { return 0 }
+    let value = initial_ms
+    if value >= ceiling_ms { return ceiling_ms }
+    for _ in 0..attempt {
+        if value >= ceiling_ms - value { return ceiling_ms }
+        value += value
+    }
+    value
+}
+
+test "retry intervals saturate before overflowing" {
+    assert delay(250, 5000, 0) == 250
+    assert delay(250, 5000, 2) == 1000
+    assert delay(250, 5000, 999) == 5000
+    assert delay(9999, 1, 0) == 1
+    assert delay(0, 0, 0) == 0
+}

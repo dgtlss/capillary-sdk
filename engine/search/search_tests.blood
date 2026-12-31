@@ -1,0 +1,119 @@
+namespace search
+
+test "rank, highlight and deduplicate" {
+    let index = Index.new()
+    assert index.index([
+        Document { id: "a", text: "customer invoices" },
+        Document { id: "b", text: "customer invoices invoices" },
+        Document { id: "c", title: "Customer", text: "Invoices" },
+        Document { id: "d", text: "invoices" }
+    ])? == 4
+    let hits = index.query(Query { text: "CUSTOMER, invoices invoices!", limit: 2 })?
+    assert hits.len() == 2
+    assert hits[0].id == "c"
+    assert hits[1].id == "b"
+    assert hits[0].score > hits[1].score
+    assert std.json.encode(hits[0].highlights) == r#"[{"text":"Invoices","match":true}]"#
+    assert index.query(Query { text: "   ." })?.is_empty()
+}
+
+test "snapshot keeps postings, holes and mutable rows" {
+    provide { std.sys.Host } {
+        let dir = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close(move dir)?
+        let path = dir.join("test.idx")?
+        let index = Index.new()
+        let _ = index.index([
+            Document { id: "1", text: "needle" },
+            Document { id: "2", text: "needle" },
+            Document { id: "3", text: "needle" }
+        ])?
+        assert index.remove("2")
+        index.save(path)?
+        let restored = load(path)?
+        assert restored.len() == 2
+        assert restored.index([Document { id: "4", text: "needle needle" }])? == 3
+        assert restored.query(Query { text: "needle" })?[0].id == "4"
+        assert restored.remove("1")
+        restored.save(path)?
+        assert load(path)?.len() == 2
+        std.sys.write_text(path, "CCS1abcdefgh")?
+        let corrupt: Option<Index> = try load(path)
+        assert corrupt.is_none()
+    }
+}
+
+test "one Unicode edit, transpositions, exact boost and short terms" {
+    let index = Index.new()
+    let _ = index.index([
+        Document { id: "exact", text: "café on" },
+        Document { id: "close", title: "cafe cafe", text: "CAFE caféS" },
+        Document { id: "far", text: "case no" }
+    ])?
+    for word in ["caf", "cafe", "cfaé", "caffé", "Café"] {
+        let hits = index.query(Query { text: word.clone(), fuzzy: true })?
+        assert !hits.is_empty()
+        assert hits[0].id == "exact" || (hits.len() > 1 && hits[1].id == "exact")
+    }
+    let hits = index.query(Query { text: "café", fuzzy: true })?
+    assert hits.len() == 2
+    assert hits[0].id == "exact"
+    assert hits[0].score > hits[1].score
+    assert index.query(Query { text: "on", fuzzy: true })?.len() == 1
+    assert index.query(Query { text: "café" })?.len() == 1
+}
+
+test "snippets use original UTF-8 boundaries and preserve text" {
+    let index = Index.new()
+    let padding = "🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐"
+    let _ = index.index([Document { id: "x", text: "$padding <b>İstanbul</b> $padding $padding" }])?
+    let hits = index.query(Query { text: "istanbul" })?
+    assert hits.len() == 1
+    let parts = hits[0].highlights
+    assert parts.len() == 3
+    assert parts[0].text.ends_with("<b>") && !parts[0].r#match
+    assert parts[1].text == "İstanbul" && parts[1].r#match
+    assert parts[2].text.starts_with("</b>") && !parts[2].r#match
+}
+
+test "invalid batch is atomic and duplicate IDs resolve to last document" {
+    let index = Index.new()
+    assert index.index([
+        Document { id: "a", text: "first" }, Document { id: "a", text: "second" }
+    ])? == 1
+    let bad = try index.index([
+        Document { id: "a", text: "third" }, Document { id: "", text: "fourth" }
+    ])
+    assert bad.is_err()
+    assert index.query(Query { text: "first" })?.is_empty()
+    assert index.query(Query { text: "second" })?.len() == 1
+    assert (try index.query(Query { text: "one two three four five six seven eight nine" })).is_err()
+    assert (try index.query(Query { text: "x", limit: 0 })).is_err()
+    assert (try index.query(Query { text: "x", limit: 101 })).is_err()
+    let long = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    assert (try index.query(Query { text: "$long$long" })).is_err()
+}
+
+test "intersections survive replacements, deletions and row reuse" {
+    let index = Index.new()
+    for i in 0..80 {
+        let _ = index.index([Document { id: "$i", text: "common river river" }])?
+    }
+    for i in 0..80 {
+        if i % 3 == 0 { assert index.remove("$i") }
+        if i % 7 == 0 {
+            let _ = index.index([Document { id: "$i", title: "Stream", text: "common water" }])?
+        }
+    }
+    let rivers = index.query(Query { text: "common river", limit: 100 })?
+    let streams = index.query(Query { text: "water stream common", limit: 100 })?
+    assert streams.len() == 12
+    assert rivers.len() + streams.len() == index.len()
+    for hit in rivers {
+        let i = std.num.parse_u64(hit.id)?
+        assert i % 3 != 0 && i % 7 != 0
+    }
+    for hit in streams {
+        assert std.num.parse_u64(hit.id)? % 7 == 0
+    }
+}

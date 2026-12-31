@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ink</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="library.js"></script>
+  <script defer src="main.js"></script>
+</head>
+<body class="studio">
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="chevron" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></symbol>
+    <symbol id="undo" viewBox="0 0 20 20"><path d="M8 4 3 9l5 5M3 9h8c4 0 6 2 6 6"/></symbol>
+    <symbol id="shuffle" viewBox="0 0 20 20"><path d="M2 5h2c5 0 6 10 11 10h3m-3-3 3 3-3 3M2 15h2c1.5 0 2.7-1 3.6-2.2M12.5 7C13.3 5.7 14 5 15 5h3m-3-3 3 3-3 3"/></symbol>
+    <symbol id="heart" viewBox="0 0 20 20"><path d="M10 17C8 15 2 11 2 7a4.4 4.4 0 0 1 8-2.4A4.4 4.4 0 0 1 18 7c0 4-6 8-8 10Z"/></symbol>
+    <symbol id="half" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.8"/><path d="M10 2.2a7.8 7.8 0 0 1 0 15.6Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="out" viewBox="0 0 20 20"><path d="M10 13V2m-4 4 4-4 4 4M3 11v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></symbol>
+    <symbol id="copy" viewBox="0 0 20 20"><rect x="7" y="7" width="10" height="11" rx="2"/><path d="M12 4V3a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h.5"/></symbol>
+  </svg>
+  <header class="toolbar">
+    <div class="picker">
+      <button id="library" aria-expanded="false" aria-controls="palettes" title="Choose a palette">
+        <span class="fan" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span id="palette-name">Golden hour</span>
+        <svg><use href="#chevron"/></svg>
+      </button>
+      <div id="palettes" hidden></div>
+    </div>
+    <span class="divider"></span>
+    <button id="back" class="icon" title="Undo colour change" aria-label="Undo colour change" disabled><svg><use href="#undo"/></svg></button>
+    <button id="forward" class="icon" title="Redo colour change" aria-label="Redo colour change" disabled><svg><use href="#undo"/></svg></button>
+    <button id="random" title="Shuffle colours" aria-label="Shuffle colours"><svg><use href="#shuffle"/></svg><span>Shuffle</span></button>
+    <span class="spacer"></span>
+    <button id="save" disabled title="Save palette" aria-label="Save palette"><svg><use href="#heart"/></svg><span>Save</span></button>
+    <button id="inspect" title="Open contrast inspector" aria-label="Contrast"><svg><use href="#half"/></svg><span>Contrast</span></button>
+    <button id="export" class="primary" title="Export CSS" aria-label="Export CSS"><svg><use href="#out"/></svg><span>Export CSS</span></button>
+  </header>
+
+  <main>
+    <div class="print" role="img" aria-label="A screen print of the current five colours, showing the sun over a coastal inlet">
+      <svg viewBox="0 0 1080 465" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <path id="pine" d="M0 0 -1.3-8 -4-6 -3-11 -7-8 -5-13 -10-10 -7-17 -14-14 -8-24 -12-22 -8-29 -11-28 -6-36 -9-34 -5-42 -7-41 -4-48 -5-47 -2-56 -2-55 0-66 2-55 2-56 5-47 4-48 7-41 5-42 9-34 6-36 11-28 8-29 12-22 8-24 14-14 7-17 10-10 5-13 7-8 3-11 4-6 1.3-8 1.5 0Z"/>
+          <path id="bird" d="M0 0Q7 -3 13 5Q20 -2 28 0Q19 1 13 10Q8 2 0 0Z"/>
+        </defs>
+        <path class="c5" d="M0 0H1080V465H0Z"/>
+        <circle class="c4" cx="684" cy="177" r="108"/>
+        <g class="c5">
+          <path d="M485 142Q599 136 672 141Q599 144 485 142M708 199Q762 193 863 199Q783 203 708 199"/>
+          <path d="M514 148Q574 145 609 148Q561 150 514 148"/>
+        </g>
+        <g class="c1">
+          <use href="#bird" transform="translate(430 125) rotate(-12) scale(.82)"/>
+          <use href="#bird" transform="translate(464 108) rotate(9) scale(.58)"/>
+          <use href="#bird" transform="translate(478 138) rotate(-6) scale(.48)"/>
+        </g>
+        <path class="c3" opacity=".55" d="M0 125 91 172 152 144 226 174 246 172 349 213 381 216 430 236 488 226 505 230 544 242 575 246 630 245 659 260H0ZM728 259 805 232 827 232 867 207 887 211 974 175 999 180 1060 145 1080 150V262Z"/>
+        <path class="c3" d="M0 162 90 179 162 169 201 180 226 178 270 196 290 194 345 221 360 221 415 243 463 247 535 267H0ZM777 258 813 249 857 233 877 232 904 216 939 209 1015 176 1080 170V267H777Z"/>
+        <path class="c3" d="M0 258H1080V465H0Z"/>
+        <path class="c5" opacity=".26" d="M0 258H1080V465H0Z"/>
+        <path class="c4" d="M598 258H769L722 261 747 264 642 266 690 268 613 269 635 265 593 264 628 261ZM652 271H780L713 274 742 276 599 278 676 275 622 274ZM555 282H718L660 285 746 288 599 290 636 286ZM652 295H772L702 298 741 300 615 302 677 298ZM542 309H702L631 313 710 315 597 317 633 313ZM692 323H799L669 329 708 325ZM578 337H745L631 341ZM633 359H719L655 362Z"/>
+        <path class="c5" d="M228 266H584L437 269ZM789 273H951L837 275ZM376 281H611L502 284ZM461 298H577L516 301ZM765 305H952L835 308ZM270 336H538L446 340ZM652 319H793L744 321ZM705 365H903L762 368ZM278 380H582L447 383Z"/>
+        <g class="c2">
+          <path d="M0 135 98 174 163 202 188 204 237 221 275 223 324 246 361 252 386 269 436 276 459 286 409 291 0 305Z"/>
+          <path d="M1080 142 1019 167 993 190 956 204 934 226 907 228 881 242 858 259 789 267 803 272 1080 284Z"/>
+          <path d="M1080 265C986 270 950 280 878 283L1080 292ZM0 285C146 296 351 293 504 305L360 307Q435 309 459 314H0Z"/>
+          <g id="far-trees"></g>
+        </g>
+        <g class="c1">
+          <path d="M1080 194 1066 199 1030 228 972 244 953 262 924 277 931 282 1080 295Z"/>
+          <path d="M1080 286 929 289 1005 292 972 295 1080 298Z"/>
+          <g id="east-trees"></g>
+          <path d="M0 225 82 237 134 268 183 282 209 302 268 326 294 349 361 365 386 380 410 389 440 416 477 420 535 465H0Z"/>
+          <g id="west-trees"></g>
+          <path d="M1080 363 1034 370 998 385 976 387 922 410 863 421 847 437 795 440 771 454 717 465H1080Z"/>
+          <path d="M472 323H519L510 330H480ZM498 287H500V323H498Z"/>
+        </g>
+        <path class="c5" d="M496 288 475 320H496ZM503 296 515 318H503Z"/>
+        <path class="c2" d="M504 333 452 335 512 337 484 340 517 341 530 337 514 335ZM605 351 419 354 519 357ZM980 329 762 331 942 335ZM330 396Q627 401 891 382L866 389 929 391 1073 355 1080 465H461Z"/>
+        <path class="c3" d="M737 393 947 372 853 389 904 386 812 407 621 419 525 409 656 407 528 401ZM516 429 733 434 584 440Z"/>
+        <path class="c1" d="M0 353 325 363 390 380 408 394 448 411 475 416 551 464 0 465ZM1080 355 1019 380 978 390 916 417 870 415 829 442 734 465H1080Z"/>
+        <g class="c1" id="near-trees"></g>
+      </svg>
+    </div>
+    <div id="swatches" role="group" aria-label="Palette colours"></div>
+  </main>
+
+  <dialog id="naming" aria-labelledby="name-title">
+    <form id="name-form">
+      <h2 id="name-title">Save palette</h2>
+      <div class="mini" id="save-preview"></div>
+      <label for="saved-name">Name</label>
+      <input id="saved-name" type="text" maxlength="48" required autocomplete="off">
+      <p id="name-error" role="alert"></p>
+      <div class="actions"><button type="button" id="cancel-save">Cancel</button><button class="primary">Save</button></div>
+    </form>
+  </dialog>
+  <dialog id="deleting" aria-labelledby="delete-title">
+    <h2 id="delete-title">Remove palette?</h2>
+    <p>The colours will stay in the editor.</p>
+    <div class="actions"><button id="cancel-delete">Cancel</button><button class="danger" id="confirm-delete">Remove</button></div>
+  </dialog>
+  <div id="notice" role="status" hidden></div>
+</body>
+</html>

@@ -1,0 +1,26 @@
+namespace app
+
+pub struct State { closed: u64 = 0 }
+pub fn start() -> State { State {} }
+
+pub fn configure() -> capillary.App {
+    capillary.App {
+        windows: [
+            capillary.Window {
+                title: "Desktop Test", width: 520, height: 340
+                permissions: [.Window, .ClipboardRead, .ClipboardWrite, .Notifications]
+                commands: ["closed"]
+            },
+            capillary.Window {
+                id: "panel", title: "Panel", width: 420, height: 300, resizable: false
+                permissions: [.Window]
+            }
+        ]
+    }
+}
+
+pub fn handle(mut state: State, req: capillary.Request, mut ui: capillary.UI) -> capillary.Reply fails { std.json.Bad } {
+    if req.kind == .Closed && req.window == "panel" { state.closed += 1 }
+    if req.kind == .Invoke && req.name == "closed" { return capillary.ok(state.closed) }
+    capillary.empty()
+}

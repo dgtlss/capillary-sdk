@@ -1,0 +1,107 @@
+[
+  {
+    "result": {
+      "reads": 1000000,
+      "batchUs": 5.15625,
+      "signalUs": 0.007
+    },
+    "windows": [
+      "display",
+      "main"
+    ],
+    "phasesMs": {
+      "navigation": 109.743208,
+      "state": 0.233,
+      "appKit": 51.166833,
+      "earlyInit": 0.883,
+      "webview": 72.071375,
+      "window": 43.721
+    },
+    "readyMs": 277.818416,
+    "platform": "macos"
+  },
+  {
+    "result": {
+      "batchUs": 4.53125,
+      "reads": 1000000,
+      "signalUs": 0.003
+    },
+    "windows": [
+      "display",
+      "main"
+    ],
+    "phasesMs": {
+      "navigation": 97.972625,
+      "state": 0.376583,
+      "appKit": 59.5605,
+      "earlyInit": 1.473834,
+      "webview": 77.749792,
+      "window": 44.888416
+    },
+    "readyMs": 282.02175,
+    "platform": "macos"
+  },
+  {
+    "result": {
+      "batchUs": 4.0625,
+      "reads": 1000000,
+      "signalUs": 0.006
+    },
+    "windows": [
+      "display",
+      "main"
+    ],
+    "phasesMs": {
+      "navigation": 102.924834,
+      "state": 0.297709,
+      "appKit": 53.189791,
+      "earlyInit": 1.164083,
+      "webview": 73.582459,
+      "window": 41.211541
+    },
+    "readyMs": 272.370417,
+    "platform": "macos"
+  },
+  {
+    "result": {
+      "batchUs": 4.21875,
+      "reads": 1000000,
+      "signalUs": 0.004
+    },
+    "windows": [
+      "display",
+      "main"
+    ],
+    "phasesMs": {
+      "navigation": 107.457584,
+      "state": 0.49125,
+      "appKit": 53.230833,
+      "earlyInit": 1.103167,
+      "webview": 73.767167,
+      "window": 40.299041
+    },
+    "readyMs": 276.349042,
+    "platform": "macos"
+  },
+  {
+    "result": {
+      "batchUs": 4.21875,
+      "reads": 1000000,
+      "signalUs": 0.004
+    },
+    "windows": [
+      "display",
+      "main"
+    ],
+    "phasesMs": {
+      "navigation": 113.56875,
+      "state": 0.490083,
+      "appKit": 55.875792,
+      "earlyInit": 1.3505,
+      "webview": 74.007083,
+      "window": 41.152833
+    },
+    "readyMs": 286.445041,
+    "platform": "macos"
+  }
+]

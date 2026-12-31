@@ -1,0 +1,388 @@
+namespace capillary
+
+priv fn fixture() -> App {
+    App { windows: [
+        Window {
+            title: "Workspace"
+            commands: ["ping", "note.update"]
+            permissions: [.Window, .ClipboardWrite, .SaveText, .Storage]
+        },
+        Window { id: "inspector", title: "Inspector", page: "extra/view.html", visible: false, commands: ["ping"] }
+    ] }
+}
+
+priv fn invoke(window: str, name: str, data: str) -> Request {
+    Request { kind: .Invoke, window: window.clone(), name: name.clone(), data: data.clone() }
+}
+
+test "window ids, dimensions, visibility and relative HTML paths are validated" {
+    let config = fixture()
+    assert config.validate().is_none()
+    config.windows[0].visible = false
+    assert config.validate().is_some()
+    config.windows[0].visible = true
+    config.windows[0].width = 30
+    assert config.validate().is_some()
+    config.windows[0].width = 500
+    config.windows[1].id = "main"
+    assert config.validate().is_some()
+    config.windows[1].id = "second"
+    for path in ["../outside.html", "/etc/passwd", "https://bad/x.html", "a//b.html", "a/./b.html", "a/.env", "a\\b.html", "%2e%2e/x.html", "file.html?x", ""] {
+        assert !asset_path(path)
+    }
+    assert asset_path("nested/Crème brûlée.html")
+}
+
+test "menu and command names are unique and the cap prefix is reserved" {
+    let config = fixture()
+    config.menu.push(MenuItem { id: "save", label: "Save", key: "s" })
+    assert config.validate().is_none()
+    config.menu.push(MenuItem { id: "more", label: "Save as", key: "s" })
+    assert config.validate().is_some()
+    config.menu[1].shift = true
+    assert config.validate().is_none()
+    config.windows[0].commands.push("cap.privileged")
+    assert config.validate().is_some()
+}
+
+test "identity is supplied by the host and grants never cross windows" {
+    let config = fixture()
+    assert config.route(invoke("main", "note.update", "{}")) is .Handle
+    assert config.route(invoke("inspector", "note.update", r#"{"window":"main"}"#)) is .Reject(_)
+    assert config.route(invoke("inspector", "cap.clipboard.write", r#""text""#)) is .Reject(_)
+    assert config.route(invoke("main", "cap.clipboard.write", r#""text""#)) is .Native(_)
+    assert config.route(invoke("main", "cap.clipboard.read", "null")) is .Reject(_)
+    assert config.route(invoke("missing", "ping", "null")) is .Reject(_)
+    assert config.route(invoke("main", "cap.future", "null")) is .Reject(_)
+    assert config.route(invoke("main", "menu", "null")) is .Reject(_)
+    assert config.route(Request { kind: .Menu, window: "main", name: "save" }) is .Handle
+}
+
+test "reject malformed, concatenated and oversized JSON before dispatch" {
+    let config = fixture()
+    for data in ["", "{", "[] {}", "truefalse", "1x", "[1,]", "NaN"] {
+        assert config.route(invoke("main", "ping", data)) is .Reject(_)
+    }
+    let big = " "
+    for _ in 0..21 { big.push(big.clone()) }
+    assert config.route(invoke("main", "ping", big)) is .Reject(_)
+    assert config.route(invoke("main", "ping", "  [1, null, true]  ")) is .Handle
+}
+
+test "file imports require a dedicated picker grant and no renderer path" {
+    let config = fixture()
+    let picker = invoke("main", "cap.dialog.importFile", "null")
+    assert config.route(picker) is .Reject(_)
+    config.windows[0].permissions.push(.ImportFile)
+    assert config.route(picker) is .Native(_)
+    assert config.route(invoke("main", "cap.dialog.importFile", r#""source.csv""#)) is .Reject(_)
+    assert config.route(invoke("main", "cap.dialog.openText", "null")) is .Reject(_)
+    assert config.route(invoke("inspector", "cap.dialog.importFile", "null")) is .Reject(_)
+}
+
+test "native requests validate paths, text, storage keys and JSON" {
+    let config = fixture()
+    for key in ["../bad", "a/b", "a b", "", ".hidden", "a\u{0}"] {
+        assert config.route(invoke("main", "cap.store.get", std.json.encode(key))) is .Reject(_)
+    }
+    assert config.route(invoke("main", "cap.store.set", r#"{"key":"doc","value":"oops"}"#)) is .Reject(_)
+    assert config.route(invoke("main", "cap.store.set", r#"{"key":"doc","value":"[1,2]"}"#)) is .Native(_)
+    assert config.route(invoke("main", "cap.dialog.saveText", r#"{"name":"../secret","text":"x"}"#)) is .Reject(_)
+    assert config.route(invoke("main", "cap.dialog.saveText", r#"{"name":"a.txt","text":"hello"}"#)) is .Native(_)
+    assert config.route(invoke("main", "cap.window.title", "12")) is .Reject(_)
+    assert config.route(invoke("main", "cap.window.close", "{}")) is .Reject(_)
+}
+
+test "only successful handlers commit effects and invalid targets fail as a batch" {
+    let config = fixture()
+    let ui = UI.new()
+    ui.open("inspector")
+    ui.emit("main", "updated", "Hello 🌎")
+    let packet = config.finish(ok(42u32), move ui)
+    assert packet.tag == 2 && packet.bytes.contains("Hello 🌎")
+    let failed = UI.new()
+    failed.quit()
+    let failure = config.finish(error("refused", "can't \"commit\""), move failed)
+    assert failure.tag == 0 && !failure.bytes.contains("quit")
+    assert valid_json(failure.bytes)?
+    let broken = UI.new()
+    broken.open("ghost")
+    assert config.finish(empty(), move broken).bytes.contains("bad_window")
+}
+
+test "message panels require an explicit grant and bounded labels" {
+    let config = fixture()
+    let data = Message { title: "Clear script?", message: "This cannot be undone.", accept: "Clear" }
+    let req = invoke("main", "cap.dialog.confirm", std.json.encode(data))
+    assert config.route(req) is .Reject(_)
+    config.windows[0].permissions.push(.Message)
+    assert config.route(req) is .Native(_)
+    assert config.route(invoke("inspector", "cap.dialog.message", std.json.encode(data))) is .Reject(_)
+    data.accept = " "
+    assert config.route(invoke("main", "cap.dialog.message", std.json.encode(data))) is .Reject(_)
+    data.accept = "OK"
+    data.title = "title\nsecond"
+    assert config.route(invoke("main", "cap.dialog.confirm", std.json.encode(data))) is .Reject(_)
+}
+
+test "only explicit broadcasts reach multiple windows" {
+    let config = fixture()
+    let targeted = UI.new()
+    targeted.emit("", "private", "hello")
+    assert config.finish(empty(), move targeted).bytes.contains("bad_window")
+    let all = UI.new()
+    all.broadcast("status", true)
+    let batch = config.finish(empty(), move all)
+    assert batch.tag == 2 && batch.bytes.contains("broadcast")
+}
+
+test "avoid collisions with standard menu shortcuts" {
+    let config = fixture()
+    config.menu.push(MenuItem { id: "quit", label: "Other command", key: "q" })
+    for key in ["q", "w", "h", "m", "a", "c", "v", "x", "z"] {
+        config.menu[0].key = key.clone()
+        assert config.validate().is_some()
+    }
+    config.menu[0].shift = true
+    assert config.validate().is_some()
+    config.menu[0].key = ""
+    assert config.validate().is_some()
+    config.menu[0].key = "e"
+    assert config.validate().is_none()
+}
+
+test "reject duplicate permissions and oversized UTF-8 path components" {
+    let config = fixture()
+    config.windows[0].permissions.push(.Window)
+    assert config.validate().is_some()
+    let component = "é"
+    for _ in 0..7 { component.push(component.clone()) }
+    assert component.len() == 256
+    assert !asset_path("web/$component/foo.html")
+}
+
+test "service routes require matching window grants and forward only JSON objects" {
+    let config = fixture()
+    config.windows[0].permissions.push(.SQLite)
+    config.windows[0].permissions.push(.FileSystem)
+    assert config.route(invoke("main", "cap.sqlite.query", r#"{"sql":"SELECT 1","params":[]}"#)) is .Native(_)
+    assert config.route(invoke("inspector", "cap.sqlite.query", "{}")) is .Reject(_)
+    assert config.route(invoke("main", "cap.fs.stat", "null")) is .Reject(_)
+    assert config.route(invoke("main", "cap.fs.write", "{}")) is .Native(_)
+    assert config.route(invoke("main", "cap.fs.exec", "{}")) is .Reject(_)
+    assert config.route(invoke("main", "cap.http.request", "{}")) is .Reject(_)
+    assert config.route(invoke("main", "cap.process.run", "{}")) is .Reject(_)
+    assert config.route(Request { kind: .Activated, window: "", name: "files", data: "[]" }) is .Handle
+}
+
+test "native controls are scoped to their window and validate both directions" {
+    let config = fixture()
+    config.windows[0].settings.push(Control {
+        id: "sort", label: "Sort by", kind: "select", items: ["Date", "Name"], value: "Date"
+    })
+    assert config.validate().is_none()
+    let req = Request { kind: .Control, window: "main", name: "sort", data: std.json.encode("Name") }
+    assert config.route(req) is .Handle
+    req.window = "inspector"
+    assert config.route(req) is .Reject(_)
+    req.window = "main"
+    req.data = std.json.encode("Other")
+    assert config.route(req) is .Reject(_)
+    req.data = "true"
+    assert config.route(req) is .Reject(_)
+    req.data = std.json.encode("Date")
+    config.windows[0].settings[0].enabled = false
+    assert config.route(req) is .Reject(_)
+    let ui = UI.new()
+    ui.control("main", "sort", "Other")
+    assert config.finish(empty(), move ui).bytes.contains("bad_control")
+    config.windows[0].toolbar.push(Control {id: "sort", label: "Sort"})
+    assert config.validate().is_some()
+}
+
+test "native form controls validate events, effects and state before delivery" {
+    let app = fixture()
+    app.windows[0].controls = [
+        Control { id: "unit", label: "Unit", kind: "dropdown", items: ["cm", "in"], value: "cm" },
+        Control { id: "scale", label: "Scale", kind: "slider", value: "0" },
+        Control { id: "fill", label: "Fill", kind: "progress", value: "100", state: "percent" }
+    ]
+    assert app.validate().is_none()
+    let req = Request { kind: .Control, window: "main", name: "unit", data: std.json.encode("in") }
+    assert app.route(req) is .Handle
+    req.data = std.json.encode("IN")
+    assert app.route(req) is .Reject(_)
+    req.name = "scale"
+    for good in ["0", "1", "42", "99", "100"] {
+        req.data = std.json.encode(good)
+        assert app.route(req) is .Handle
+    }
+    for bad in ["", "01", "101", "-1", "+5", " 2", "2.5", "1e1", "١"] {
+        req.data = std.json.encode(bad)
+        assert app.route(req) is .Reject(_)
+        let ui = UI.new()
+        ui.control("main", "fill", bad)
+        assert app.finish(empty(), move ui).bytes.contains("bad_control")
+    }
+    app.windows[0].controls[1].enabled = false
+    req.data = std.json.encode("50")
+    assert app.route(req) is .Reject(_)
+    req.name = "fill"
+    assert app.route(req) is .Reject(_)
+    let store = Store.new()
+    let ui = UI.new()
+    ui.publish("percent", "75")
+    ui.control("main", "scale", "75")
+    assert app.commit(mut store, empty(), move ui).tag == 2
+    let bad = UI.new()
+    bad.publish("percent", "150")
+    assert app.commit(mut store, empty(), move bad).tag == 0
+    let ready = UI.new()
+    app.bind(store, "main", mut ready)
+    assert ready.effects[0].data == "75"
+    app.windows[0].controls[0].items = ["cm", "cm"]
+    assert app.validate().is_some()
+}
+
+test "native form widgets cannot enter hybrid groups" {
+    for kind in ["dropdown", "slider", "progress"] {
+        let app = fixture()
+        let c = Control { id: "field", label: "Field", kind: kind.clone(), value: "1" }
+        if kind == "dropdown" { c.items = ["1", "2"] }
+        app.windows[0].controls = [c.clone()]
+        assert app.validate().is_none()
+        app.windows[0].controls = []
+        app.windows[0].toolbar = [c.clone()]
+        assert app.validate().is_some()
+        app.windows[0].toolbar = []
+        app.windows[0].sidebar = [c.clone()]
+        assert app.validate().is_some()
+        app.windows[0].sidebar = []
+        app.windows[0].settings = [c.clone()]
+        assert app.validate().is_some()
+    }
+}
+
+test "native controls reject invalid initial values and window chrome" {
+    let config = fixture()
+    config.windows[0].toolbar.push(Control {id: "quiet", label: "Quiet", kind: "toggle"})
+    assert config.validate().is_some()
+    config.windows[0].toolbar[0].value = "false"
+    assert config.validate().is_none()
+    config.windows[0].titlebar = "invalid"
+    assert config.validate().is_some()
+}
+
+test "compact batch authorizes each command and keeps the sender and order" {
+    let app = fixture()
+    let input = r#""ping note.update ping""#
+    let .Some(calls) = app.commands(invoke("main", "cap.batch", input)) else { assert false; return }
+    assert calls.len() == 3
+    assert calls[0].name == "ping" && calls[1].name == "note.update" && calls[2].name == "ping"
+    for call in calls {
+        assert call.window == "main" && call.kind == .Invoke && call.data == "null"
+    }
+    assert app.commands(invoke("inspector", "cap.batch", input)).is_none()
+    assert app.commands(invoke("unknown", "cap.batch", input)).is_none()
+    for invalid in ["", " ping", "ping ", "ping  ping", "ping cap.batch", "ping missing", "cap.clipboard.write"] {
+        assert app.commands(invoke("main", "cap.batch", std.json.encode(invalid))).is_none()
+    }
+    let line = "ping"
+    for i in 1..64 { line.push(" ping") }
+    assert app.commands(invoke("main", "cap.batch", std.json.encode(line))).is_some()
+    line.push(" ping")
+    assert app.commands(invoke("main", "cap.batch", std.json.encode(line))).is_none()
+}
+
+test "batch preflight rejects native methods, nested batches and missing window grants" {
+    let app = fixture()
+    let input = r#"[{"name":"ping","data":"null"},{"name":"note.update","data":"{}"}]"#
+    assert app.commands(invoke("main", "cap.batch", input)).is_some()
+    assert app.commands(invoke("inspector", "cap.batch", input)).is_none()
+    for data in ["[]", r#"[{"name":"cap.batch","data":"[]"}]"#, r#"[{"name":"cap.clipboard.write","data":"0"}]"#, r#"[{"name":"ping","data":"["}]"#] {
+        assert app.commands(invoke("main", "cap.batch", data)).is_none()
+    }
+}
+
+test "shared state targets granted readers and native controls independently" {
+    let app = fixture()
+    app.windows[0].states = ["search"]
+    app.windows[1].toolbar = [Control { id: "filter", label: "Find", kind: "search", state: "search" }]
+    assert app.validate().is_none()
+    let store = Store.new()
+    let ui = UI.new()
+    ui.publish("search", "abc")
+    let packet = app.commit(mut store, empty(), move ui)
+    assert packet.tag == 2
+    let effects = std.json.decode<Batch>(packet.bytes)?.effects
+    assert effects.len() == 2
+    assert effects[0].window == "main" && effects[0].name == "cap.state.search"
+    assert effects[1].window == "inspector" && effects[1].data == "abc"
+    let ready = UI.new()
+    app.bind(store, "inspector", mut ready)
+    assert ready.effects.len() == 1
+    assert app.read_state(store, invoke("inspector", "cap.state.read", r#""search""#)).bytes.contains("forbidden")
+    let bad = UI.new()
+    bad.publish("search", "def")
+    bad.title("missing", "Fail")
+    assert app.commit(mut store, empty(), move bad).tag == 0
+    assert app.read_state(store, invoke("main", "cap.state.read", r#""search""#)).bytes.contains("abc")
+    let wrong = UI.new()
+    wrong.publish("search", 9u64)
+    assert app.commit(mut store, empty(), move wrong).tag == 0
+    app.windows[0].states.push("search")
+    assert app.validate().is_some()
+}
+
+@derive(std.Json)
+priv struct Board { heading: str, votes: Vec<u64>, active: bool }
+
+test "state patches cover changed fields only and retain a full authorized snapshot" {
+    let app = fixture()
+    app.windows[0].states = ["board"]
+    app.windows[1].states = ["board"]
+    app.windows.push(Window { id: "other", title: "Private" })
+    let store = Store.new()
+    let board = Board { heading: "Long unchanged title, with quotes \" and braces { 📝 }", votes: [1], active: true }
+    let ui = UI.new()
+    ui.publish("board", board)
+    board.votes = [2, 3]
+    board.active = false
+    ui.publish("board", board)
+    let packet = app.commit(mut store, empty(), move ui)
+    let effects = std.json.decode<Batch>(packet.bytes)?.effects
+    assert effects.len() == 4
+    assert effects[0].data.contains("Long unchanged") && effects[0].data == effects[1].data
+    assert effects[2].name == "cap.state.board" && effects[2].window == "main"
+    assert effects[3].window == "inspector" && effects[3].data == effects[2].data
+    assert !effects[2].data.contains("heading") && effects[2].data.len() < effects[0].data.len()
+    let delta = std.json.decode<Patch>(effects[2].data)?
+    assert delta.key == "board" && delta.base == 1 && delta.version == 2
+    assert delta.patch == r#"{"votes":[2,3],"active":false}"#
+    let req = invoke("inspector", "cap.state.read", r#""board""#)
+    assert app.read_state(store, req).bytes.contains("Long unchanged")
+    assert app.read_state(store, req).bytes.contains("[2,3]")
+    assert app.read_state(store, invoke("other", "cap.state.read", r#""board""#)).bytes.contains("forbidden")
+
+    let failed = UI.new()
+    board.votes = [99]
+    failed.publish("board", board)
+    failed.title("missing", "Fail")
+    assert app.commit(mut store, empty(), move failed).tag == 0
+    assert app.read_state(store, req).bytes.contains("[2,3]")
+    let replace = UI.new()
+    replace.publish("board", "new shape")
+    let full = app.commit(mut store, empty(), move replace)
+    let entry = std.json.decode<Entry>(std.json.decode<Batch>(full.bytes)?.effects[0].data)?
+    assert entry.version == 3 && entry.json == r#""new shape""#
+}
+
+test "state patch scanner preserves JSON values and rejects shape changes" {
+    let first = r#"{"old":{},"label":"A }","field":[0]}"#
+    assert changed_fields(first, r#"{"old":null,"label":"A }","field":[0]}"#)? == r#"{"old":null}"#
+    assert changed_fields(first, r#"{"old":{},"label":"B \" 🌔","field":[0]}"#)? == r#"{"label":"B \" 🌔"}"#
+    assert changed_fields(first, r#"{"old":{},"label":"A }"}"#)?.is_empty()
+    assert changed_fields(first, r#"{"old":{},"label":"A }","other":[0]}"#)?.is_empty()
+    assert changed_fields("{}", first)?.is_empty()
+    assert changed_fields(first, first)? == "{}"
+}
