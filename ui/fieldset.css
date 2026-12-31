@@ -1,0 +1,11 @@
+.cui-fieldset {
+  min-inline-size: 0; margin: 0; padding: 8px 14px 14px; overflow-wrap: anywhere;
+  border: 1px solid var(--cui-border); border-radius: var(--cui-radius); color: var(--cui-fg);
+}
+.cui-fieldset > legend { padding-inline: 5px; margin-inline-start: -5px; max-width: 100%; font-weight: 600; }
+.cui-fieldset-hint { margin-bottom: 10px; font-size: .95em; color: var(--cui-muted); }
+.cui-fieldset-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.cui-fieldset:disabled { color: var(--cui-muted); }
+@media (forced-colors: active) {
+  .cui-fieldset:disabled { color: GrayText; }
+}

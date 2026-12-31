@@ -1,0 +1,11 @@
+.cui .cui-action {
+  min-width: 24px; max-width: 100%; white-space: normal; overflow-wrap: anywhere;
+}
+.cui .cui-action.cui-quiet {
+  background: transparent; border-color: transparent; color: var(--cui-accent);
+}
+.cui .cui-action.cui-quiet:enabled:hover { background: var(--cui-selection); box-shadow: none; }
+.cui .cui-action[aria-busy=true] { cursor: progress; }
+@media (forced-colors: active) {
+  .cui .cui-action:disabled { opacity: 1; color: GrayText; }
+}

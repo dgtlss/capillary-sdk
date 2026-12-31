@@ -1,0 +1,44 @@
+[
+  {
+    "id": "dockable-panels",
+    "name": "Dockable panels",
+    "hint": "Drag a panel title or use the arrow buttons, then reset the layout.",
+    "details": "Each panel has a stable ID and belongs to one of two docks. Your app can save the layout from onChange and pass it to restore later.",
+    "options": "{\n  label: \"Editing workspace\",\n  panels: [\n    { id: \"media\", label: \"Media\", content: \"Harbour.mov\\nSea birds.wav\" },\n    { id: \"clip\", label: \"Clip details\", content: \"Harbour.mov\\n4K · 25 fps · 12 seconds\" },\n    { id: \"notes\", label: \"Notes\", content: \"Fade in the harbour sound before the first cut.\" }\n  ],\n  onChange: layout => console.log(layout)\n}"
+  },
+  {
+    "id": "settings-window",
+    "name": "Settings window",
+    "hint": "Choose a preference group and try a different startup view or editor size.",
+    "details": "The editor follows the platform and theme set by CapillaryUI.theme. Your app applies and stores preference changes.",
+    "options": "{\n  label: \"Workspace settings\",\n  groups: [\n    {\n      id: \"general\", label: \"General\",\n      fields: [\n        { name: \"startup\", label: \"On launch\", type: \"select\", value: \"Recent files\",\n          options: [\"Recent files\", \"Last project\", \"New document\"] },\n        { name: \"reopen\", label: \"Restore tabs\", type: \"checkbox\", value: true,\n          description: \"Reopen tabs from your last session.\" }\n      ]\n    },\n    {\n      id: \"editor\", label: \"Editor\",\n      fields: [\n        { name: \"size\", label: \"Text size\", type: \"select\", value: \"Medium\",\n          options: [\"Small\", \"Medium\", \"Large\"] },\n        { name: \"author\", label: \"Author\", type: \"text\", value: \"Morgan Lee\" }\n      ]\n    }\n  ],\n  onChange: (name, value) => console.log(name, value)\n}"
+  },
+  {
+    "id": "shortcut-recorder",
+    "name": "Shortcut recorder",
+    "hint": "Select the shortcut, press a new key combination or use Escape to cancel.",
+    "details": "Recording only listens on the focused button. Your app handles conflicts and registration, and system shortcuts may never reach the page.",
+    "options": "{\n  label: \"Open quick notes\",\n  value: \"Ctrl+Shift+N\",\n  onChange: shortcut => console.log(shortcut)\n}"
+  },
+  {
+    "id": "command-bar",
+    "name": "Command bar",
+    "hint": "Search for a command, move with the arrow keys and press Enter to select it.",
+    "details": "The bar searches labels and keywords and skips disabled commands. This sample logs the selected action locally.",
+    "options": "{\n  label: \"Project commands\",\n  placeholder: \"Find a project command…\",\n  commands: [\n    { label: \"New document\", hint: \"Ctrl+N\", keywords: \"create file\", run: () => console.log(\"New\") },\n    { label: \"Open recent project\", keywords: \"history\", run: () => console.log(\"Recent\") },\n    { label: \"Export as PDF\", keywords: \"save print\", run: () => console.log(\"Export\") },\n    { label: \"Sync changes\", hint: \"Offline\", disabled: true, run: () => console.log(\"Sync\") }\n  ]\n}"
+  },
+  {
+    "id": "notification-centre",
+    "name": "Notification centre",
+    "hint": "Mark an update as read, archive it and open History to restore it.",
+    "details": "Your app supplies inbox and history entries and can store snapshots from onChange. This control has no access to system notifications.",
+    "options": "{\n  label: \"Project updates\",\n  items: [\n    { id: \"review\", title: \"Review requested\", time: \"10:42\",\n      message: \"Maya shared a new cut of Harbour.\" },\n    { id: \"render\", title: \"Export complete\", time: \"09:18\",\n      message: \"The preview is ready for review.\", read: true },\n    { id: \"backup\", title: \"Backup finished\", time: \"Yesterday\", read: true, archived: true }\n  ],\n  onChange: items => console.log(items)\n}"
+  },
+  {
+    "id": "download-manager",
+    "name": "Download manager",
+    "hint": "Cancel the footage download or retry the interrupted transfer.",
+    "details": "Your app performs transfers, reports byte counts through update and handles cancel and retry requests. This example changes local sample data without network or file access.",
+    "options": "{\n  label: \"Project downloads\",\n  items: [\n    { id: \"video\", name: \"Harbour.mov\", state: \"running\", received: 41943040, total: 67108864 },\n    { id: \"audio\", name: \"Sea birds.wav\", state: \"failed\", total: 8388608, detail: \"Connection interrupted\" },\n    { id: \"notes\", name: \"Shot list.pdf\", state: \"done\", received: 98304 }\n  ],\n  onCancel: (id, manager) => manager.update(id, { state: \"cancelled\" }),\n  onRetry: (id, manager) => manager.update(id, { state: \"running\", detail: \"\", received: 2097152 }),\n  onProgress: (id, bytes) => console.log(id, bytes)\n}"
+  }
+]

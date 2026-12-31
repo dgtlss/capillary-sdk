@@ -1,0 +1,35 @@
+.cui-dockable-panels { min-width: 0; overflow-wrap: anywhere; }
+.cui-dock-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px;
+}
+.cui-dock-board {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 212px), 1fr)); gap: 8px;
+}
+.cui-dock {
+  display: flex; flex-direction: column; gap: 8px; border-radius: var(--cui-radius); min-height: 54px;
+}
+.cui-dock:empty {
+  display: grid; place-items: center; border: 1px dashed var(--cui-outline); color: var(--cui-muted);
+}
+.cui-dock:empty::before { content: "Drop panel here"; }
+.cui-dock-panel {
+  border: 1px solid var(--cui-border); border-radius: var(--cui-radius); background: var(--cui-bg);
+}
+.cui-dock-head {
+  display: flex; flex-wrap: wrap; align-items: center; padding: 5px 6px; gap: 2px;
+  background: var(--cui-panel); border-radius: var(--cui-radius) var(--cui-radius) 0 0;
+}
+.cui-dock-body { padding: 10px; white-space: pre-line; }
+.cui-dock-head > strong { cursor: grab; flex: 1; user-select: none; -webkit-user-select: none; font-size: .94em; font-weight: 600; }
+.cui-dock-head > strong::before { content: "⠿"; margin-inline-end: 5px; color: var(--cui-muted); }
+.cui-dock-head > button {
+  font: inherit; background: transparent; color: inherit; border: 1px solid transparent;
+  min-width: 26px; min-height: 26px; border-radius: var(--cui-radius); padding: 0; cursor: pointer;
+}
+.cui-dock-head > button:disabled { opacity: .4; cursor: default; }
+.cui-dock-head > button:enabled:hover { background: var(--cui-selection); }
+.cui-dock[data-drop] { box-shadow: 0 3px var(--cui-accent); background: var(--cui-selection); }
+.cui-dock > [data-drop] { box-shadow: 0 -3px var(--cui-accent); }
+@media (forced-colors: active) {
+  .cui-dockable-panels [data-drop] { outline: 2px solid Highlight; }
+}

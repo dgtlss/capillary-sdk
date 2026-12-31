@@ -1,0 +1,11 @@
+.cui-button.cui-alert-dialog { max-width: 100%; overflow-wrap: anywhere; }
+.cui-alert-dialog-panel {
+  max-height: calc(100dvh - 24px); overflow-wrap: anywhere; overscroll-behavior: contain;
+}
+.cui-alert-dialog-panel .cui-button { max-width: 100%; overflow-wrap: anywhere; }
+.cui-alert-dialog-panel .cui-title { margin-block-end: 8px; }
+.cui-alert-dialog-panel .cui-actions { margin-block-start: 20px; }
+.cui-alert-dialog-panel .cui-description { white-space: pre-line; }
+@media (forced-colors: active) {
+  .cui-alert-dialog-panel { border: 1px solid CanvasText; }
+}

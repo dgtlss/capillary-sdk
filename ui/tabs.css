@@ -1,0 +1,36 @@
+.cui-tabs { min-width: 0; color: var(--cui-fg); background: var(--cui-bg); }
+.cui-tab-strip {
+  display: grid; grid-template-rows: auto 0; grid-auto-columns: max-content;
+  container-type: inline-size; overflow-x: auto; background: var(--cui-panel); border-block-end: 1px solid var(--cui-border);
+}
+.cui-tab-list { display: contents; }
+.cui-tab {
+  grid-row: 1; box-sizing: border-box; min-height: calc(var(--cui-height) + 6px); max-width: min(14em, 100cqi);
+  padding: 6px 12px; border: 0; border-inline-end: 1px solid var(--cui-border);
+  font: inherit; text-align: start; color: var(--cui-muted); background: transparent;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+}
+.cui-tab:hover { background: var(--cui-selection); color: var(--cui-fg); }
+.cui-tab[aria-selected=true] {
+  background: var(--cui-bg); color: var(--cui-fg); box-shadow: inset 0 -2px var(--cui-accent);
+}
+.cui-tab-dirty::before {
+  content: ""; display: inline-block; vertical-align: .12em; margin-inline-end: 7px;
+  border: 4px solid var(--cui-accent); border-radius: 50%;
+}
+.cui-tab-closable { padding-inline-end: 36px; }
+.cui-tab-strip > :not(.cui-tab-list) { grid-row: 2; }
+.cui-tab-close::before { content: "×"; }
+.cui-tab-close {
+  align-self: end; justify-self: end; margin-inline-end: 5px; margin-block-end: calc((var(--cui-height) - 18px) / 2);
+  width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--cui-radius);
+  font: 18px/1 system-ui; background: transparent; color: var(--cui-muted); cursor: pointer;
+}
+.cui-tab-close:hover { background: var(--cui-border); color: var(--cui-fg); }
+.cui-tab-panel { padding: 10px 12px; overflow: auto; overflow-wrap: anywhere; }
+.cui-tab-panel[hidden] { display: none; }
+.cui :is(.cui-tab, .cui-tab-close, .cui-tab-panel):focus-visible { outline-offset: -3px; }
+@media (forced-colors: active) {
+  .cui-tab, .cui-tab[aria-selected=true], .cui-tab-close { color: ButtonText; background: ButtonFace; }
+  .cui-tab[aria-selected=true] { border-block-end: 2px solid Highlight; }
+}

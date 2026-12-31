@@ -1176,8 +1176,8 @@ def main(argv=None):
     publishing.arguments(release)
     commands.add_parser("server", help="serve the optional local release and telemetry dashboard")
     import ui_kit
-    ui = commands.add_parser("ui", help="copy Capillary UI or add individual components")
-    ui_kit.arguments(ui, tuple(argv[:2]) == ("ui", "add"))
+    ui = commands.add_parser("ui", help="list or add components, or copy the Capillary UI core")
+    ui_kit.arguments(ui, argv[1] if len(argv) > 1 and argv[0] == "ui" else None)
     modules = commands.add_parser("modules", help="copy grid, restoration, routing, services and Cloud modules")
     modules.add_argument("project", type=Path, nargs="?", default=Path.cwd())
     import installers, migrate, network, servicekit, sdk, plugin_author, plugin_install, deploy
@@ -1249,12 +1249,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
     previous_log = os.environ.get("CAP_TRACE_LOG")
     try:
-        for action in ("deploy_action", "migrate_action", "network_action", "servicekit_action", "sdk_action", "installer_action", "registry_action", "database_action", "multi_action", "publish_action", "types_action", "diagnostics_action", "plugin_action"):
+        for action in ("ui_action", "deploy_action", "migrate_action", "network_action", "servicekit_action", "sdk_action", "installer_action", "registry_action", "database_action", "multi_action", "publish_action", "types_action", "diagnostics_action", "plugin_action"):
             if hasattr(args, action):
                 return getattr(args, action)(args) or 0
-        if args.command == "ui" and hasattr(args, "components"):
-            ui_kit.add(args)
-            return 0
         if args.command in ("ui", "modules"):
             install_ui(args.project.resolve(), args.command == "modules")
             return 0

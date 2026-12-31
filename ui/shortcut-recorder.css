@@ -1,0 +1,15 @@
+.cui-shortcut-recorder {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; overflow-wrap: anywhere;
+}
+.cui-shortcut-recorder strong { flex: 1 1 120px; font-weight: 500; }
+.cui-shortcut-recorder button { max-width: 100%; }
+.cui-shortcut-recorder kbd { font: inherit; }
+.cui-shortcut-recorder button[aria-pressed] { min-width: min(132px, 100%); background: var(--cui-panel); }
+.cui-shortcut-recorder button[aria-pressed=true] {
+  background: var(--cui-selection); color: var(--cui-accent); border-color: currentColor;
+}
+.cui-shortcut-recorder [role=status] { flex-basis: 100%; color: var(--cui-muted); font-size: .93em; }
+.cui-shortcut-recorder [role=status]:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+@media (forced-colors: active) {
+  .cui-shortcut-recorder button[aria-pressed=true] { border-color: Highlight; }
+}

@@ -1,0 +1,25 @@
+.cui .cui-table {
+  container-type: inline-size; min-width: 0; max-width: 100%; overflow-x: auto;
+  color: var(--cui-fg); background: var(--cui-bg);
+}
+.cui .cui-table table { width: 100%; border-spacing: 0; text-align: start; }
+.cui .cui-table caption {
+  padding: 6px 10px; text-align: start; font-weight: 600; overflow-wrap: anywhere;
+}
+.cui .cui-table :is(th, td) {
+  min-width: 6em; max-width: 28em; padding: 6px 10px; text-align: start;
+  overflow-wrap: anywhere; border-block-end: 1px solid var(--cui-border);
+}
+.cui .cui-table th { background: var(--cui-panel); font-size: .93em; font-weight: 600; }
+.cui .cui-table .cui-table-end { text-align: end; font-variant-numeric: tabular-nums; }
+.cui .cui-table .cui-table-empty { text-align: center; color: var(--cui-muted); }
+.cui .cui-table th:has(button) { padding: 0; }
+.cui .cui-table button {
+  display: block; width: 100%; min-height: var(--cui-height); padding: 6px 10px;
+  font: inherit; text-align: inherit; color: inherit; background: transparent; border: 0; cursor: pointer;
+}
+.cui .cui-table button::after { content: "↕"; margin-inline-start: .4em; }
+.cui .cui-table [aria-sort=ascending] button::after { content: "↑"; }
+.cui .cui-table [aria-sort=descending] button::after { content: "↓"; }
+.cui .cui-table :is(button:hover, [aria-sort] button) { color: var(--cui-accent); }
+.cui .cui-table:focus-visible, .cui .cui-table button:focus-visible { outline-offset: -2px; }

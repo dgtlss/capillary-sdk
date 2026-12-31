@@ -1,0 +1,20 @@
+.cui-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 3px; padding: 5px;
+  background: var(--cui-panel); color: var(--cui-fg); border-block-end: 1px solid var(--cui-border);
+}
+.cui-toolbar > button {
+  box-sizing: border-box; min-height: var(--cui-height); min-width: 0; max-width: 100%;
+  font: inherit; font-weight: 500; padding: 4px 10px; overflow-wrap: anywhere;
+  color: inherit; border: 1px solid transparent; background: transparent;
+  border-radius: var(--cui-radius); cursor: pointer;
+}
+.cui-toolbar > button:where(:enabled:hover) { background: var(--cui-bg); border-color: var(--cui-border); }
+.cui-toolbar > button[aria-pressed=true] {
+  color: var(--cui-accent); background: var(--cui-selection); border-color: currentColor;
+}
+.cui-toolbar > button:enabled:active { background: var(--cui-border); }
+.cui-toolbar > button:disabled { opacity: .5; cursor: default; }
+@media (forced-colors: active) {
+  .cui-toolbar > button[aria-pressed=true] { border: 2px solid Highlight; }
+  .cui-toolbar > button:disabled { opacity: 1; color: GrayText; }
+}

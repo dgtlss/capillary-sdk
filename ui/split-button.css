@@ -1,0 +1,37 @@
+.cui-split-button { display: inline-flex; vertical-align: middle; max-width: 100%; }
+.cui-split-button > :first-child {
+  border-start-end-radius: 0; border-end-end-radius: 0;
+  min-width: 0; overflow-wrap: anywhere; padding-inline: 14px;
+}
+.cui-split-button > [aria-haspopup] {
+  display: grid; place-items: center; flex: none; width: calc(var(--cui-height) + 4px);
+  border-start-start-radius: 0; border-end-start-radius: 0;
+  border-inline-start-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+.cui-split-button > [aria-haspopup]::after {
+  content: ""; width: 6px; height: 6px; margin-bottom: 3px;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+}
+.cui-split-button > [aria-expanded=true]::after { transform: rotate(-135deg); margin-block: 3px 0; }
+.cui-split-button > :focus-visible { position: relative; z-index: 1; }
+.cui-split-button [role=menu] {
+  position: fixed; inset: auto; margin: 0; z-index: 1000; box-sizing: border-box;
+  width: max-content; min-width: min(168px, 90vw); max-width: min(360px, 100vw - 12px);
+  max-height: calc(100vh - 12px); overflow: auto; overscroll-behavior: contain;
+  background: var(--cui-bg); color: var(--cui-fg); padding: 4px;
+  border: 1px solid var(--cui-border); border-radius: calc(var(--cui-radius) + 4px);
+  box-shadow: 0 6px 24px #0002, 0 1px 4px #0001;
+}
+.cui-split-button [role=menuitem] {
+  display: block; width: 100%; min-height: var(--cui-height); padding: 5px 10px;
+  color: inherit; font: inherit; text-align: start; background: transparent;
+  border: 0; border-radius: var(--cui-radius); cursor: pointer; overflow-wrap: anywhere;
+}
+.cui-split-button [role=menuitem]:enabled:hover { background: var(--cui-panel); }
+.cui-split-button [role=menuitem]:disabled { opacity: .55; cursor: default; }
+.cui-split-button [role=menuitem]:focus { background: var(--cui-selection); outline-offset: -2px; }
+@media (forced-colors: active) {
+  .cui-split-button [role=menu] :focus { outline: 2px solid Highlight; }
+  .cui-split-button button:disabled { opacity: 1; color: GrayText; }
+  .cui-split-button [aria-expanded=true] { border-color: Highlight; }
+}

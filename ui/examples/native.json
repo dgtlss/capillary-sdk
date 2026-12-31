@@ -1,0 +1,44 @@
+[
+  {
+    "id": "file-picker",
+    "name": "File picker",
+    "hint": "Choose a local document to see its name, then clear the selection.",
+    "details": "Browser mode returns a File and uses accept as a chooser hint. Desktop text mode calls dialog.openText with .OpenText, while import mode uses .ImportFile and sends the path only to Blood.",
+    "options": "{\n  label: \"Choose brief\",\n  mode: \"browser\",\n  accept: \".txt,.md,.pdf\",\n  onChange: value => console.log(value?.mode === \"browser\" ? value.name : null)\n}"
+  },
+  {
+    "id": "dropzone",
+    "name": "Dropzone",
+    "hint": "Drop PNG or JPEG images here, or use Choose files to select them with the keyboard.",
+    "details": "The control checks each browser File against accept and maxBytes and keeps the previous selection on rejection. Desktop drop activations go to Blood separately.",
+    "options": "{\n  label: \"Drop cover images here\",\n  accept: \"image/png,image/jpeg\",\n  maxBytes: 2 * 1024 * 1024,\n  onChange: files => console.log(files.length)\n}"
+  },
+  {
+    "id": "file-browser",
+    "name": "File browser",
+    "hint": "Open Drafts, select a document with Enter, then use Up to return to the project.",
+    "details": "This sample uses an in-memory listing. Without a list adapter, the browser uses app-local fs.list with services.fs and .FileSystem, which supplies names without file types.",
+    "options": "{\n  label: \"Field guide\",\n  list: path => path === \"Drafts\" ? [\n    { name: \"Coastal walks.md\", kind: \"file\" },\n    { name: \"Birdwatching.md\", kind: \"file\" }\n  ] : [\n    { name: \"Drafts\", kind: \"folder\" },\n    { name: \"Cover.jpg\", kind: \"file\" },\n    { name: \"Itinerary.md\", kind: \"file\" },\n    { name: \"Packing list.txt\", kind: \"file\" }\n  ],\n  onActivate: entry => console.log(entry.path)\n}"
+  },
+  {
+    "id": "path-bar",
+    "name": "Path bar",
+    "hint": "Choose a parent folder or edit the path and press Enter to apply it.",
+    "details": "Use slash-separated relative paths and an empty string for the root. Selecting a path only updates the control and calls onChange.",
+    "options": "{\n  root: \"Projects\",\n  path: \"Field guide/Photography/Coast\",\n  onChange: path => console.log(path)\n}"
+  },
+  {
+    "id": "native-menu",
+    "name": "Native menu",
+    "hint": "Open the preview with Down Arrow, move between commands and press Enter to select one.",
+    "details": "Experimental in-page preview only. Define native menu items in Blood and forward their IDs with ui.emit to a configured event or provide a subscribe adapter.",
+    "options": "{\n  label: \"View menu preview\",\n  items: [\n    { id: \"outline\", label: \"Document outline\" },\n    { id: \"pages\", label: \"Page thumbnails\" },\n    { id: \"comments\", label: \"Review comments\", disabled: true }\n  ],\n  onAction: id => console.log(id)\n}"
+  },
+  {
+    "id": "system-tray",
+    "name": "System tray",
+    "hint": "Choose a command to see its label in the tray preview.",
+    "details": "Experimental renderer preview with no OS icon. On macOS and Windows configure desktop.tray and forward Blood menu IDs to the chosen event or supply a subscribe adapter.",
+    "options": "{\n  label: \"Notes tray preview\",\n  status: \"Choose a command\",\n  items: [\n    { id: \"inbox\", label: \"Show inbox\" },\n    { id: \"capture\", label: \"Quick note\" }\n  ],\n  onAction: id => console.log(id)\n}"
+  }
+]

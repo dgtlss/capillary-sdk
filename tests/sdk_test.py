@@ -151,6 +151,11 @@ class SdkTests(unittest.TestCase):
     def package(self):
         return sdk.package(self.root, self.root / "out", cli.VERSION)
 
+    def test_package_requires_all_files_for_the_advertised_controls(self):
+        self.git("rm", "--cached", "--quiet", "ui/tabs.d.ts")
+        with self.assertRaisesRegex(ValueError, "ui/tabs.d.ts"):
+            self.package()
+
     def test_sdk_bump_is_independent_of_apps_and_history(self):
         original = {name: (self.root / name).read_bytes() for name in sdk.VERSION_FIELDS}
         app = self.root / "templates/basic/capillary.json"

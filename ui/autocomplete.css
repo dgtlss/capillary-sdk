@@ -1,0 +1,17 @@
+.cui-autocomplete { grid-template-columns: minmax(0, 1fr); min-width: 0; overflow-wrap: anywhere; }
+.cui-autocomplete .cui-input::placeholder { color: var(--cui-muted); opacity: 1; }
+.cui-autocomplete [popover] {
+  position: fixed; inset: auto; margin: 0; z-index: 1000; box-sizing: border-box;
+  max-width: calc(100vw - 12px); max-height: 280px; padding: 4px;
+  overflow: auto; overscroll-behavior: contain; overflow-wrap: anywhere;
+  color: var(--cui-fg); background: var(--cui-bg); font-weight: 400; font-size: 1.05em;
+  border: 1px solid var(--cui-border); border-radius: calc(var(--cui-radius) + 4px);
+  box-shadow: 0 6px 24px #0002, 0 1px 4px #0001;
+}
+.cui-autocomplete [popover] .cui-option {
+  align-items: center; box-sizing: border-box; min-height: var(--cui-height); padding: 5px 8px;
+}
+.cui-autocomplete [popover] [data-active] { outline: 2px solid var(--cui-accent); outline-offset: -2px; }
+@media (forced-colors: active) {
+  .cui-autocomplete [popover] [data-active] { outline: 2px dashed Highlight; }
+}

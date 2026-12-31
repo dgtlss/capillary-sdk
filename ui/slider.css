@@ -1,0 +1,14 @@
+.cui-slider {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline;
+  column-gap: 10px; min-width: 0; overflow-wrap: anywhere;
+}
+.cui-slider label { font-size: .95em; font-weight: 500; }
+.cui-slider output { font-variant-numeric: tabular-nums; color: var(--cui-accent); font-weight: 600; }
+.cui-slider input {
+  grid-column: 1 / -1; width: 100%; min-width: 0; min-height: var(--cui-height);
+  margin: 0; cursor: pointer;
+}
+.cui-slider input:focus-visible { outline-offset: -2px; border-radius: var(--cui-radius); }
+.cui-slider input:disabled { cursor: default; }
+.cui-slider:has(:disabled) :is(label, output) { color: var(--cui-muted); }
+.cui-slider .cui-hint { grid-column: 1 / -1; font-size: .93em; }

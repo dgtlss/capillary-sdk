@@ -1,0 +1,4 @@
+.cui-input-mask { grid-template-columns: minmax(0, 1fr); min-width: 0; overflow-wrap: anywhere; }
+.cui-input-mask .cui-input { font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.cui-input-mask .cui-input::placeholder { color: var(--cui-muted); opacity: 1; }
+.cui-input-mask .cui-input:user-invalid { border-color: var(--cui-danger); }

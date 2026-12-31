@@ -1,0 +1,16 @@
+.cui-button-group {
+  display: inline-flex; flex-wrap: wrap; max-width: 100%; vertical-align: middle; align-items: stretch;
+}
+.cui-button-group > .cui-button {
+  min-width: 0; overflow-wrap: anywhere; padding-inline: clamp(4px, 2vw, 12px);
+}
+.cui-button-group > :not(:last-child) { border-start-end-radius: 0; border-end-end-radius: 0; }
+.cui-button-group > :not(:first-child) {
+  border-start-start-radius: 0; border-end-start-radius: 0; margin-inline-start: -1px;
+}
+.cui-button-group > :enabled:hover { background: var(--cui-panel); }
+.cui-button-group > :enabled:active { background: var(--cui-selection); }
+.cui-button-group > :focus-visible { position: relative; z-index: 1; }
+@media (forced-colors: active) {
+  .cui-button-group > :disabled { opacity: 1; color: GrayText; }
+}

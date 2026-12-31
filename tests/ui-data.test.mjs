@@ -1,3 +1,4 @@
+import { uiTest } from "./ui-browser.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -201,4 +202,198 @@ test("data controls in " + engine, { skip }, async t => {
     assert.equal(await page.locator("#editor > *, #grid > *").count(), 0);
   });
   assert.deepEqual(errors, []);
+});
+
+uiTest("virtual list reads a window and reaches both ends beyond native height limits", ["virtual-list"], async page => {
+  await page.evaluate(() => {
+    window.reads = 0;
+    window.list = CapillaryVirtualList(document.getElementById("virtual-list"), {
+      label: "Jobs", itemCount: 2000000, rowHeight: 40,
+      getItem(i) { reads++; return "Job <" + i + ">"; },
+      onActivate(item, index) { window.activated = [item, index]; },
+    });
+  });
+  const list = page.getByRole("listbox", { name: "Jobs" });
+  assert.ok(await page.evaluate(() => reads < 25));
+  await page.evaluate(() => list.scrollTo(100000));
+  await list.locator('[aria-posinset="100001"]').click();
+  assert.equal(await page.evaluate(() => list.index), 100000);
+  await list.press("End");
+  await list.press("Enter");
+  assert.deepEqual(await page.evaluate(() => activated), ["Job <1999999>", 1999999]);
+  assert.equal(await list.locator('[aria-selected=true]').getAttribute("aria-posinset"), "2000000");
+  await list.press("ArrowUp");
+  assert.equal(await page.evaluate(() => list.index), 1999998);
+  await list.evaluate(el => { el.scrollTop = 0; });
+  await list.locator('[aria-posinset="1"]').waitFor();
+  assert.ok(await list.evaluate(el => el.contains(document.getElementById(el.getAttribute("aria-activedescendant")))));
+  await list.press("Home");
+  await page.evaluate(() => list.scrollTo(700000));
+  await list.locator('[aria-posinset="700001"]').waitFor();
+  await list.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await list.locator('[aria-posinset="2000000"]').waitFor();
+  assert.ok(await list.getByRole("option").count() < 25);
+  assert.ok(await page.evaluate(() => reads < 160));
+  await page.evaluate(() => list.set({ items: [] }));
+  assert.equal(await list.getAttribute("aria-activedescendant"), null);
+  await page.evaluate(() => list.set({ items: ["First", "<img>", "Last"] }));
+  await list.getByText("<img>").click();
+  assert.equal(await page.evaluate(() => list.selected), "<img>");
+  assert.equal(await list.locator("img").count(), 0);
+  await page.evaluate(() => { list.destroy(); list.destroy(); });
+  assert.equal(await list.count(), 0);
+});
+
+uiTest("tree and tree table navigate a large branch, preserve selection and report hierarchy",
+  ["tree-view", "tree-table"], async page => {
+    await page.evaluate(() => {
+      const nodes = [{ id: "all", label: "All", children: Array.from({ length: 50000 },
+        (_, i) => ({ id: String(i), label: "Job " + i, hours: i })) }];
+      const options = { label: "Jobs", nodes, onActivate: node => { window.activated = node.id; } };
+      window.trees = [
+        CapillaryTreeView(document.getElementById("tree-view"), options),
+        CapillaryTreeTable(document.getElementById("tree-table"), {
+          ...options, columns: [{ key: "label", label: "Name" }, { key: "hours", label: "Hours" }],
+        }),
+      ];
+    });
+    for (const [i, role] of ["tree", "treegrid"].entries()) {
+      const tree = page.getByRole(role, { name: "Jobs" });
+      const selected = tree.locator("[aria-selected=true]");
+      await tree.press("ArrowRight");
+      assert.equal(await selected.getAttribute("aria-expanded"), "true");
+      await tree.press("ArrowRight");
+      assert.equal(await selected.getAttribute("aria-level"), "2");
+      await tree.press("End");
+      assert.equal(await selected.getAttribute("aria-posinset"), "50000");
+      assert.ok(await tree.locator("[aria-level]").count() < 30);
+      if (i) {
+        assert.equal(await tree.getAttribute("aria-rowcount"), "50002");
+        assert.equal(await selected.getByRole("gridcell").last().textContent(), "49999");
+      }
+      await tree.press("Enter");
+      assert.equal(await page.evaluate(() => activated), "49999");
+      await tree.press("ArrowLeft");
+      await tree.press("ArrowLeft");
+      assert.equal(await selected.getAttribute("aria-expanded"), "false");
+      assert.equal(await page.evaluate(i => trees[i].select("42"), i), false);
+      await tree.press("Enter");
+      await page.evaluate(i => {
+        trees[i].select("42");
+        trees[i].set([{ id: "other", label: "Other" }, { id: "42", label: "New <b>" }]);
+      }, i);
+      assert.equal(await selected.textContent(), "New <b>");
+      await page.evaluate(i => { trees[i].destroy(); trees[i].destroy(); }, i);
+      assert.equal(await tree.count(), 0);
+    }
+  });
+
+uiTest("log viewer bounds retention, filters literal messages and follows the tail", ["log-viewer"], async page => {
+  await page.evaluate(() => {
+    window.logApi = CapillaryLogViewer(document.getElementById("log-viewer"), {
+      label: "Build", maxEntries: 10000,
+      entries: Array.from({ length: 100000 }, (_, i) => ({
+        message: "Task [" + i + "]", level: i % 2 ? "warn" : "info",
+      })),
+    });
+  });
+  const view = page.getByRole("region", { name: "Build" });
+  const search = page.getByRole("searchbox");
+  const follow = page.getByRole("checkbox", { name: "Tail" });
+  await view.getByText(/Task \[99999\]/).waitFor();
+  assert.ok(await view.getByRole("listitem").count() < 30);
+  await view.press("Home");
+  await view.getByText(/Task \[90000\]/).waitFor();
+  assert.equal(await follow.isChecked(), false);
+  await search.fill("WaRn");
+  assert.deepEqual(await page.evaluate(() => [logApi.count, logApi.matchCount]), [10000, 5000]);
+  await page.evaluate(() => logApi.append(["<img>", "New message"]));
+  await view.getByText(/Task \[90003\]/).waitFor();
+  assert.equal(await page.evaluate(() => logApi.matchCount), 4999);
+  await search.fill("[90001]");
+  assert.equal(await view.getByText("No matching messages").count(), 1);
+  await search.press("Escape");
+  assert.ok(await view.evaluate(el => el === document.activeElement));
+  await view.press("End");
+  await view.getByText(/<img>/).waitFor();
+  assert.equal(await view.locator("img").count(), 0);
+  assert.equal(await follow.isChecked(), true);
+  await page.evaluate(() => { for (let i = 0; i < 20000; i++) logApi.append("Line " + i); });
+  await view.getByText(/Line 19999/).waitFor();
+  assert.equal(await page.evaluate(() => logApi.count), 10000);
+  await page.evaluate(() => logApi.append("First line\nSecond line"));
+  await view.getByText(/First line ↵ Second line/).waitFor();
+  await page.evaluate(() => logApi.clear());
+  assert.equal(await view.getByRole("listitem").count(), 0);
+  await page.evaluate(() => { logApi.append("Pending"); logApi.destroy(); logApi.destroy(); });
+  assert.equal(await view.count(), 0);
+});
+
+uiTest("JSON viewer defers property reads and groups large arrays on demand", ["json-viewer"], async page => {
+  await page.evaluate(() => {
+    window.reads = 0;
+    const data = { nested: { get value() { reads++; return "<script>"; } }, items: new Array(1000000).fill(1) };
+    window.jsonApi = CapillaryJsonViewer(document.getElementById("json-viewer"), { label: "Payload", value: data });
+  });
+  const tree = page.getByRole("tree", { name: "Payload" });
+  const key = key => page.keyboard.press(key);
+  await tree.locator("[tabindex='0']").focus();
+  assert.equal(await page.evaluate(() => reads), 0);
+  await key("ArrowRight");
+  await key("ArrowRight");
+  assert.equal(await page.evaluate(() => reads), 1);
+  await tree.getByText(/<script>/).waitFor();
+  assert.equal(await tree.locator("script").count(), 0);
+  await key("ArrowLeft");
+  assert.equal(await tree.getByText(/<script>/).count(), 0);
+  await key("End");
+  await key("Enter");
+  assert.ok(await tree.getByRole("treeitem").count() <= 103);
+  await key("End");
+  await key("ArrowRight");
+  await key("End");
+  await key("ArrowRight");
+  await key("End");
+  assert.equal(await tree.locator(":focus").textContent(), "999999: 1");
+  assert.ok(await tree.getByRole("treeitem").count() <= 303);
+  await page.evaluate(() => jsonApi.collapse());
+  assert.equal(await tree.getByRole("treeitem").count(), 1);
+  await page.evaluate(() => jsonApi.set(null));
+  assert.equal(await tree.textContent(), "$: null");
+  await page.evaluate(() => { jsonApi.destroy(); jsonApi.destroy(); });
+  assert.equal(await tree.count(), 0);
+});
+
+uiTest("line diff aligns insertions, navigates separate edits and bounds comparisons", ["diff-viewer"], async page => {
+  await page.evaluate(() => {
+    window.diff = CapillaryDiffViewer(document.getElementById("diff-viewer"), {
+      label: "Revision", before: "a\nb\nc\nd\n", after: "a\n<img>\nb\nc\ne\n",
+    });
+  });
+  const view = page.getByRole("region", { name: "Revision" });
+  const counts = () => page.evaluate(() => [diff.added, diff.removed, diff.changeCount, diff.limited]);
+  assert.deepEqual(await counts(), [2, 1, 2, false]);
+  assert.deepEqual(await view.locator('[data-kind=add] span:last-child').allTextContents(), ["<img>", "e"]);
+  assert.equal(await view.locator("img").count(), 0);
+  await view.press("F7");
+  assert.equal(await view.locator("[data-current]").getAttribute("data-kind"), "add");
+  await view.press("Shift+F7");
+  assert.equal(await view.locator("[data-current]").getAttribute("data-kind"), "remove");
+  await page.getByRole("button", { name: "Next change" }).click();
+  assert.equal(await view.locator("[data-current]").getAttribute("data-kind"), "add");
+  await page.evaluate(() => diff.set("x\r\nx\r\n", "x\nx\n"));
+  assert.deepEqual(await counts(), [0, 0, 0, false]);
+  await page.evaluate(() => diff.set("a", "a\n"));
+  assert.deepEqual(await counts(), [1, 1, 1, false]);
+  await page.evaluate(() => diff.set("a\n".repeat(9999) + "x", "a\n".repeat(9999) + "y"));
+  assert.deepEqual(await counts(), [1, 1, 1, false]);
+  assert.ok(await view.locator("*").count() < 25);
+  await page.evaluate(() => diff.set("a\n".repeat(2000), "b\n".repeat(2000)));
+  assert.deepEqual(await counts(), [0, 0, 0, true]);
+  await page.evaluate(() => diff.set("a".repeat(1000001), ""));
+  assert.equal(await page.evaluate(() => diff.limited), true);
+  await page.evaluate(() => diff.set("", "only\n"));
+  assert.deepEqual(await counts(), [1, 0, 1, false]);
+  await page.evaluate(() => { diff.destroy(); diff.destroy(); });
+  assert.equal(await view.count(), 0);
 });

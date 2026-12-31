@@ -1,0 +1,10 @@
+.cui .cui-tree-view {
+  height: 15rem; min-width: 0; box-sizing: border-box; padding-inline: 4px;
+  border: 1px solid var(--cui-border); border-radius: var(--cui-radius);
+  color: var(--cui-fg); background: var(--cui-bg);
+}
+.cui-tree-view .cui-item { padding-inline-end: 8px; max-width: 100%; }
+.cui-tree-view .cui-item > :last-child { overflow: hidden; text-overflow: ellipsis; }
+.cui-tree-view .cui-branch { cursor: pointer; }
+.cui-tree-view .cui-item[aria-expanded] { font-weight: 500; }
+.cui-tree-view:dir(rtl) .cui-item[aria-expanded=false] .cui-branch::before { transform: rotate(135deg); }

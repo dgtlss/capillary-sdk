@@ -10,6 +10,8 @@ import tempfile
 import zipfile
 import zlib
 
+import ui_kit
+
 ROOT = Path(__file__).resolve().parents[1]
 # Only these files follow the SDK version. App manifests, dependency versions
 # and historical measurements have their own independent release histories.
@@ -37,7 +39,9 @@ EXTENSIONS = set("""
 blood c cjs cmd cpp cc mm bin swift css go h hpp html inl js json jsx m manifest md mjs mod nsi png ps1
 py rs sh sql sum svelte toml svg ts tsx txt vue webp yaml yml
 """.split())
-REQUIRED = {
+# The public 1.3.1 ZIP predates the expanded UI kit. Keep its complete
+# verification baseline while requiring every advertised component in new builds.
+REQUIRED_1_3_1 = {
     "tools/deploy.py", "tools/deploy_linux.py", "tools/deploy-workflow.yml", "server/deployments.py",
     "tools/onboarding.py", "tools/ui_kit.py", "tools/tasks.py", "renderer/tasks.js", "renderer/tasks.d.ts",
     "native/tasks.h", "native/tasks.blood", "tools/plugin_live.py", "tools/plugin_scan.py",
@@ -68,6 +72,14 @@ REQUIRED = {
     "engine/dataset/scan.blood", "tools/scalars.py", "bridge/scalars.inl",
     "docs/roadmap-4-1.md", "docs/roadmap-4.md", "examples/dataset/src/main.blood", "examples/trace/src/reader.blood",
     "tools/live_blood.py", "examples/pulse/capillary.json", "examples/pulse/src/main.blood",
+}
+
+REQUIRED = REQUIRED_1_3_1 | {
+    "ui/design.js", "ui/design.d.ts", "docs/ui.md", "docs/ui-components.md",
+    *{f"ui/{name}.{ext}" for name in ("field", *ui_kit.COMPONENTS) for ext in ("css", "js", "d.ts")},
+    *{f"ui/examples/{name}.json" for name in ("layout", "overlays", "desktop", "values", "native",
+                                             "data", "navigation", "feedback", "entry", "utilities", "terminal")},
+    *{"ui/" + path for path in ui_kit.icons().values()},
 }
 
 
@@ -154,7 +166,7 @@ def indexed_sources(root):
         yield name, int(mode, 8), data
 
 
-def validate(path, version):
+def validate(path, version, *, building=False):
     prefix = f"capillary-sdk-{version}/"
     seen = set()
     try:
@@ -172,7 +184,9 @@ def validate(path, version):
                 if name == "capillary" and not mode & stat.S_IXUSR:
                     raise ValueError("The SDK launcher must be executable.")
                 seen.add(name.lower())
-            missing = REQUIRED.difference(entry[len(prefix):] for entry in archive.namelist())
+            files = {entry[len(prefix):] for entry in archive.namelist()}
+            legacy = version == "1.3.1" and not building and files.isdisjoint(REQUIRED - REQUIRED_1_3_1)
+            missing = (REQUIRED_1_3_1 if legacy else REQUIRED) - files
             if missing:
                 raise ValueError("Missing SDK sources: " + ", ".join(sorted(missing)))
             if archive.testzip():
@@ -204,7 +218,7 @@ def package(root, destination, version):
                 item.create_system = 3
                 item.external_attr = mode << 16
                 archive.writestr(item, data, compress_type=zipfile.ZIP_DEFLATED)
-        validate(output, version)
+        validate(output, version, building=True)
         checksum = Path(tmp) / f"{path.name}.sha256"
         checksum.write_bytes(f"{digest(output)}  {path.name}\n".encode())
         output.replace(path)

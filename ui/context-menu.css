@@ -1,0 +1,25 @@
+.cui-context-trigger {
+  display: inline-flex; align-items: center; gap: 10px; max-width: 100%; overflow-wrap: anywhere;
+}
+.cui-context-trigger::after {
+  content: ""; flex: none; width: 5px; height: 5px; margin-bottom: 3px;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+}
+.cui-context-menu {
+  position: fixed; inset: auto; margin: 0; z-index: 1000; box-sizing: border-box;
+  width: max-content; min-width: min(168px, 90vw); max-width: min(360px, 100vw - 12px);
+  max-height: calc(100vh - 12px); overflow: auto; overscroll-behavior: contain;
+  color: var(--cui-fg); background: var(--cui-bg); padding: 4px;
+  border: 1px solid var(--cui-border); border-radius: calc(var(--cui-radius) + 4px);
+  box-shadow: 0 6px 24px #0002, 0 1px 4px #0001;
+}
+.cui-context-menu [role=menuitem] {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 5px 10px; width: 100%; min-height: var(--cui-height); border-radius: var(--cui-radius);
+  text-align: start; font: inherit; color: inherit; border: 0; background: transparent;
+  overflow-wrap: anywhere; cursor: pointer;
+}
+.cui-context-menu .cui-hint { font-size: .9em; }
+.cui-context-menu [role=menuitem]:disabled { opacity: .55; cursor: default; }
+.cui-context-menu :enabled:hover { background: var(--cui-panel); }
+.cui-context-menu [role=menuitem]:focus { background: var(--cui-selection); outline-offset: -2px; }

@@ -1,0 +1,29 @@
+.cui-button.cui-dropdown-menu { max-width: 100%; overflow-wrap: anywhere; }
+.cui-dropdown-menu-panel {
+  position: fixed; inset: auto; margin: 0; z-index: 1000; box-sizing: border-box;
+  max-width: calc(100vw - 16px); overflow: auto; overscroll-behavior: contain;
+  overflow-wrap: anywhere; box-shadow: 0 6px 24px #0002, 0 1px 4px #0001;
+  width: max-content; min-width: min(180px, 90vw); padding: 4px;
+  color: var(--cui-fg); background: var(--cui-bg);
+  border: 1px solid var(--cui-border); border-radius: calc(var(--cui-radius) + 4px);
+}
+.cui-dropdown-menu { display: inline-flex; align-items: center; gap: 12px; }
+.cui-dropdown-menu::after {
+  content: ""; flex: none; width: 6px; height: 6px; margin-bottom: 3px;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+}
+.cui-dropdown-menu-panel [role=menuitem] {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  width: 100%; min-height: var(--cui-height); padding: 6px 10px; cursor: pointer;
+  border: 0; border-radius: var(--cui-radius); background: transparent; text-align: start;
+  font: inherit; color: inherit; overflow-wrap: anywhere;
+}
+.cui-dropdown-menu-panel .cui-hint { font-size: .9em; }
+.cui-dropdown-menu-panel :disabled { color: var(--cui-muted); cursor: default; }
+.cui-dropdown-menu-panel :enabled:hover { background: var(--cui-panel); }
+.cui-dropdown-menu-panel [role=menuitem]:focus { background: var(--cui-selection); outline-offset: -2px; }
+@media (forced-colors: active) {
+  .cui-dropdown-menu-panel :disabled { color: GrayText; }
+  .cui-dropdown-menu-panel [role=menuitem]:focus { outline: 2px solid Highlight; }
+  .cui-dropdown-menu-panel { border: 1px solid CanvasText; }
+}

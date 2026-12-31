@@ -1,0 +1,44 @@
+[
+  {
+    "id": "date-picker",
+    "name": "Date picker",
+    "hint": "Open the calendar or type a delivery date in March.",
+    "details": "The browser displays dates in its own locale and submits ISO calendar dates. The minimum and maximum dates are inclusive.",
+    "options": "{\n  label: \"Delivery date\",\n  name: \"delivery\",\n  value: \"2027-03-18\",\n  min: \"2027-03-01\",\n  max: \"2027-03-31\",\n  hint: \"Choose a day in March 2027.\"\n}"
+  },
+  {
+    "id": "date-range-picker",
+    "name": "Date range picker",
+    "hint": "Move the start past the end, then choose a new end date.",
+    "details": "The second calendar follows the first date and allows a single-day range. Supply two names to submit the dates separately.",
+    "options": "{\n  label: \"Studio booking\",\n  labels: [\"First day\", \"Last day\"],\n  names: [\"start\", \"end\"],\n  value: [\"2027-05-10\", \"2027-05-14\"],\n  required: true\n}"
+  },
+  {
+    "id": "time-picker",
+    "name": "Time picker",
+    "hint": "Choose an appointment or type a time and leave the field to check it.",
+    "details": "The native time field accepts local 24-hour values without a time zone. Step uses seconds, so 900 gives quarter-hour intervals.",
+    "options": "{\n  label: \"Consultation time\",\n  name: \"appointment\",\n  value: \"10:15\",\n  min: \"09:00\",\n  max: \"16:45\",\n  step: 900,\n  hint: \"Every 15 minutes from 9 am to 4.45 pm.\"\n}"
+  },
+  {
+    "id": "number-input",
+    "name": "Number input",
+    "hint": "Use the arrow keys to adjust the order in packs of six.",
+    "details": "The browser checks numeric bounds and step alignment. The control returns a number or null for an empty field.",
+    "options": "{\n  label: \"Print quantity\",\n  name: \"copies\",\n  min: 6, max: 120, step: 6,\n  value: 24,\n  hint: \"Order 6 to 120 prints in multiples of six.\"\n}"
+  },
+  {
+    "id": "currency-input",
+    "name": "Currency input",
+    "hint": "Enter 1250,50 and press Tab to see the formatted amount.",
+    "details": "The locale controls decimal separators and the currency sets the allowed fraction digits. Named fields submit a plain decimal amount in major units.",
+    "options": "{\n  label: \"Travel budget\",\n  name: \"budget\",\n  locale: \"de-DE\", currency: \"EUR\",\n  min: 0, max: 5000, value: 1850.5,\n  hint: \"Use a decimal comma for cents.\"\n}"
+  },
+  {
+    "id": "range-slider",
+    "name": "Range slider",
+    "hint": "Drag either handle or tab between them and use the arrow keys.",
+    "details": "Each handle stops at the other and snaps to the configured step. Formatting changes the readout and spoken values while forms receive numbers.",
+    "options": "{\n  label: \"Nightly rate\",\n  labels: [\"Minimum rate\", \"Maximum rate\"],\n  names: [\"minimum\", \"maximum\"],\n  min: 40, max: 300, step: 10,\n  value: [90, 210],\n  format: amount => \"£\" + amount\n}"
+  }
+]

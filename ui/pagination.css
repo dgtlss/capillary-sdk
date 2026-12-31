@@ -1,0 +1,39 @@
+.cui-pagination {
+  display: flex; container-type: inline-size; gap: 4px; align-items: center;
+  color: var(--cui-fg); font-variant-numeric: tabular-nums;
+}
+.cui-pagination > div {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 3px; min-width: 0; justify-content: center;
+}
+.cui-pagination button {
+  display: grid; place-items: center; min-height: var(--cui-height); min-width: var(--cui-height);
+  max-width: 100%; padding: 4px 7px; border-radius: var(--cui-radius);
+  color: inherit; font: inherit; border: 1px solid transparent; background: transparent;
+  overflow-wrap: anywhere; cursor: pointer;
+}
+.cui-pagination > button { border-color: var(--cui-border); }
+.cui-pagination > button::before {
+  content: ""; width: 6px; height: 6px; border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0; transform: rotate(135deg); margin-inline-start: 3px;
+}
+.cui-pagination > button:last-child::before { transform: rotate(-45deg); margin-inline: 0 3px; }
+.cui-pagination:dir(rtl) > button { scale: -1 1; }
+.cui-pagination button:enabled:hover { border-color: var(--cui-outline); background: var(--cui-panel); }
+.cui-pagination button:disabled { opacity: .45; cursor: default; }
+.cui-pagination button[aria-current] {
+  color: var(--cui-on-accent); background: var(--cui-accent); font-weight: 600;
+}
+.cui-pagination button[aria-current]:hover { background: var(--cui-accent); border-color: currentColor; }
+.cui-pagination span { color: var(--cui-muted); padding-inline: 4px; overflow-wrap: anywhere; }
+@container (width < 390px) {
+  /* Preserve the focused page button when the container shrinks under it. */
+  .cui-pagination > div:not(:focus-within), .cui-pagination > div > :not(:focus) { display: none; }
+  .cui-pagination > div:focus-within + [role=status] { position: absolute; clip-path: inset(50%); }
+}
+@container (width >= 390px) {
+  .cui-pagination > [role=status] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (forced-colors: active) {
+  .cui-pagination button[aria-current] { border: 2px solid Highlight; }
+  .cui-pagination button:disabled { opacity: 1; color: GrayText; }
+}

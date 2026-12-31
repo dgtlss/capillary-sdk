@@ -1,0 +1,23 @@
+.cui-native-menu {
+  display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; overflow-wrap: anywhere;
+}
+.cui-native-menu > .cui-button { max-width: 100%; }
+.cui-native-menu > .cui-button::after {
+  content: ""; display: inline-block; width: 6px; height: 6px; margin-inline: 10px 2px;
+  vertical-align: .2em; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+}
+.cui-native-menu > [aria-expanded=true]::after { transform: rotate(225deg); vertical-align: 0; }
+.cui-native-menu [role=status] { color: var(--cui-muted); }
+.cui-native-menu [role=menu] {
+  flex: 1 0 100%; box-sizing: border-box; padding: 4px; max-height: 16em; overflow: auto;
+  border: 1px solid var(--cui-outline); border-radius: var(--cui-radius); background: var(--cui-bg);
+}
+.cui-native-menu [role=menuitem] {
+  display: block; width: 100%; min-height: var(--cui-height); padding: 4px 8px; text-align: start;
+  font: inherit; cursor: pointer; border: 0; border-radius: var(--cui-radius); color: inherit; background: transparent;
+}
+.cui-native-menu [role=menuitem]:is(:hover, :focus) { background: var(--cui-selection); }
+.cui-native-menu [aria-disabled=true] { color: var(--cui-muted); cursor: default; }
+@media (forced-colors: active) {
+  .cui-native-menu [aria-disabled=true] { color: GrayText; }
+}

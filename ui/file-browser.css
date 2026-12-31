@@ -1,0 +1,18 @@
+.cui-file-browser {
+  border: 1px solid var(--cui-border); border-radius: var(--cui-radius); background: var(--cui-bg);
+  overflow-wrap: anywhere; padding: 8px;
+}
+.cui-file-browser-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.cui-file-browser-tools strong { min-width: 0; flex: 1 1 5em; font-weight: 600; }
+.cui-file-browser .cui-view { height: 170px; margin-block: 8px; border-block: 1px solid var(--cui-border); }
+.cui-file-browser [role=status] { color: var(--cui-muted); font-size: .92em; }
+.cui-file-browser > .cui-button { margin-top: 6px; }
+.cui-file-browser-name::before {
+  display: inline-block; content: ""; width: 9px; height: 12px; vertical-align: -.1em;
+  margin-inline-end: 8px; border-radius: 2px; border: 1px solid var(--cui-muted);
+}
+.cui-file-browser-name[data-kind=folder]::before {
+  width: 14px; height: 9px; border-color: var(--cui-accent); background: var(--cui-selection);
+  box-shadow: 0 -2px var(--cui-accent);
+}
+.cui-file-browser-name[data-kind=unknown]::before { width: 7px; height: 7px; border-radius: 50%; vertical-align: .05em; }

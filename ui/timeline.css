@@ -1,0 +1,28 @@
+.cui-timeline { overflow-wrap: anywhere; }
+.cui-timeline ol { list-style: none; padding: 0; margin: 0; }
+.cui-timeline li { position: relative; padding-inline-start: 22px; }
+.cui-timeline li:not(:last-child) { padding-block-end: 18px; }
+.cui-timeline li:not(:last-child)::before {
+  content: ""; position: absolute; inset-inline-start: 5px; inset-block: 1em -.35em;
+  border-inline-start: 1px solid var(--cui-border);
+}
+.cui-timeline li::after {
+  content: ""; position: absolute; inset-inline-start: 0; inset-block-start: calc(.7em - 5px);
+  width: 7px; height: 7px; border: 2px solid var(--cui-accent); border-radius: 50%;
+}
+.cui-timeline li:last-child::after { background: var(--cui-accent); }
+.cui-timeline li > div:first-child {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px;
+}
+.cui-timeline strong { font-weight: 600; }
+.cui-timeline :is(time, strong + span) { color: var(--cui-muted); font-size: .9em; font-variant-numeric: tabular-nums; }
+.cui-timeline li > div + div, .cui-timeline ol + div { color: var(--cui-muted); margin-block-start: 2px; }
+.cui-timeline details { margin-block-start: 3px; font-size: .95em; white-space: pre-line; }
+.cui-timeline summary {
+  width: fit-content; max-width: 100%; line-height: max(24px, 1.45em);
+  cursor: pointer; color: var(--cui-accent); font-weight: 500;
+}
+.cui-timeline summary:hover { text-decoration: underline; }
+@media (forced-colors: active) {
+  .cui-timeline li:last-child::after { forced-color-adjust: none; background: CanvasText; border-color: CanvasText; }
+}

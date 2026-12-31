@@ -1,0 +1,65 @@
+[
+  {
+    "id": "avatar",
+    "name": "Avatar",
+    "hint": "The green dot shows that Hana is online.",
+    "details": "Supply a name or custom initials and an optional image source. Initials stay visible while the image loads and if it fails.",
+    "options": "{ name: \"Hana Lee\", size: \"large\", status: \"online\" }"
+  },
+  {
+    "id": "alert",
+    "name": "Alert",
+    "hint": "Keep the local copy to resolve the warning or dismiss the alert.",
+    "details": "An action can update the alert in place. Danger messages use an assertive announcement and other tones use a polite status.",
+    "options": "{\n  tone: \"warning\",\n  title: \"Two versions of Field notes\",\n  message: \"Sam edited this draft while you were offline. You can keep both copies.\",\n  dismissible: true,\n  action: {\n    label: \"Keep local copy\",\n    run(alert) {\n      alert.set({\n        tone: \"success\",\n        title: \"Both copies kept\",\n        message: \"Your draft is now called Field notes (local).\",\n        dismissible: true\n      })\n    }\n  }\n}"
+  },
+  {
+    "id": "skeleton",
+    "name": "Skeleton",
+    "hint": "This placeholder reserves space for a profile photo and three lines of text.",
+    "details": "Choose a line count and an optional avatar shape. The label gives screen readers a single loading message.",
+    "options": "{ label: \"Loading contributor profile\", lines: 3, avatar: true }"
+  },
+  {
+    "id": "spinner",
+    "name": "Spinner",
+    "hint": "The spinner shows that the archive size is still unknown.",
+    "details": "Choose a small, medium or large ring. Hiding the label visually keeps the loading message available to screen readers.",
+    "options": "{ label: \"Calculating archive size…\", size: \"medium\" }"
+  },
+  {
+    "id": "progress-bar",
+    "name": "Progress bar",
+    "hint": "The bar shows how much of a 24-photo import is complete.",
+    "details": "Set a value and a positive maximum or omit the value for indeterminate progress. Screen readers receive updates at ten percent intervals.",
+    "options": "{ label: \"Importing photos · 15 of 24\", value: 15, max: 24 }"
+  },
+  {
+    "id": "empty-state",
+    "name": "Empty state",
+    "hint": "Clear the search to see the whole inbox.",
+    "details": "Pair a short explanation with a search, inbox or folder icon. An optional action can replace the message and remove the button.",
+    "options": "{\n  icon: \"search\",\n  title: \"No matches for “coast”\",\n  description: \"Try another term or search all your messages.\",\n  action: {\n    label: \"Clear search\",\n    run(state) {\n      state.set({\n        icon: \"inbox\",\n        title: \"Inbox empty\",\n        description: \"New messages from your team will appear here.\"\n      })\n    }\n  }\n}"
+  },
+  {
+    "id": "kbd",
+    "name": "Keyboard shortcut",
+    "hint": "This key combination represents a shortcut for the command palette.",
+    "details": "Mod displays as Command on macOS and Control elsewhere. The keycaps describe the shortcut without binding it.",
+    "options": "{ shortcut: \"Mod+Shift+P\" }"
+  },
+  {
+    "id": "status-bar",
+    "name": "Status bar",
+    "hint": "Select the word count to see the estimated reading time.",
+    "details": "The primary message announces changes without interrupting the reader. Secondary items can show text or run actions.",
+    "options": "{\n  label: \"Document status\",\n  message: \"All changes saved\",\n  tone: \"success\",\n  items: [\n    { label: \"Markdown\" },\n    {\n      label: \"1,240 words\",\n      run(bar) { bar.setMessage(\"6 min read · 8 paragraphs\") }\n    }\n  ]\n}"
+  },
+  {
+    "id": "timeline",
+    "name": "Timeline",
+    "hint": "Open Details for the review to read the editor’s notes.",
+    "details": "Events appear in the order supplied. Appending an event announces it and preserves open details.",
+    "options": "{\n  label: \"Publication history\",\n  items: [\n    { title: \"Draft created\", time: \"9:10 am\", description: \"Hana started Field notes.\" },\n    {\n      title: \"Review complete\", time: \"10:25 am\",\n      description: \"Sam approved the final edit.\",\n      detail: \"Photo credits checked and the route map updated.\"\n    },\n    { title: \"Published\", time: \"11:00 am\", description: \"Issue 12 is live in the journal.\" }\n  ]\n}"
+  }
+]

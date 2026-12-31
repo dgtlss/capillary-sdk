@@ -1,0 +1,18 @@
+.cui-spinner {
+  display: inline-flex; align-items: center; vertical-align: middle; gap: .65em;
+  max-width: 100%; overflow-wrap: anywhere; color: var(--cui-fg);
+}
+.cui-spinner::before {
+  content: ""; flex: none; box-sizing: border-box; width: 1.35em; aspect-ratio: 1;
+  border: 2px solid var(--cui-border); border-radius: 50%;
+  border-block-start-color: var(--cui-accent); border-inline-end-color: var(--cui-accent);
+}
+.cui-spinner[data-size=small]::before { width: 1em; }
+.cui-spinner[data-size=large]::before { width: 2em; border-width: 3px; }
+@keyframes cui-spinner-turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: no-preference) {
+  .cui-spinner::before { animation: cui-spinner-turn .85s linear infinite; }
+}
+@media (forced-colors: active) {
+  .cui-spinner::before { border-color: CanvasText; border-inline-start-color: transparent; }
+}

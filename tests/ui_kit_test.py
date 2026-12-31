@@ -1,6 +1,7 @@
 """Offline installation tests for the additive UI command."""
 import contextlib
 import io
+import json
 from pathlib import Path
 import shutil
 import sys
@@ -31,6 +32,18 @@ class UIKitTests(unittest.TestCase):
         self.assertEqual(result, 0 if success else 1, out.getvalue())
         return out.getvalue()
 
+    def test_list_describes_the_installable_sources_without_a_project(self):
+        with patch.object(Path, "cwd", return_value=self.root):
+            groups = json.loads(self.ui("list", "--json"))
+            output = self.ui("list")
+        names = [name for group in groups.values() for name in group]
+        self.assertEqual(len(names), len(set(names)))
+        expected = {p.stem for p in (cli.ROOT / "ui").glob("*.css")} - {"ui", "field"}
+        self.assertEqual(set(names), expected)
+        for name in names:
+            self.assertIn(name, output)
+        self.assertFalse(self.dest.exists())
+
     def test_legacy_install_repeat_and_extend(self):
         self.ui(self.project)
         self.assertEqual({p.name for p in self.dest.iterdir()}, {"ui.js", "ui.d.ts", "ui.css"})
@@ -48,11 +61,49 @@ class UIKitTests(unittest.TestCase):
         root.mkdir(parents=True)
         with patch.object(Path, "cwd", return_value=self.project):
             self.ui("add", *ui_kit.COMPONENTS)
-        for component in ("ui", *ui_kit.COMPONENTS):
+        for component in ("ui", "field", *ui_kit.COMPONENTS):
             for ext in (".css", ".js", ".d.ts"):
                 name = component + ext
                 self.assertEqual((root / "capillary-ui" / name).read_bytes(), (cli.ROOT / "ui" / name).read_bytes())
         self.assertFalse(self.dest.exists())
+
+    def test_basics_expansion_and_shared_field_dependency(self):
+        self.ui("add", "button", "--project", self.project)
+        self.assertFalse((self.dest / "field.js").exists())
+        output = self.ui("add", "basics", "button", "--project", self.project)
+        self.assertIn("ui.js, field.js, button.js", output)
+        self.ui("add", "basics", "--project", self.project)
+        self.assertEqual({p.name for p in self.dest.iterdir()},
+                         {f"{name}.{ext}" for name in ("ui", "field", *ui_kit.BASICS)
+                          for ext in ("css", "js", "d.ts")})
+
+    def test_field_dependency_conflict_is_atomic(self):
+        self.ui("add", "input", "--project", self.project)
+        (self.dest / "field.js").write_text("custom")
+        self.ui("add", "basics", "--project", self.project, success=False)
+        self.assertEqual((self.dest / "field.js").read_text(), "custom")
+        self.assertFalse((self.dest / "button.css").exists())
+
+    def test_collections_and_unstyled_install(self):
+        self.ui("add", "overlays", "dialog", "theme", "--unstyled", "--project", self.project)
+        self.assertEqual({p.name for p in self.dest.iterdir()},
+                         {f"{name}.{ext}" for name in ("ui", "design", *ui_kit.GROUPS["Overlays"])
+                          for ext in ("js", "d.ts")})
+        self.ui("add", "dialog", "--project", self.project)
+        self.assertTrue((self.dest / "dialog.css").is_file())
+        self.assertFalse((self.dest / "popover.css").exists())
+
+    def test_icons_are_individual_and_refuse_overwriting(self):
+        self.ui("add", "icon/../x", "--project", self.project, success=False)
+        self.assertFalse(self.dest.exists())
+        self.ui("add", "icon/search", "--project", self.project)
+        search = self.dest / "icons/search.svg"
+        self.assertEqual(list(search.parent.iterdir()), [search])
+        self.assertTrue((self.dest / "icon.js").is_file())
+        search.write_text("modified")
+        self.ui("add", "icon", "--project", self.project, success=False)
+        self.assertEqual(list(search.parent.iterdir()), [search])
+        self.assertEqual(search.read_text(), "modified")
 
     def test_invalid_names_and_local_edits_abort_the_whole_add(self):
         for names in [[], ["chart", "../ui"], ["x"], ["form", "form.js"]]:

@@ -1,0 +1,18 @@
+.cui .cui-list {
+  margin: 0; padding: 0; padding-inline-start: 1.6em;
+  color: var(--cui-fg); background: var(--cui-bg); overflow-wrap: anywhere;
+}
+.cui ol.cui-list { padding-inline-start: 2.5em; }
+.cui ul.cui-list-selectable { padding-inline-start: 0; list-style: none; }
+.cui .cui-list li::marker { color: var(--cui-muted); font-variant-numeric: tabular-nums; }
+.cui .cui-list li + li { border-block-start: 1px solid var(--cui-border); }
+.cui .cui-list li > :is(div, label) {
+  display: flex; align-items: center; gap: 8px; padding: 6px 8px; min-height: var(--cui-height); box-sizing: border-box;
+}
+.cui .cui-list input { flex: none; margin: 0; }
+.cui .cui-list label:has(:enabled) { cursor: pointer; }
+.cui .cui-list label:has(:enabled:not(:checked)):hover { background: var(--cui-panel); }
+.cui .cui-list label:has(input:checked) { background: var(--cui-selection); }
+.cui .cui-list .cui-list-disabled, .cui .cui-list-detail { color: var(--cui-muted); }
+.cui .cui-list-detail { display: block; font-size: .93em; }
+.cui .cui-list-empty { margin: 0; padding: 6px 8px; color: var(--cui-muted); overflow-wrap: anywhere; }

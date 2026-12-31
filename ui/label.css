@@ -1,0 +1,5 @@
+.cui .cui-field-label {
+  display: inline-block; max-width: 100%; overflow-wrap: anywhere;
+  color: var(--cui-fg); font-size: .95em; font-weight: 500;
+}
+.cui .cui-field-label .cui-required { color: var(--cui-muted); font-size: .93em; font-weight: 400; }

@@ -1,0 +1,22 @@
+.cui-notification-centre { min-width: 0; overflow-wrap: anywhere; }
+.cui-centre-header, .cui-centre-actions,
+.cui-centre-list li, .cui-centre-list li > div:last-child {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+}
+.cui-centre-header { justify-content: space-between; margin-bottom: 10px; }
+.cui-notification-centre .cui-button { font-size: .93em; min-height: 28px; padding: 4px 8px; }
+.cui-notification-centre .cui-button[aria-pressed=true] {
+  color: var(--cui-accent); border-color: currentColor; background: var(--cui-selection);
+}
+.cui-centre-actions button:last-child { margin-inline-start: auto; }
+.cui-notification-centre [role=status], .cui-centre-list span { color: var(--cui-muted); font-size: .92em; }
+.cui-centre-list { max-height: 320px; overflow: auto; padding: 0; margin: 10px 0 0; }
+.cui-centre-list li { padding: 12px 5px; border-block-start: 1px solid var(--cui-border); gap: 10px; }
+.cui-centre-list li > div:first-child { flex: 1 1 180px; }
+.cui-centre-list strong { margin-inline-end: 8px; font-weight: 500; }
+.cui-centre-list [data-unread] strong { color: var(--cui-accent); font-weight: 650; }
+.cui-centre-list [data-unread] strong::before { content: "●"; margin-inline-end: 6px; font-size: .75em; }
+.cui-centre-list p { margin: 3px 0 0; font-size: .94em; }
+@media (forced-colors: active) {
+  .cui-notification-centre .cui-button[aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -2px; }
+}

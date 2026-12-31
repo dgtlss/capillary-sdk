@@ -1,0 +1,7 @@
+.cui .cui-virtual-list {
+  height: 16rem; min-width: 0; box-sizing: border-box; overflow-anchor: none;
+  border: 1px solid var(--cui-border); border-radius: var(--cui-radius);
+  background: var(--cui-bg); color: var(--cui-fg); font-variant-numeric: tabular-nums;
+}
+.cui-virtual-list .cui-body { overflow: hidden; }
+.cui-virtual-list .cui-row { padding-inline: 12px; align-content: center; }

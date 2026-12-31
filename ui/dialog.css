@@ -1,0 +1,16 @@
+.cui-dialog-panel {
+  max-height: calc(100dvh - 24px); overflow-wrap: anywhere; overscroll-behavior: contain;
+}
+.cui-dialog-panel .cui-button { max-width: 100%; overflow-wrap: anywhere; }
+/* The core dialog surface and this launcher share the component name. */
+.cui-button.cui-dialog {
+  max-width: 100%; overflow-wrap: anywhere;
+  width: auto; padding: 5px 10px; border-color: var(--cui-outline);
+  border-radius: var(--cui-radius); box-shadow: none;
+}
+.cui-dialog-panel .cui-title { margin-block-end: 8px; }
+.cui-dialog-content { min-width: 0; white-space: pre-line; }
+.cui-dialog-panel > .cui-actions { margin-block-start: 20px; }
+@media (forced-colors: active) {
+  .cui-dialog-panel { border: 1px solid CanvasText; }
+}

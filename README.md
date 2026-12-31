@@ -1,4 +1,4 @@
-# Capillary 1.3.1
+# Capillary 1.4.0
 
 [Website](https://usecapillary.com/) · [Documentation](https://usecapillary.com/docs) · [Download SDK](https://github.com/dgtlss/capillary-sdk/releases/latest) · [MIT licence](LICENSE)
 
@@ -31,6 +31,17 @@ cd capillary-sdk
 ```
 
 Edit the interface in `../MyApp/web/` and the application logic in `../MyApp/src/main.blood`. Run `./capillary package ../MyApp` to create a distributable build.
+
+## Build a desktop interface
+
+[Capillary UI](docs/ui.md) includes 94 controls, editable sources and a theme editor. Install just what the app uses. The command leaves your entry point and permissions unchanged.
+
+```sh
+capillary ui list
+capillary ui add basics dialog date-picker icon/search
+```
+
+Follow the [print queue example](docs/ui.md#basic-controls) or try the [component reference](docs/ui-components.md).
 
 ## Use a plugin
 

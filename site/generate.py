@@ -19,7 +19,7 @@ GROUPS = {
     "Plugin SDK": "plugin-manager plugin-authoring plugin-build plugin-registry plugin-review",
     "Example apps": "example-editor example-database example-native example-torrent example-ink example-ledger example-pace example-pulse example-plain example-buffers example-compute example-dataset example-search example-scene example-trace example-servicekit example-jobs",
     "Data and compute": "buffers compute tasks dataset grid search scene trace servicekit jobs",
-    "Build an app": "blood renderer state hybrid ui ui-data frontends hot live-blood plugins database network desktop-background",
+    "Build an app": "blood renderer state hybrid ui ui-components ui-data frontends hot live-blood plugins database network desktop-background",
     "Platforms": "plain windows hybrid-mac hybrid-windows hybrid-linux desktop-mac desktop-windows services-mac services-windows",
     "Test and debug": "developer-tools diagnostics startup performance performance-comparison ledger-benchmark",
     "Distribution": "installers signing updates publishing multibuild deploy cloud server",
@@ -239,6 +239,18 @@ def build(output, version):
     paths = pages()
     links = {path: f"{key}.html" for key, path in paths.items()}
     content = {key: path.read_text(encoding="utf-8") for key, path in paths.items()}
+    # Render the same self-contained examples as the interactive gallery, without a web server.
+    if "ui-components" in content:
+        examples = [item for path in (ROOT / "ui/examples").glob("*.json")
+                    for item in json.loads(path.read_text(encoding="utf-8"))]
+        for item in sorted(examples, key=lambda entry: entry["name"]):
+            name = item["id"]
+            factory = "Capillary" + "".join(part.capitalize() for part in name.split("-"))
+            ready = f'\n({item["ready"]})(control);' if item.get("ready") else ""
+            content["ui-components"] += (
+                f'\n## {item["name"]}\n\n{item["details"]}\n\n'
+                f'`capillary ui add {name}` · [TypeScript API](../ui/{name}.d.ts)\n\n'
+                f'```js\nconst control = {factory}(host, {item["options"]});{ready}\n```\n')
     # Keep the overview release heading in sync with the launcher in the SDK.
     content["index"] = re.sub(r"\A# Capillary [\d.]+(?=\n)", f"# Capillary {version.rsplit('.', 1)[0]}", content["index"])
     labels = {key: LABELS.get(key, source.partition("\n")[0].removeprefix("# ")) for key, source in content.items()}

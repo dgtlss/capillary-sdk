@@ -1,0 +1,28 @@
+.cui-resizable-panels {
+  display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); box-sizing: border-box;
+  min-width: 0; border: 1px solid var(--cui-border); border-radius: var(--cui-radius);
+  color: var(--cui-fg); background: var(--cui-bg);
+}
+.cui-resizable-pane {
+  min-width: 0; min-height: 0; overflow: auto; overflow-wrap: anywhere;
+}
+.cui-resizable-content { padding: 12px; }
+.cui-resizable-pane:first-child { background: var(--cui-panel); border-radius: var(--cui-radius); }
+.cui-resizable-handle {
+  display: grid; place-items: center; position: relative; cursor: col-resize;
+  user-select: none; -webkit-user-select: none; touch-action: none; color: var(--cui-muted);
+}
+.cui-resizable-handle::before, .cui-resizable-handle::after {
+  content: ""; position: absolute; border-inline-start: 1px solid var(--cui-border); height: 100%;
+}
+.cui-resizable-handle::after { height: 26px; border: 2px solid currentColor; border-radius: 4px; }
+.cui-resizable-handle[aria-orientation=horizontal] { cursor: row-resize; }
+.cui-resizable-handle[aria-orientation=horizontal]::before {
+  border: 0; border-block-start: 1px solid var(--cui-border); height: auto; width: 100%;
+}
+.cui-resizable-handle[aria-orientation=horizontal]::after { height: auto; width: 26px; }
+.cui-resizable-handle:is(:hover, :active, :focus-visible) { color: var(--cui-accent); background: var(--cui-selection); }
+.cui :is(.cui-resizable-handle, .cui-resizable-pane):focus-visible { outline-offset: -2px; }
+@media (forced-colors: active) {
+  .cui-resizable-handle:is(:hover, :active, :focus-visible) { color: Highlight; }
+}

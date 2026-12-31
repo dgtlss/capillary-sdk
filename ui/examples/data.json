@@ -1,0 +1,44 @@
+[
+  {
+    "id": "virtual-list",
+    "name": "Virtual list",
+    "hint": "Press End to jump to job one million, then use Page Up to browse earlier runs.",
+    "details": "Supply items or a synchronous getItem function and itemCount. Rows have a fixed height and only the visible window and selection stay mounted.",
+    "options": "{\n  label: \"Render queue\",\n  itemCount: 1_000_000,\n  getItem(index) {\n    const shot = [\"Harbour\", \"Crossing\", \"Headland\", \"Nightfall\"][index % 4];\n    return \"Job \" + String(index + 1).padStart(7, \"0\") + \"  ·  \" + shot + \"  /  Frame \" + (index % 240 + 1);\n  }\n}"
+  },
+  {
+    "id": "tree-view",
+    "name": "Tree view",
+    "hint": "Open a collection with Right Arrow and return to its parent with Left Arrow.",
+    "details": "Supply unique node IDs and an optional set of expanded IDs. Enter toggles a branch or calls onActivate for a leaf.",
+    "options": "{\n  label: \"Sound library\",\n  expanded: [\"field\", \"coast\"],\n  selected: \"waves\",\n  nodes: [\n    { id: \"field\", label: \"Field recordings\", children: [\n      { id: \"coast\", label: \"Coast\", children: [\n        { id: \"waves\", label: \"Waves on shingle.wav\" },\n        { id: \"gulls\", label: \"Gulls at dawn.wav\" }\n      ] },\n      { id: \"city\", label: \"City\", children: [\n        { id: \"market\", label: \"Sunday market.wav\" },\n        { id: \"tram\", label: \"Passing tram.wav\" }\n      ] }\n    ] },\n    { id: \"studio\", label: \"Studio\", children: [\n      { id: \"room\", label: \"Room tone.wav\" }\n    ] }\n  ]\n}"
+  },
+  {
+    "id": "tree-table",
+    "name": "Tree table",
+    "hint": "Expand a department to see its teams and use the arrow keys to move between rows.",
+    "details": "The first column shows the hierarchy and each column reads its key from the node. Use Shift with Left or Right Arrow to scroll horizontally.",
+    "options": "{\n  label: \"Studio capacity\",\n  columns: [\n    { key: \"team\", label: \"Team\" },\n    { key: \"people\", label: \"People\", align: \"end\" },\n    { key: \"hours\", label: \"Booked\", align: \"end\" }\n  ],\n  expanded: [\"design\", \"production\"],\n  nodes: [\n    { id: \"design\", team: \"Design\", people: 8, hours: \"232 h\", children: [\n      { id: \"brand\", team: \"Brand\", people: 3, hours: \"96 h\" },\n      { id: \"product\", team: \"Product\", people: 5, hours: \"136 h\" }\n    ] },\n    { id: \"production\", team: \"Production\", people: 6, hours: \"184 h\", children: [\n      { id: \"motion\", team: \"Motion\", people: 4, hours: \"120 h\" },\n      { id: \"audio\", team: \"Audio\", people: 2, hours: \"64 h\" }\n    ] }\n  ]\n}"
+  },
+  {
+    "id": "log-viewer",
+    "name": "Log viewer",
+    "hint": "Filter for warn or cache, scroll up to pause Tail, and press End in the log to resume.",
+    "details": "Append individual messages or batches. The viewer retains the most recent maxEntries messages and filters by level and text.",
+    "options": "{\n  label: \"Build log\",\n  maxEntries: 5000,\n  entries: [\n    \"09:14:02  Started release build\",\n    \"09:14:02  Loaded workspace\",\n    \"09:14:03  Found 32 source files\",\n    { level: \"debug\", message: \"09:14:03  Restored local cache\" },\n    \"09:14:04  Compiled interface\",\n    \"09:14:05  Bundled application\",\n    { level: \"warn\", message: \"09:14:06  Cache miss for icons\" },\n    \"09:14:06  Rebuilt 18 icons\",\n    \"09:14:07  Updated cache\",\n    \"09:14:08  Verified manifest\",\n    \"09:14:08  Release ready in 6.2 s\"\n  ]\n}"
+  },
+  {
+    "id": "json-viewer",
+    "name": "JSON viewer",
+    "hint": "Open tracks and select an array index to inspect individual recording settings.",
+    "details": "The root opens by default. Nested values load on expansion and large collections split into ranges of at most 100 children per level.",
+    "options": "{\n  label: \"Session metadata\",\n  value: {\n    session: \"Harbour at dawn\",\n    sampleRate: 48000,\n    stereo: true,\n    tracks: [\n      { name: \"Shore\", gain: -3.5, muted: false },\n      { name: \"Pier\", gain: -8, muted: true }\n    ],\n    location: { latitude: 50.33, longitude: -4.64 },\n    notes: null\n  }\n}"
+  },
+  {
+    "id": "diff-viewer",
+    "name": "Diff viewer",
+    "hint": "Use the change buttons or press F7 and Shift+F7 in the comparison to move between edits.",
+    "details": "Line comparisons normalize line endings and accept up to 10,000 lines per side and one million UTF-16 code units combined. After trimming shared ends, the comparison matrix is limited to two million cells.",
+    "options": "{\n  label: \"Export settings\",\n  before: \"format = wav\\nrate = 44100\\nchannels = 2\\nnormalize = false\\n\",\n  after: \"format = wav\\nrate = 48000\\nchannels = 2\\nnormalize = true\\npeak = -1\\n\"\n}"
+  }
+]

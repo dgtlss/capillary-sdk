@@ -1,0 +1,13 @@
+.cui-card {
+  box-sizing: border-box; min-width: 0; padding: 16px; overflow-wrap: anywhere;
+  background: var(--cui-bg); color: var(--cui-fg); border: 1px solid var(--cui-border);
+  border-radius: calc(var(--cui-radius) + 4px); box-shadow: 0 2px 5px rgb(0 0 0 / .06);
+}
+.cui-card-title { margin: 0; font: inherit; font-weight: 600; font-size: 1.15em; }
+.cui-card-description { margin: 0; font-size: .95em; color: var(--cui-muted); }
+.cui-card-title + .cui-card-description { margin-top: 3px; }
+.cui-card-body:not(:first-child, :empty) { margin-top: 14px; }
+.cui-card-footer {
+  border-top: 1px solid var(--cui-border); margin-top: 14px; padding-top: 12px;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: .95em; color: var(--cui-muted);
+}

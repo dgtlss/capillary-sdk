@@ -1,0 +1,16 @@
+.cui-command-bar {
+  border: 1px solid var(--cui-border); border-radius: calc(var(--cui-radius) + 4px);
+  padding: 8px; overflow-wrap: anywhere; min-width: 0; background: var(--cui-bg);
+}
+.cui-command-bar .cui-input { width: 100%; padding: 8px 10px; }
+.cui-command-bar [role=listbox] { position: relative; overflow: auto; max-height: 220px; margin-top: 8px; }
+.cui-command-bar [role=option] {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 12px;
+  padding: 8px 10px; border-radius: var(--cui-radius); cursor: pointer;
+}
+.cui-command-bar [role=option]:hover { background: var(--cui-panel); }
+.cui-command-bar [aria-selected=true] { background: var(--cui-selection); }
+.cui-command-bar kbd { font: .92em system-ui, sans-serif; color: var(--cui-muted); }
+.cui-command-bar [role=option][aria-disabled] { color: var(--cui-muted); cursor: default; }
+.cui-command-bar [aria-disabled] span { text-decoration: line-through; }
+.cui-command-bar [role=status]:not(:empty) { font-size: .93em; padding: 8px 10px 0; color: var(--cui-muted); }

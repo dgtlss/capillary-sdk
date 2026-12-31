@@ -1,0 +1,14 @@
+.cui .cui-badge {
+  display: inline-block; box-sizing: border-box; max-width: 100%; padding: 2px 8px;
+  border: 1px solid var(--cui-border); border-radius: var(--cui-radius);
+  background: var(--cui-panel); color: var(--cui-fg);
+  font-size: .86em; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere;
+}
+.cui .cui-badge[data-tone=success] { color: light-dark(#116b44, #9edbb5); }
+.cui .cui-badge[data-tone=warning] { color: light-dark(#804600, #ffce82); }
+.cui .cui-badge[data-tone=danger] { color: var(--cui-danger); }
+.cui .cui-badge[data-tone=info] { color: var(--cui-accent); }
+.cui .cui-badge:not([data-tone=neutral]) {
+  background: color-mix(in srgb, currentColor 8%, var(--cui-bg));
+  border-color: color-mix(in srgb, currentColor 28%, var(--cui-bg));
+}

@@ -1,0 +1,12 @@
+.cui-panel {
+  min-width: 0; overflow-wrap: anywhere; background: var(--cui-bg); color: var(--cui-fg);
+  border: 1px solid var(--cui-border); border-radius: var(--cui-radius);
+}
+.cui-panel-header {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: var(--cui-height);
+  padding: 4px 12px; background: var(--cui-panel); border-bottom: 1px solid var(--cui-border);
+  border-radius: var(--cui-radius) var(--cui-radius) 0 0;
+}
+.cui-panel-header > h2 { flex: 1 1 auto; min-width: 0; margin: 0; font: inherit; font-weight: 600; }
+.cui-panel-body { box-sizing: border-box; padding: 12px; overflow: auto; }
+.cui .cui-panel-body:focus-visible { outline-offset: -2px; }

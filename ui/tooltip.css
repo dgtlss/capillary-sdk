@@ -1,0 +1,16 @@
+.cui-button.cui-tooltip { max-width: 100%; overflow-wrap: anywhere; }
+.cui-tooltip-panel {
+  position: fixed; inset: auto; margin: 0; z-index: 1000; box-sizing: border-box;
+  overflow: auto; overscroll-behavior: contain;
+  overflow-wrap: anywhere; box-shadow: 0 6px 24px #0002, 0 1px 4px #0001;
+  width: max-content; max-width: min(280px, 100vw - 16px); padding: 6px 10px;
+  font-size: .9em; color: var(--cui-bg); background: var(--cui-fg);
+  border: 1px solid transparent; border-radius: var(--cui-radius);
+}
+.cui-tooltip > span {
+  display: inline-block; margin-inline-start: 8px; font-size: .85em;
+  width: 1.2em; line-height: 1.2; border: 1px solid currentColor; border-radius: 50%; color: var(--cui-muted);
+}
+@media (forced-colors: active) {
+  .cui-tooltip-panel { border: 1px solid CanvasText; }
+}

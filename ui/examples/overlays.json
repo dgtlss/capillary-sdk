@@ -1,0 +1,51 @@
+[
+  {
+    "id": "dialog",
+    "name": "Dialog",
+    "hint": "Open the export summary, then press Escape or click outside to close it.",
+    "details": "Pass plain text or a DOM node as content. The native modal keeps focus inside until dismissal.",
+    "options": "{\n  label: \"Review export\",\n  title: \"June field notes\",\n  content: \"24 entries and 8 photographs are ready. The archive includes an index and a copy of each original image.\\n\\nZIP archive · 18.4 MB\",\n  dismiss: \"Done\"\n}"
+  },
+  {
+    "id": "alert-dialog",
+    "name": "Alert dialog",
+    "hint": "Open the discard prompt and try pressing Escape or choosing Discard.",
+    "details": "Cancel receives focus first and backdrop clicks are ignored. The confirmation callback in this sample only logs the decision.",
+    "options": "{\n  label: \"Discard draft\",\n  title: \"Discard unsaved changes?\",\n  description: \"Your last saved version of June field notes will stay in the library.\",\n  cancel: \"Keep editing\",\n  confirm: \"Discard\",\n  danger: true,\n  onConfirm: () => console.log(\"Draft discarded\")\n}"
+  },
+  {
+    "id": "drawer",
+    "name": "Drawer",
+    "hint": "Choose a destination with the arrow keys and Enter, then reopen the drawer to find your current page.",
+    "details": "The navigation drawer opens at the logical start or end of the window. Handle destination changes in onSelect.",
+    "options": "{\n  label: \"Browse library\",\n  title: \"Field library\",\n  value: \"notes\",\n  items: [\n    { id: \"notes\", label: \"Field notes\", hint: \"24\" },\n    { id: \"photos\", label: \"Photographs\", hint: \"86\" },\n    { id: \"maps\", label: \"Trail maps\", hint: \"12\" },\n    { id: \"archive\", label: \"Archive\" }\n  ],\n  onSelect: id => console.log(id)\n}"
+  },
+  {
+    "id": "popover",
+    "name": "Popover",
+    "hint": "Open the storage breakdown and press Escape or click elsewhere to dismiss it.",
+    "details": "A nonmodal panel follows its trigger and flips sides when space runs out. Content can be plain text or a DOM node.",
+    "options": "{\n  label: \"Storage details\",\n  title: \"3.2 GB of 5 GB used\",\n  content: \"Photographs use 2.8 GB and offline maps use 400 MB. Remove downloaded maps to free up space on this device.\",\n  align: \"end\"\n}"
+  },
+  {
+    "id": "tooltip",
+    "name": "Tooltip",
+    "hint": "Hover over the label or focus it with Tab, then press Escape to hide the explanation.",
+    "details": "The delay applies to pointer hover. Keep the description short and use a popover for interactive content.",
+    "options": "{\n  label: \"Offline mode\",\n  text: \"Changes stay on this device until you reconnect.\",\n  delay: 300\n}"
+  },
+  {
+    "id": "dropdown-menu",
+    "name": "Dropdown menu",
+    "hint": "Open with the arrow keys and type a destination’s first letter to move to it.",
+    "details": "Each command receives the trigger so it can update the visible label. Disabled commands are skipped during keyboard navigation.",
+    "options": "{\n  label: \"Move to folder\",\n  items: [\n    { label: \"Research\", run: button => { button.textContent = \"Moved to Research\" } },\n    { label: \"Fieldwork\", run: button => { button.textContent = \"Moved to Fieldwork\" } },\n    { label: \"Published\", hint: \"Read only\", disabled: true, run() {} },\n    { label: \"Archive\", run: button => { button.textContent = \"Moved to Archive\" } }\n  ]\n}"
+  },
+  {
+    "id": "sheet",
+    "name": "Sheet",
+    "hint": "Edit the notebook, save it, then reopen the sheet to see your changes.",
+    "details": "A modal sheet edits a draft and discards unsaved changes on Cancel or Escape. A rejected save keeps the draft open for another attempt.",
+    "options": "{\n  label: \"Edit notebook\",\n  title: \"Notebook details\",\n  description: \"These details appear on the cover and in search results.\",\n  fields: [\n    { name: \"name\", label: \"Title\", required: true, value: \"June field notes\" },\n    { name: \"access\", label: \"Access\", options: [\"Private\", \"Team\"], value: \"Team\" },\n    { name: \"notes\", label: \"Summary\", type: \"textarea\", rows: 3,\n      value: \"Bird counts and habitat surveys along the river.\" }\n  ],\n  submit: \"Save changes\",\n  onSubmit: values => console.log(values)\n}"
+  }
+]

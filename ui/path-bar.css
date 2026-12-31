@@ -1,0 +1,24 @@
+.cui-path-bar, .cui-path-bar > div:first-child:not([hidden]) {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; overflow-wrap: anywhere;
+}
+.cui-path-bar {
+  padding: 6px; background: var(--cui-panel); border: 1px solid var(--cui-border);
+  border-radius: var(--cui-radius);
+}
+.cui-path-bar > div:first-child, .cui-path-bar input { flex: 1 1 10em; min-width: 0; gap: 2px; }
+.cui-path-bar > div > button {
+  background: transparent; border: 0; border-radius: var(--cui-radius);
+  cursor: pointer; color: var(--cui-accent); min-height: var(--cui-height); min-width: 24px;
+  font: inherit; padding: 4px 6px; max-width: 100%;
+}
+.cui-path-bar > div > button + button::before {
+  content: ""; display: inline-block; width: 5px; height: 5px; vertical-align: .1em;
+  margin-inline-end: 10px; border: solid var(--cui-muted); border-width: 1px 1px 0 0; transform: rotate(45deg);
+}
+.cui-path-bar:dir(rtl) > div > button + button::before { transform: rotate(-135deg); }
+.cui-path-bar > div > [aria-current] { font-weight: 600; color: var(--cui-fg); }
+.cui-path-bar > div > button:hover { background: var(--cui-selection); text-decoration: underline; }
+.cui-path-bar .cui-error { flex-basis: 100%; }
+@media (forced-colors: active) {
+  .cui-path-bar > div > [aria-current] { text-decoration: underline; }
+}

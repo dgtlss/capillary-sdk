@@ -1,0 +1,5 @@
+.cui-date-picker { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.cui-date-picker .cui-input { color: var(--cui-fg); font-variant-numeric: tabular-nums; }
+.cui-date-picker input:disabled { background: var(--cui-panel); color: var(--cui-muted); cursor: not-allowed; }
+.cui-date-picker:has(.cui-error:not(:empty)) input { border-color: var(--cui-danger); }
+.cui-date-picker :is(.cui-hint, .cui-error) { font-weight: 400; font-size: .95em; }

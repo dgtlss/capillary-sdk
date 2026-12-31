@@ -1,0 +1,5 @@
+.cui-file-picker { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; overflow-wrap: anywhere; }
+.cui-file-picker [role=status] { flex: 1 1 8em; min-width: 0; color: var(--cui-muted); }
+.cui-file-picker .cui-button { max-width: 100%; }
+.cui-file-picker [aria-disabled=true] { cursor: wait; color: var(--cui-muted); }
+.cui-file-picker .cui-error { flex-basis: 100%; }

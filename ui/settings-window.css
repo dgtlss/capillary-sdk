@@ -1,0 +1,43 @@
+.cui-settings-window {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  container-type: inline-size; overflow-wrap: anywhere; min-width: 0;
+  background: var(--cui-bg); border: 1px solid var(--cui-border); border-radius: calc(var(--cui-radius) + 4px);
+}
+.cui-settings-window > strong {
+  grid-column: 1 / -1; padding: 10px 14px; border-bottom: 1px solid var(--cui-border);
+  background: var(--cui-panel); border-radius: inherit; border-end-start-radius: 0; border-end-end-radius: 0;
+}
+.cui-settings-menu {
+  display: flex; flex-direction: column; gap: 4px; padding: 8px; background: var(--cui-panel);
+  border-end-start-radius: inherit; border-inline-end: 1px solid var(--cui-border);
+}
+.cui-settings-menu button {
+  min-height: var(--cui-height); padding: 4px 9px; color: inherit; font: inherit; text-align: start;
+  border: 1px solid transparent; background: transparent; border-radius: var(--cui-radius); cursor: pointer;
+}
+.cui-settings-menu button:hover { background: var(--cui-bg); }
+.cui-settings-menu button[aria-pressed=true] { background: var(--cui-selection); color: var(--cui-accent); font-weight: 600; }
+.cui-settings-body { padding: 14px; min-width: 0; }
+.cui-settings-body strong { display: block; font-size: 1.12em; margin-bottom: 8px; }
+.cui-settings-body [role=group] > div {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 8px; padding-block: 11px; border-block-start: 1px solid var(--cui-border);
+}
+.cui-settings-body [role=group] > div > div { flex: 1 1 135px; }
+.cui-settings-body label { font-weight: 500; }
+.cui-settings-body p { color: var(--cui-muted); font-size: .93em; margin: 3px 0 0; }
+.cui-settings-body .cui-input { width: min(100%, 155px); min-width: 0; }
+.cui-settings-body input[type=checkbox] { margin: 0; width: 18px; height: 18px; }
+.cui[data-platform=macos] .cui-settings-window > strong { text-align: center; }
+.cui[data-platform=macos] .cui-settings-menu button[aria-pressed=true] {
+  background: var(--cui-accent); color: var(--cui-on-accent);
+}
+.cui[data-platform=windows] .cui-settings-menu button[aria-pressed=true] { border-inline-start: 3px solid var(--cui-accent); }
+.cui[data-platform=linux] .cui-settings-body { padding: 18px; }
+@container (max-width: 500px) {
+  .cui-settings-menu { flex-direction: row; flex-wrap: wrap; grid-column: 1 / -1; border: 0; border-radius: 0; }
+  .cui-settings-body { grid-column: 1 / -1; }
+}
+@media (forced-colors: active) {
+  .cui-settings-menu button[aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -2px; }
+}

@@ -1,0 +1,51 @@
+.cui-range-slider {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+  column-gap: 10px; min-width: 0; overflow-wrap: anywhere;
+}
+.cui-range-slider > span { font-size: .95em; font-weight: 500; }
+.cui-range-slider output { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--cui-accent); }
+.cui-range-slider .cui-hint { flex-basis: 100%; font-size: .93em; }
+.cui-range-slider .cui-range-track {
+  --thumb: 20px; --travel: calc(100% - var(--thumb));
+  position: relative; flex-basis: 100%; height: max(32px, var(--cui-height));
+}
+.cui-range-track::before, .cui-range-track::after {
+  content: ""; position: absolute; inset-block-start: calc(50% - 2px); height: 4px;
+  inset-inline: calc(var(--thumb) / 2); background: var(--cui-border); border-radius: 2px;
+}
+.cui-range-track::after {
+  background: var(--cui-accent);
+  inset-inline-start: calc(var(--thumb) / 2 + (100% - 2 * var(--thumb)) * var(--low));
+  inset-inline-end: calc(var(--thumb) / 2 + (100% - 2 * var(--thumb)) * (1 - var(--high)));
+}
+/* Split the two native hit areas halfway between the handles. Offsetting
+   their tracks by one thumb keeps both draggable even at equal values. */
+.cui-range-track input {
+  position: absolute; z-index: 1; inset-block: 0; margin: 0; width: var(--travel);
+  appearance: none; height: 100%; background: transparent; cursor: pointer;
+  --split: var(--mid);
+  --left: inset(0 calc(var(--travel) * (1 - var(--split))) 0 0);
+  --right: inset(0 0 0 calc(var(--travel) * var(--split)));
+}
+.cui-range-track input:first-child { inset-inline-start: 0; clip-path: var(--left); }
+.cui-range-track input:last-child { inset-inline-end: 0; clip-path: var(--right); }
+.cui-range-track:dir(rtl) input { --split: calc(1 - var(--mid)); }
+.cui-range-track:dir(rtl) input:first-child { clip-path: var(--right); }
+.cui-range-track:dir(rtl) input:last-child { clip-path: var(--left); }
+.cui-range-track input::-webkit-slider-thumb {
+  appearance: none; width: var(--thumb); height: var(--thumb); border-radius: 50%;
+  border: 2px solid var(--cui-accent); background: var(--cui-bg); box-shadow: var(--ring, none);
+}
+.cui-range-track input::-moz-range-thumb {
+  box-sizing: border-box; width: var(--thumb); height: var(--thumb); border-radius: 50%;
+  border: 2px solid var(--cui-accent); background: var(--cui-bg); box-shadow: var(--ring, none);
+}
+.cui .cui-range-track input:focus-visible { outline: none; --ring: inset 0 0 0 4px var(--cui-accent); }
+.cui-range-slider:has(:disabled) { --cui-accent: var(--cui-muted); color: var(--cui-muted); }
+.cui-range-track input:disabled { cursor: not-allowed; }
+@media (forced-colors: active) {
+  .cui-range-track {
+    forced-color-adjust: none; --cui-bg: Canvas; --cui-accent: Highlight; --cui-border: CanvasText;
+  }
+  .cui-range-track:has(:disabled) { --cui-accent: GrayText; }
+}

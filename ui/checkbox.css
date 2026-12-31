@@ -1,0 +1,8 @@
+.cui-checkbox { min-width: 0; overflow-wrap: anywhere; }
+.cui-checkbox label {
+  display: flex; gap: 8px; align-items: center; min-height: var(--cui-height); cursor: pointer;
+}
+.cui-checkbox input { flex: none; width: 16px; height: 16px; margin: 0; cursor: inherit; }
+.cui-checkbox label:has(:disabled) { cursor: default; color: var(--cui-muted); }
+.cui-checkbox .cui-hint, .cui-checkbox .cui-error { font-size: .93em; }
+.cui-checkbox > .cui-hint, .cui-checkbox .cui-error:not(:empty) { display: block; padding-inline-start: 24px; }

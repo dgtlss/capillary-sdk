@@ -1,5 +1,11 @@
 # Capillary releases
 
+## 1.4.0
+
+- Build interfaces with 94 [Capillary UI controls](ui.md) across nine collections. Add one control, a collection or individual SVG icons. Existing applications keep their own sources, versions and permissions.
+- Try the [gallery](https://usecapillary.com/ui), export a theme, or use the optional runtime theme helper. The CLI accepts `--unstyled` for applications with their own CSS.
+- Browse [component examples](ui-components.md) offline. The terminal is a line-based renderer. Native menu and system tray companions are experimental and rely on the application's Blood configuration.
+
 ## 1.3.1
 
 Update to 1.3.1 if the live plugin directory returns HTTP 403 in the CLI or Studio. Public registry requests now identify the SDK and version. Existing projects, lockfiles, private registry settings and signing keys are unchanged.

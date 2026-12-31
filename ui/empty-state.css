@@ -1,0 +1,14 @@
+.cui-empty-state {
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  padding: 24px 12px; text-align: center; overflow-wrap: anywhere;
+}
+.cui-empty-state svg {
+  width: 32px; height: 32px; padding: 10px; border-radius: 50%;
+  color: var(--cui-accent); background: var(--cui-selection); fill: none;
+  stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.cui-empty-state [role=status] { max-width: min(100%, 42ch); }
+.cui-empty-state strong { font-size: 1.08em; font-weight: 600; }
+.cui-empty-state strong + div:not(:empty) { margin-top: 4px; color: var(--cui-muted); }
+.cui-empty-state .cui-button { max-width: 100%; overflow-wrap: anywhere; }
+.cui-empty-state .cui-button[hidden] { display: none; }

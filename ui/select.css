@@ -1,0 +1,3 @@
+.cui-select:enabled { cursor: pointer; }
+.cui-field .cui-select:required:invalid { color: var(--cui-muted); }
+.cui-select option { background: var(--cui-bg); color: var(--cui-fg); }

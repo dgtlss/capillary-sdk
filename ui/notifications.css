@@ -1,0 +1,15 @@
+.cui-notifications { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.cui-notification {
+  display: flex; align-items: start; gap: 8px; padding: 8px 8px 8px 12px;
+  border: 1px solid var(--cui-border); border-radius: var(--cui-radius); background: var(--cui-panel);
+}
+.cui-notification > div { flex: 1; min-width: 0; padding-block: 4px; overflow-wrap: anywhere; }
+.cui-notification strong { color: var(--cui-accent); font-weight: 600; margin-inline-end: 4px; }
+.cui-notification[data-kind=error] strong { color: var(--cui-danger); }
+.cui-notification .cui-button { max-width: 100%; margin-top: 8px; min-height: 28px; padding: 3px 9px; font-size: .93em; }
+.cui-notification-close::before { content: "×"; }
+.cui-notification-close {
+  flex: none; width: 28px; height: 28px; padding: 0; font: 18px/1 system-ui;
+  color: var(--cui-muted); background: transparent; border: 0; border-radius: var(--cui-radius); cursor: pointer;
+}
+.cui-notification-close:is(:hover, :focus-visible) { background: var(--cui-selection); color: var(--cui-fg); }

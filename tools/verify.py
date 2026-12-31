@@ -134,6 +134,8 @@ def verify_core():
 
 def verify_desktop():
     run(sys.executable, "tests/tasks_smoke.py")
+    run(sys.executable, "tests/ui_workspace.py")
+    run(sys.executable, "tests/ui_catalog.py")
     run(*CLI, "smoke", "examples/native", "--timeout", "60")
     if cli.SYSTEM == "macos":
         for example in ("editor", "database"):

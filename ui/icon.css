@@ -1,0 +1,7 @@
+.cui-icon {
+  display: inline-block; vertical-align: middle; max-width: 100%; height: auto;
+  color: inherit; pointer-events: none;
+}
+@media (forced-colors: active) {
+  .cui-icon { forced-color-adjust: preserve-parent-color; }
+}

@@ -1,0 +1,23 @@
+.cui-otp-input {
+  grid-template-columns: minmax(0, 1fr); min-width: 0; overflow-wrap: anywhere;
+  max-width: max(12em, var(--digits) * 2.4em + 1em); container-type: inline-size;
+}
+.cui-otp-input .cui-input {
+  font: 600 1.35em/1.4 ui-monospace, monospace; letter-spacing: .6em;
+  --slot: calc((100cqi - 4px) / (var(--digits) + .5));
+  letter-spacing: max(0px, var(--slot) - 1ch);
+  padding-inline: max(2px, var(--slot) / 2 - .5ch + 2px) 0; min-height: calc(var(--cui-height) + 10px);
+}
+.cui-otp-input .cui-input::placeholder { color: var(--cui-muted); opacity: 1; }
+.cui-otp-input [aria-hidden] {
+  display: flex; gap: 4px; direction: ltr; margin-top: 3px;
+  margin-inline-end: calc(100cqi / (2 * var(--digits) + 1));
+}
+.cui-otp-input [aria-hidden] span {
+  flex: 1; border-block-start: 3px solid var(--cui-border); border-radius: 2px;
+}
+.cui-otp-input [aria-hidden] [data-filled] { border-color: var(--cui-accent); }
+@media (forced-colors: active) {
+  .cui-otp-input [aria-hidden] span { border-color: GrayText; }
+  .cui-otp-input [aria-hidden] [data-filled] { border-color: Highlight; }
+}

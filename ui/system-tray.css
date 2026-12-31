@@ -1,0 +1,9 @@
+.cui-system-tray {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; overflow-wrap: anywhere;
+  padding: 12px; border-radius: var(--cui-radius); background: var(--cui-panel); border: 1px solid var(--cui-border);
+}
+.cui-system-tray strong { font-weight: 600; }
+.cui-system-tray [role=status] { flex: 1 1 9em; color: var(--cui-muted); }
+.cui-system-tray > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.cui-system-tray > div:empty { display: none; }
+.cui-system-tray .cui-button { max-width: 100%; min-width: 0; }

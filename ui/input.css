@@ -1,0 +1,4 @@
+.cui-text-input:is([type=number], [type=date], [type=time], [type=datetime-local]) {
+  font-variant-numeric: tabular-nums;
+}
+.cui-text-input[type=search]::-webkit-search-cancel-button { cursor: pointer; }

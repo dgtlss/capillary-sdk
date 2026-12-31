@@ -1,0 +1,16 @@
+[
+  {
+    "id": "input-group",
+    "name": "Input group",
+    "hint": "Edit the report name or choose Clear to start again.",
+    "details": "Prefixes and suffixes can be text or inline nodes. Only the editable value is submitted, and each action receives that value and the control.",
+    "options": "{\n  label: \"Export file\",\n  name: \"report\",\n  prefix: \"reports/\",\n  value: \"weekly-sales\",\n  placeholder: \"File name\",\n  suffix: \".csv\",\n  actions: [{\n    label: \"Clear\",\n    run(_value, control) {\n      control.set(\"\");\n      control.focus();\n    }\n  }]\n}"
+  },
+  {
+    "id": "icon",
+    "name": "Icon",
+    "hint": "The cloud and check mark indicate that your changes have synced.",
+    "details": "Use src for a local SVG or pass line path data on a 24 by 24 grid. Icons inherit the text colour and are decorative when the label is omitted.",
+    "options": "{\n  label: \"Changes synced\",\n  size: 48,\n  path: \"M6.5 18.75a4.5 4.5 0 0 1-.75-8.94 6.4 6.4 0 0 1 12.52-.35 4.75 4.75 0 0 1-1.02 9.29ZM8.75 12.25l2.25 2.25 4.5-4.75\"\n}"
+  }
+]

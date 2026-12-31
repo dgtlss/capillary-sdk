@@ -1,0 +1,14 @@
+.cui-date-range-picker {
+  border: 0; padding: 0; margin: 0; min-width: 0; overflow-wrap: anywhere;
+}
+.cui-date-range-picker legend { padding: 0; margin-bottom: 6px; font-weight: 500; }
+.cui-date-range-picker > div:first-of-type {
+  display: grid; gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11em), 1fr)); align-items: start;
+}
+.cui-date-range-picker .cui-label { grid-template-columns: minmax(0, 1fr); }
+.cui-date-range-picker .cui-input { font-variant-numeric: tabular-nums; color: var(--cui-fg); }
+.cui-date-range-picker input:disabled { background: var(--cui-panel); color: var(--cui-muted); cursor: not-allowed; }
+.cui-date-range-picker .cui-label:has(.cui-error:not(:empty)) input { border-color: var(--cui-danger); }
+.cui-date-range-picker .cui-error { font-size: .95em; font-weight: 400; }
+.cui-date-range-picker .cui-hint { font-size: .9em; margin-top: 5px; }

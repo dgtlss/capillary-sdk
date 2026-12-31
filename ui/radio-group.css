@@ -1,0 +1,9 @@
+.cui-radio-group { min-width: 0; overflow-wrap: anywhere; }
+.cui-radio-group > :first-child { font-size: .95em; font-weight: 500; }
+.cui-radio-group label {
+  display: flex; gap: 8px; align-items: center; min-height: var(--cui-height); cursor: pointer;
+}
+.cui-radio-group input { flex: none; width: 16px; height: 16px; margin: 0; cursor: inherit; }
+.cui-radio-group label:has(:disabled) { cursor: default; color: var(--cui-muted); }
+.cui-radio-group .cui-hint, .cui-radio-group .cui-error { font-size: .93em; font-weight: 400; }
+.cui-radio-group .cui-error:not(:empty) { display: block; }

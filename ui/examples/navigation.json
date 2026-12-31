@@ -1,0 +1,58 @@
+[
+  {
+    "id": "menubar",
+    "name": "Menubar",
+    "hint": "Open View to toggle guides or use the left and right arrows to switch menus.",
+    "details": "These commands run inside your app. Hints display shortcuts without binding global keys, and checked items retain their state until the control is destroyed.",
+    "options": "{\n  label: \"Illustration editor\",\n  items: [\n    { id: \"file\", label: \"File\", items: [\n      { label: \"New drawing\", run: () => console.log(\"New drawing\") },\n      { label: \"Export image…\", run: () => console.log(\"Export image\") }\n    ] },\n    { id: \"edit\", label: \"Edit\", items: [\n      { label: \"Undo\", disabled: true },\n      { label: \"Select all\", run: () => console.log(\"Select all\") }\n    ] },\n    { id: \"view\", label: \"View\", items: [\n      { label: \"Show guides\", checked: true },\n      { label: \"Show grid\", checked: false },\n      { label: \"Actual size\", hint: \"100%\", run: () => console.log(\"Reset zoom\") }\n    ] }\n  ]\n}"
+  },
+  {
+    "id": "navigation-menu",
+    "name": "Navigation menu",
+    "hint": "Open Library and choose a collection, or press Escape to close the section.",
+    "details": "Use buttons for local destinations or supply an href for a link. Each section can reveal one row of destinations that wraps to fit the available width.",
+    "options": "{\n  label: \"Studio\",\n  value: \"home\",\n  items: [\n    { id: \"home\", label: \"Home\" },\n    { label: \"Library\", children: [\n      { id: \"drawings\", label: \"Drawings\" },\n      { id: \"palettes\", label: \"Colour palettes\" },\n      { id: \"type\", label: \"Typefaces\" }\n    ] },\n    { id: \"shared\", label: \"Shared\" }\n  ],\n  onChange: id => console.log(id)\n}"
+  },
+  {
+    "id": "breadcrumb",
+    "name": "Breadcrumb",
+    "hint": "Choose a parent folder to log its name in the console.",
+    "details": "The last item marks the current page. Supply an href for each linked ancestor or use onSelect and update the trail with set.",
+    "options": "{\n  label: \"Project location\",\n  items: [\n    { label: \"Projects\" },\n    { label: \"Summer issue\" },\n    { label: \"Cover studies\" }\n  ],\n  onSelect: item => console.log(item.label)\n}"
+  },
+  {
+    "id": "stepper",
+    "name": "Stepper",
+    "hint": "Choose a stage or use the arrows and Enter to move the current step.",
+    "details": "Earlier steps show a completion mark. The next and previous methods skip disabled steps and stop at either end.",
+    "options": "{\n  label: \"Prepare artwork\",\n  value: \"size\",\n  items: [\n    { id: \"art\", label: \"Artwork\" },\n    { id: \"size\", label: \"Size\" },\n    { id: \"proof\", label: \"Proof\" },\n    { id: \"export\", label: \"Export\" }\n  ],\n  onChange: id => console.log(id)\n}"
+  },
+  {
+    "id": "pagination",
+    "name": "Pagination",
+    "hint": "Browse pages with the arrows, or press Home and End to jump to either end.",
+    "details": "Page numbers start at one. The control switches to a compact page count when space is limited and leaves data loading to onChange.",
+    "options": "{\n  label: \"Search results\",\n  count: 24,\n  page: 6,\n  onChange: page => console.log(\"Load page\", page)\n}"
+  },
+  {
+    "id": "button-group",
+    "name": "Button group",
+    "hint": "Tab between alignment actions and press Enter to log a command.",
+    "details": "Each button runs an independent action. Set disabled on individual items or change availability later with setDisabled.",
+    "options": "{\n  label: \"Align objects\",\n  items: [\n    { id: \"left\", label: \"Left\" },\n    { id: \"centre\", label: \"Centre\" },\n    { id: \"right\", label: \"Right\" }\n  ],\n  onClick: id => console.log(\"Align\", id)\n}"
+  },
+  {
+    "id": "toggle-group",
+    "name": "Toggle group",
+    "hint": "Combine text styles with a click or use the arrows and Space to toggle each style.",
+    "details": "Multiple mode returns an array of pressed IDs. Single mode returns one ID or undefined when you release the active button.",
+    "options": "{\n  label: \"Text styles\",\n  multiple: true,\n  value: [\"bold\"],\n  items: [\n    { id: \"bold\", label: \"Bold\" },\n    { id: \"italic\", label: \"Italic\" },\n    { id: \"underline\", label: \"Underline\" }\n  ],\n  onChange: styles => console.log(styles)\n}"
+  },
+  {
+    "id": "split-button",
+    "name": "Split button",
+    "hint": "Open the arrow menu to choose a format, then press the main button to log the export.",
+    "details": "The primary action and the menu have separate focus stops. Each command receives the primary button so it can update the action label.",
+    "options": "{\n  label: \"Export PNG\",\n  menuLabel: \"Choose export format\",\n  onClick: button => console.log(button.textContent),\n  items: [\n    { label: \"PNG image\", run: button => { button.textContent = \"Export PNG\" } },\n    { label: \"SVG drawing\", run: button => { button.textContent = \"Export SVG\" } },\n    { label: \"PDF proof\", run: button => { button.textContent = \"Export PDF\" } }\n  ]\n}"
+  }
+]

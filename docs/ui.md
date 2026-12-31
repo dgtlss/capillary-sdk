@@ -4,20 +4,66 @@ Capillary UI is an optional set of desktop components for local HTML pages. Try 
 
 ## Add individual components
 
-From a Capillary project, install one or more components. Use `--project ../MyApp` to select another project.
+Capillary 1.4 includes 94 controls in nine collections. The [component reference](ui-components.md) explains how to run the additional examples offline. Existing projects can keep their core files when adding controls.
+
+Run `capillary ui list` anywhere to browse the controls by group. Add `--json` for tooling. From a Capillary project, install one or more components. Use `--project ../MyApp` to select another project.
 
 ```sh
 capillary ui add sidebar file-explorer command-palette
 capillary ui add data-grid code-editor chart window-chrome form
+capillary ui add tabs toolbar context-menu combobox
+capillary ui add property-inspector color-picker task-list notifications
 ```
 
 The command copies editable sources into `capillary-ui/` under the configured frontend. In Capillary Vite starters it uses `ui/capillary-ui/` so rebuilding `web/` keeps your sources. Commit the copied files. Repeated adds keep identical files and stop before writing if a requested file differs. Move edited files aside and merge your changes when upgrading. The command leaves your entry point, dependencies and permissions alone.
 
 Each component includes a classic script, stylesheet and TypeScript declaration. Load the core pair once and add the matching pair for each component. Use a dedicated empty element for each control except the two-panel sidebar. Every factory returns a control with `destroy()` for cleanup.
 
+### Collections and icons
+
+Use the lowercase collection name as a shortcut. You can combine collections and individual controls. Repeated names install once.
+
+| Collection | Includes |
+| --- | --- |
+| `basics` | Everyday fields, buttons, lists and tables |
+| `layout` | Cards, panels, resizable panes and icons |
+| `forms` | Grouping, dates, currency, masks, autocomplete, multiple selection and files |
+| `overlays` | Dialogs, drawers, sheets, popovers, tooltips and dropdown menus |
+| `navigation` | Tabs, sidebars, menus, breadcrumbs, steppers and pagination |
+| `commands` | Toolbars, palettes, context menus, button groups and shortcut recording |
+| `feedback` | Notifications, progress, loading and empty states, avatars and timelines |
+| `data` | Charts, grids, editors, virtual lists, trees, logs, JSON and diffs |
+| `desktop` | Workspace, settings, file management, terminal, menus and tray companions |
+
+```sh
+capillary ui add basics overlays date-picker
+capillary ui add icon/search icon/save
+capillary ui add card accordion --unstyled
+```
+
+Run `capillary ui list` to see the SVG names. Installing `icon` includes the entire library. Installing `icon/search` includes the factory and just that asset. Load the core and icon pairs, then use `CapillaryIcon(host, { src: "capillary-ui/icons/search.svg", label: "Search" })`. In Vite use `import search from "./capillary-ui/icons/search.svg"` and pass `src: search`. Omit the label for decorative icons inside a labelled action.
+
+Use `--unstyled` for JavaScript and declarations without stylesheets. Existing stylesheets stay in place. Supply your own layout, focus indicators, visually hidden text styles and dimensions, especially for virtualised and positioned controls. Controls can still compute geometry in JavaScript.
+
+### Theme editor and runtime themes
+
+Choose a component in the [gallery](https://usecapillary.com/ui#button), open **Theme editor**, adjust the colour, density, radius and type size, then download the CSS. Load it after the kit styles and call `CapillaryUI.theme()`. The CSS includes the chosen platform metrics. Pass the same platform to `theme` when previewing platform-specific behaviour.
+
+For runtime changes run `capillary ui add theme` and load `capillary-ui/design.js` after `ui.js`. This optional helper works with an existing core.
+
+```js
+const appearance = {
+  platform: "macos", density: "compact", accent: "#316aea", radius: 6, fontSize: 14,
+};
+CapillaryTheme.apply({ ...appearance, mode: "system" });
+const stylesheet = CapillaryTheme.css(appearance);
+```
+
+Modes are light, dark and system. Platforms are macos, windows, linux and generic. Density can be compact, standard or comfortable. Radius accepts 0–24 pixels and font size accepts 12–22 pixels. The kit derives light and dark accent shades for contrast against its stock panels. Check contrast again if you override those surfaces. `CapillaryTheme.reset()` restores the previous inline values and retains the selected mode and platform.
+
 ### Vanilla HTML and JavaScript
 
-After the first command above, put these tags in your HTML and give the workspace a bounded height in your stylesheet, for example `#workspace { height: 80vh; }`.
+After installing `sidebar file-explorer command-palette`, put these tags in your HTML and give the workspace a bounded height in your stylesheet, for example `#workspace { height: 80vh; }`.
 
 ```html
 <link rel="stylesheet" href="capillary-ui/ui.css">
@@ -128,6 +174,201 @@ const profile = CapillaryForm(document.getElementById("profile"), {
 ```
 
 Implement `profile.save` before using that example. Field names must be unique. Each validator receives the field string and all current values. Errors are associated with inputs and focus moves to the first invalid field. While saving, duplicate submissions are blocked. Rejections preserve the draft and announce the error. Set `success` to customize the confirmation, await `profile.submit()` for a boolean result or use `profile.reset()` to restore initial values. For a modal, see [Forms and dialogs](#forms-and-dialogs).
+
+### Basic controls
+
+Install all twelve controls with `capillary ui add basics`, or pick just the ones you need with `capillary ui add input select button`. Load `ui.css` and `ui.js` first. For input, textarea or select, the CLI also copies `field.css`, `field.js` and the shared declarations. Load that pair once before the individual components, including when using Vite imports.
+
+This example adds jobs to a print queue. Put the following in your HTML after installing the basics.
+
+```html
+<link rel="stylesheet" href="capillary-ui/ui.css">
+<link rel="stylesheet" href="capillary-ui/field.css">
+<link rel="stylesheet" href="capillary-ui/input.css">
+<link rel="stylesheet" href="capillary-ui/select.css">
+<link rel="stylesheet" href="capillary-ui/button.css">
+<link rel="stylesheet" href="capillary-ui/table.css">
+<link rel="stylesheet" href="capillary-ui/list.css">
+<script defer src="capillary-ui/ui.js"></script>
+<script defer src="capillary-ui/field.js"></script>
+<script defer src="capillary-ui/input.js"></script>
+<script defer src="capillary-ui/select.js"></script>
+<script defer src="capillary-ui/button.js"></script>
+<script defer src="capillary-ui/table.js"></script>
+<script defer src="capillary-ui/list.js"></script>
+<script defer src="print.js"></script>
+<form id="print">
+  <div id="title"></div>
+  <div id="paper"></div>
+  <div id="add"></div>
+</form>
+<div id="queue"></div>
+<div id="printers"></div>
+```
+
+In `print.js`, let the browser validate the form and collect named values. Each job stays in memory until the page closes.
+
+```js
+CapillaryUI.theme();
+const slot = id => document.getElementById(id);
+const printForm = slot("print");
+const titleField = CapillaryInput(slot("title"), {
+  label: "Document", name: "document", required: true,
+  validate: text => text.trim() ? "" : "Enter a document name.",
+});
+const paper = CapillarySelect(slot("paper"), {
+  label: "Paper size", name: "paper", value: "A4", items: ["A3", "A4", "A5"],
+});
+const addJob = CapillaryButton(slot("add"), {
+  label: "Add to queue", variant: "primary", type: "submit",
+});
+const queue = CapillaryTable(slot("queue"), {
+  label: "Print queue", rows: [], empty: "No jobs yet",
+  columns: [
+    { key: "document", label: "Document", sortable: true },
+    { key: "paper", label: "Size" },
+    { key: "printer", label: "Printer" },
+  ],
+});
+const printers = CapillaryList(slot("printers"), {
+  label: "Printer", value: "Office",
+  items: [{ id: "Office", label: "Office" }, { id: "Studio", label: "Studio" }],
+  onChange: id => addJob.setLabel("Queue for " + id),
+});
+const printJobs = [];
+printForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const data = new FormData(printForm);
+  printJobs.push({ document: data.get("document").trim(), paper: data.get("paper"), printer: printers.value });
+  queue.set(printJobs);
+  printForm.reset();
+  titleField.focus();
+});
+```
+
+For fields, `set(value)` updates silently and `onChange` handles user edits. Use `setDisabled(true)` to disable a field and `focus()` to move focus. Input, textarea and select expose the native `element` and a string `value`. A validator returns an error message or an empty string. Errors appear on blur, attempted submission or `validate()`.
+
+| Component | How to use it |
+| --- | --- |
+| `CapillaryInput` | Choose text, email, password, search, tel, URL, number, date, time or datetime-local with `type`. Use lowercase values. |
+| `CapillaryTextarea` | Pass `rows` for the initial height and `maxLength` to limit edits. |
+| `CapillarySelect` | Use strings or unique `{ value, label, disabled }` items. A placeholder reserves the empty string. |
+| `CapillaryLabel` | Supply `{ text, htmlFor }` for an existing native field ID. Set `required` on the field for validation. Capillary fields already include a label. |
+| `CapillaryCheckbox` | Use `checked` for the boolean state. The browser submits the named value when checked. |
+| `CapillarySwitch` | Apply a setting immediately with `onChange(checked)`. |
+| `CapillaryRadioGroup` | Supply a shared `name` and distinct `{ value, label }` items. Use the arrows to move between enabled choices. |
+| `CapillarySlider` | Pass numeric `min`, `max`, `step` and `value`. The displayed number follows the native range input. |
+| `CapillaryButton` | Choose default, primary, quiet or danger with `variant`. The default type is button. Use `setBusy(true)` and a `busyLabel` while saving. |
+| `CapillaryBadge` | Call `set("Saved", "success")` to change text and tone. Other tones are neutral, info, warning and danger. |
+| `CapillaryTable` | Use a native table for small datasets. Sort raw values with `sort(key, "asc")`, format cells with `format(value, row)` and read `rows` in display order. Use the [data grid](#large-grids-and-source-files) for virtualisation or editing. |
+| `CapillaryList` | Pass `ordered: true` for numbering. Add `onChange` to enable single selection. `select(id)` returns false for unavailable items. |
+
+### Document tabs, toolbars and context menus
+
+Install `tabs toolbar context-menu`. Load the three script and stylesheet pairs after the core. Give the controls empty hosts named `documents`, `tools` and `actions`. This example keeps a draft mounted while the user views another tab.
+
+```js
+const draft = document.createElement("textarea");
+draft.setAttribute("aria-label", "Notes");
+const documents = CapillaryTabs(document.getElementById("documents"), {
+  label: "Documents", items: [
+    { id: "notes", label: "Notes", content: draft },
+    { id: "brief", label: "Brief", content: "Prepare the cover", closable: true },
+  ],
+});
+const tools = CapillaryToolbar(document.getElementById("tools"), {
+  label: "Notes", items: [
+    { id: "edit", label: "Edit notes", run() { documents.select("notes"); draft.focus(); } },
+    { id: "wrap", label: "Wrap", pressed: true, run(on) { draft.wrap = on ? "soft" : "off"; } },
+  ],
+});
+const actions = CapillaryContextMenu(document.getElementById("actions"), {
+  label: "Note actions", trigger: "Actions", target: draft,
+  items: [{ label: "Select all", run() { documents.select("notes"); draft.select(); } }],
+});
+```
+
+- Use arrows, Home and End to move between tabs or enabled tools. `documents.add(item)` opens and selects a unique ID. Read `documents.value` or call `select(id)`. A close button or Delete calls `close(id)` on closable tabs. Closing the last one leaves the value undefined. `dirty` indicates unsaved changes. Save drafts in the app before enabling close. `onClose(id)` runs after removal.
+- A toolbar item with `pressed` toggles and passes its new state to `run`. Call `tools.setPressed(id, value)` or `tools.setDisabled(id, value)` to sync application state.
+- The menu opens from the trigger, a context click or Shift+F10 on the target. Set a target only where you intend to replace the system context menu. Arrow keys and typing a first letter navigate actions. Escape dismisses the menu. Call `actions.open()` and `actions.close()` directly if needed. A `hint` displays text without registering a shortcut.
+
+### Combobox, property inspector and colour picker
+
+Install `combobox property-inspector color-picker`. Use dedicated hosts named `font`, `properties` and `ink`. Here the settings apply to the draft above.
+
+```js
+const font = CapillaryCombobox(document.getElementById("font"), {
+  label: "Typeface", value: "system-ui",
+  items: [
+    { id: "system-ui", label: "System", keywords: "sans" },
+    { id: "monospace", label: "Monospace", keywords: "code" },
+  ],
+  onChange(id) { draft.style.fontFamily = id; },
+});
+const properties = CapillaryPropertyInspector(document.getElementById("properties"), {
+  label: "Text properties",
+  groups: [{ label: "Typography", fields: [
+    { name: "size", label: "Size", type: "number", value: 18, min: 10, max: 96 },
+    { name: "bold", label: "Bold", type: "checkbox", value: false },
+  ] }],
+  onChange() { applyType(); },
+});
+const ink = CapillaryColorPicker(document.getElementById("ink"), {
+  label: "Text colour", value: "#145eba", presets: ["#145eba", "#ba1545", "#007459"],
+  onChange(hex) { draft.style.color = hex; },
+});
+function applyType() {
+  draft.style.fontSize = properties.values.size + "px";
+  draft.style.fontWeight = properties.values.bold ? "bold" : "normal";
+}
+applyType();
+draft.style.color = ink.value;
+draft.style.fontFamily = font.value;
+```
+
+- The combobox filters labels and keywords. Enter selects an enabled match and Escape restores the current label. `font.select(id)` returns false for a missing or disabled ID. `font.set(items)` keeps a valid selection, otherwise `font.value` becomes undefined.
+- Group fields by section with unique names. `text` and `select` fields return strings. Supply `options` for a select. Numbers support `min`, `max` and `step`. Checkboxes return booleans. `onChange(name, value)` runs after a valid edit. Invalid input leaves the last valid value intact.
+- The picker accepts six-digit hex strings and normalizes them to lowercase. Use the system picker, presets, hex input or RGB channels. Escape restores an invalid draft. `ink.set(hex)` and `properties.reset()` update the controls silently. Reapply their values to the document as needed.
+
+### Task progress and notifications
+
+Install `task-list notifications` and create hosts named `jobs` and `updates`. The controls work offline. To connect them to real workers, first [enable background tasks](tasks.md#enable-tasks) and grant the window `indexFiles`. Run this example in the same page as the notes editor.
+
+```js
+const updates = CapillaryNotifications(document.getElementById("updates"), {
+  label: "Updates", limit: 3,
+});
+let task;
+const jobs = CapillaryTaskList(document.getElementById("jobs"), {
+  label: "Background jobs",
+  onCancel() { task?.cancel(); },
+  onRetry() { indexNotes(); },
+});
+async function indexNotes() {
+  if (task) return;
+  const job = { id: "notes", label: "Index notes" };
+  jobs.upsert({ ...job, state: "running" });
+  try {
+    task = capillary.tasks.run("indexFiles", {
+      directory: [new File([draft.value], "notes.txt")],
+      onProgress(percent) { jobs.upsert({ ...job, state: "running", progress: percent / 100 }); },
+    });
+    const index = await task;
+    await index.close();
+    jobs.upsert({ ...job, state: "done" });
+    updates.show({ message: "Notes indexed", kind: "success", duration: 4000 });
+  } catch (error) {
+    jobs.upsert({ ...job, state: error.code === "cancelled" ? "cancelled" : "failed",
+      detail: error.message });
+  } finally {
+    task = undefined;
+  }
+}
+```
+
+Call `indexNotes()` to start. This example closes the index after building it. For search, keep it until the final query. `jobs.upsert(item)` replaces a single row by ID. Omit progress for indeterminate work or pass a fraction from 0 to 1. Use `jobs.items` for a snapshot and `jobs.remove(id)` to delete a row. Your callbacks control the actual work.
+
+Notifications stay in the page and require no OS grant. Choose `info`, `success` or `error`. Messages persist by default. A positive duration in milliseconds pauses during hover and focus. An optional `action: { label, run }` can undo an operation. Keep the ID from `show()` and call `dismiss(id)` after the action, or `clear()` to remove all notices. Cancel pending work and call each control's `destroy()` before unmounting the page.
 
 ## Vite and framework adapters
 
@@ -357,7 +598,7 @@ For custom content, pass a Node to `dialog({ title, content })`. Both functions 
 
 ## Verify changes
 
-Run `python3 tests/ui_kit_test.py` and `node --test tests/ui-kit.test.mjs` for offline installation and script checks. To exercise the controls in Chrome and build all five Vite starters, run the following from the SDK checkout. The optional browser tests install the locked starter dependencies in temporary projects.
+Run `python3 tests/ui_catalog.py` to mount and dispose the component reference examples in a desktop webview. Run `python3 tests/ui_workspace.py` to install the basics and eight workspace controls in a temporary project and exercise the examples above in a desktop webview. Run `python3 tests/ui_kit_test.py` and `node --test tests/ui-kit.test.mjs` for offline installation and script checks. To exercise the controls in Chrome and build all five Vite starters, run the following from the SDK checkout. The optional browser tests install the locked starter dependencies in temporary projects.
 
 ```sh
 npm install --prefix build/ui-check playwright-core axe-core

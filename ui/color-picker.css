@@ -1,0 +1,25 @@
+.cui-color-picker {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px;
+  min-width: 0; max-width: 24rem; overflow-wrap: anywhere;
+}
+.cui-color-picker strong { font-weight: 600; }
+.cui-color-row, .cui-color-rgb { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cui-color-picker .cui-input { min-width: 0; width: 100%; padding-inline: 6px; font-variant-numeric: tabular-nums; }
+.cui-color-row input[type=color] { cursor: pointer; padding: 3px; height: 100%; }
+.cui-color-row input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+.cui-color-row input[type=color]::-webkit-color-swatch { border: none; border-radius: calc(var(--cui-radius) - 3px); }
+.cui-color-row input:last-child { grid-column: span 2; font-family: ui-monospace, monospace; }
+.cui-color-rgb .cui-label { grid-template-columns: minmax(0, 1fr); color: var(--cui-muted); }
+.cui-color-rgb .cui-input { color: var(--cui-fg); }
+.cui-color-picker [aria-invalid=true] { border-color: var(--cui-danger); }
+.cui-color-picker .cui-error { font-size: .93em; }
+.cui-color-presets { display: flex; flex-wrap: wrap; gap: 8px; padding-block: 2px; }
+.cui-color-swatch {
+  width: 28px; height: 28px; padding: 0; cursor: pointer;
+  border: 1px solid var(--cui-outline); border-radius: var(--cui-radius); forced-color-adjust: none;
+}
+.cui-color-swatch:hover { border-color: var(--cui-fg); }
+.cui-color-swatch[aria-pressed=true]::after {
+  content: ""; display: block; width: 7px; height: 7px; margin: auto;
+  border: 1px solid black; border-radius: 50%; background: white;
+}

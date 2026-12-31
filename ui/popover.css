@@ -1,0 +1,14 @@
+.cui-button.cui-popover { max-width: 100%; overflow-wrap: anywhere; }
+.cui-popover-panel {
+  position: fixed; inset: auto; margin: 0; z-index: 1000; box-sizing: border-box;
+  max-width: calc(100vw - 16px); overflow: auto; overscroll-behavior: contain;
+  overflow-wrap: anywhere; box-shadow: 0 6px 24px #0002, 0 1px 4px #0001;
+  width: 300px; padding: 16px; color: var(--cui-fg); background: var(--cui-bg);
+  border: 1px solid var(--cui-border); border-radius: calc(var(--cui-radius) + 4px);
+}
+.cui-popover-panel > h2 { font-size: 1.05em; margin: 0 0 6px; }
+.cui-popover-content { white-space: pre-line; }
+.cui-popover-panel > .cui-button { display: block; max-width: 100%; margin: 14px 0 0; margin-inline-start: auto; overflow-wrap: anywhere; }
+@media (forced-colors: active) {
+  .cui-popover-panel { border: 1px solid CanvasText; }
+}

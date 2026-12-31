@@ -1,0 +1,58 @@
+[
+  {
+    "id": "card",
+    "name": "Card",
+    "hint": "Review the next milestone and its due date.",
+    "details": "Use a title and description to introduce the content. The body and footer accept text or DOM nodes.",
+    "options": "{\n  title: \"Field guide\",\n  description: \"Photography · Issue 12\",\n  content: \"Choose six coastal landscapes for the opening spread.\",\n  footer: \"Photo review due Friday\"\n}"
+  },
+  {
+    "id": "accordion",
+    "name": "Accordion",
+    "hint": "Open a section or use the up and down arrows to move between headings.",
+    "details": "Give each item a unique ID and list the initially expanded IDs. Set multiple to true to keep several sections open.",
+    "options": "{\n  expanded: [\"prints\"],\n  items: [\n    { id: \"prints\", label: \"Print sizes\", content: \"Choose A4 for a desk frame or A3 for a gallery wall.\" },\n    { id: \"paper\", label: \"Paper stock\", content: \"All prints use matte cotton paper with a warm white finish.\" },\n    { id: \"delivery\", label: \"Delivery\", content: \"Prints ship flat in a rigid mailer within three working days.\" }\n  ]\n}"
+  },
+  {
+    "id": "collapsible",
+    "name": "Collapsible",
+    "hint": "Toggle the heading to inspect the camera settings.",
+    "details": "Set open to reveal the content initially. Closing the section preserves the state of any controls inside it.",
+    "options": "{\n  label: \"Camera settings\",\n  content: \"35 mm lens · ƒ/5.6 · 1/250 s · ISO 200\"\n}"
+  },
+  {
+    "id": "separator",
+    "name": "Separator",
+    "hint": "The divider marks the start of an earlier group of photos.",
+    "details": "Choose a horizontal or vertical line and an optional label. Use decorative for purely visual breaks.",
+    "options": "{ label: \"Yesterday\" }"
+  },
+  {
+    "id": "panel",
+    "name": "Panel",
+    "hint": "Check the image count and export settings in the review panel.",
+    "details": "The header accepts text or controls alongside the title. Set height in pixels to scroll the body independently.",
+    "options": "{\n  title: \"Export queue\",\n  actions: \"24 images\",\n  content: \"Full resolution JPEGs will be saved to the Prints folder.\"\n}"
+  },
+  {
+    "id": "scroll-area",
+    "name": "Scroll area",
+    "hint": "Scroll through the shot list or focus it and press Page Down.",
+    "details": "The named region uses native scrolling in both directions. Set its height in pixels and pass a DOM node for structured content.",
+    "options": "{\n  label: \"Shot list\",\n  height: 136,\n  content: (() => {\n    const list = document.createElement(\"ol\")\n    const shots = [\n      \"Ferry terminal\", \"Harbour lights\", \"Old lifeboat station\",\n      \"Salt marsh\", \"Cliff path\", \"Low tide\", \"Beach huts\",\n      \"West pier\", \"Lighthouse at dusk\", \"Last ferry\"\n    ]\n    for (const shot of shots) {\n      const item = document.createElement(\"li\")\n      item.textContent = shot\n      list.append(item)\n    }\n    return list\n  })()\n}"
+  },
+  {
+    "id": "resizable-panels",
+    "name": "Resizable panels",
+    "hint": "Drag the divider or focus it and use the arrow keys, then press Enter to reset.",
+    "details": "Size, min and max are percentages of the space shared by the two panes. Set orientation to vertical to stack them.",
+    "options": "{\n  label: \"Album width\",\n  first: \"Salt marsh · 18 photos\",\n  second: \"Notes for the editor — keep the horizon in the upper third and leave room for the caption.\",\n  size: 36,\n  height: 148\n}"
+  },
+  {
+    "id": "fieldset",
+    "name": "Fieldset",
+    "hint": "Choose which details to include in the exported photos.",
+    "details": "A native legend names the group. Disabling the fieldset keeps each control’s own disabled state intact.",
+    "options": "{\n  legend: \"Photo metadata\",\n  hint: \"Include these details in each exported file.\",\n  content: (() => {\n    const fields = document.createDocumentFragment()\n    for (const name of [\"Copyright\", \"Camera settings\", \"Location\"]) {\n      const label = document.createElement(\"label\")\n      const input = document.createElement(\"input\")\n      input.type = \"checkbox\"\n      input.defaultChecked = name !== \"Location\"\n      label.append(input, \" \" + name)\n      fields.append(label)\n    }\n    return fields\n  })()\n}"
+  }
+]

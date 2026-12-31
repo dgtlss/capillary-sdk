@@ -1,0 +1,37 @@
+.cui-input-group { grid-template-columns: minmax(0, 1fr); min-width: 0; overflow-wrap: anywhere; }
+.cui-input-group-row {
+  display: flex; flex-wrap: wrap; min-width: 0; color: var(--cui-fg);
+  border: 1px solid var(--cui-outline); border-radius: var(--cui-radius);
+  background: var(--cui-bg); font-size: 1.05em; font-weight: 400;
+}
+.cui-input-group-field {
+  /* Give spare space to the field first. Wrapped actions fill their own line. */
+  flex: 999 1 14em; min-width: 0; display: flex; align-items: center;
+  border-radius: inherit;
+}
+.cui-input-group-field > input {
+  min-width: 0; width: 0; flex: 1; box-sizing: border-box; min-height: var(--cui-height);
+  color: inherit; background: transparent; border: none; font: inherit; padding: 5px min(9px, 3%);
+}
+.cui-input-group-field > input::placeholder { color: var(--cui-muted); opacity: 1; }
+.cui-input-group-prefix, .cui-input-group-suffix {
+  display: inline-flex; align-items: center; min-width: 0; max-width: 34%;
+  color: var(--cui-muted); unicode-bidi: isolate;
+}
+.cui-input-group-prefix { padding-inline-start: min(10px, 4%); }
+.cui-input-group-suffix { padding-inline-end: min(10px, 4%); }
+.cui-input-group-field:has(input:disabled) { background: var(--cui-panel); color: var(--cui-muted); }
+.cui-input-group-row > .cui-button {
+  flex: 1 1 auto; min-width: 0; max-width: 100%; overflow-wrap: anywhere;
+  color: var(--cui-accent); background: var(--cui-panel);
+  border-color: transparent; border-radius: calc(var(--cui-radius) - 1px);
+}
+.cui-input-group-row > .cui-button:enabled:hover { box-shadow: none; background: var(--cui-selection); }
+.cui-input-group-field:focus-within, .cui .cui-input-group-row > .cui-button:focus-visible {
+  outline: 2px solid var(--cui-accent); outline-offset: -1px;
+}
+.cui .cui-input-group-field > input:focus { outline: none; }
+@media (forced-colors: active) {
+  .cui-input-group-row > .cui-button { border-color: ButtonText; }
+  .cui-input-group-row > .cui-button:disabled { color: GrayText; opacity: 1; }
+}

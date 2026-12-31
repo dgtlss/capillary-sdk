@@ -1,0 +1,24 @@
+.cui .cui-log-viewer {
+  min-width: 0; border: 1px solid var(--cui-border); border-radius: var(--cui-radius); overflow: hidden;
+  color: var(--cui-fg); background: var(--cui-bg);
+}
+.cui-log-tools {
+  display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 8px; align-items: center;
+  border-bottom: 1px solid var(--cui-border); background: var(--cui-panel);
+}
+.cui-log-tools .cui-input { min-width: 0; flex: 1 1 9em; width: 100%; }
+.cui-log-tools span { color: var(--cui-muted); font-size: .9em; font-variant-numeric: tabular-nums; }
+.cui-log-tools label { display: flex; align-items: center; gap: 5px; min-height: 26px; cursor: pointer; }
+.cui-log-tools input[type=checkbox] { margin: 0; }
+.cui-log-view { height: 13rem; overflow: auto; overscroll-behavior: contain; overflow-anchor: none; }
+.cui .cui-log-view:focus-visible { outline-offset: -2px; }
+.cui-log-view [role=list] { position: relative; }
+.cui-log-view [role=listitem] {
+  position: absolute; inset-inline-start: 0; width: max-content; min-width: 100%; padding-inline: 10px;
+  box-sizing: border-box; font: 13px/26px ui-monospace, monospace; white-space: pre; height: 26px; overflow: hidden;
+}
+.cui-log-view [role=listitem]:hover { background: var(--cui-panel); }
+.cui-log-view [data-level] { display: inline-block; width: 6ch; font-weight: 600; color: var(--cui-muted); }
+.cui-log-view [data-level=info] { color: var(--cui-accent); }
+.cui-log-view [data-level=warn] { color: var(--cui-fg); text-decoration: underline; }
+.cui-log-view [data-level=error] { color: var(--cui-danger); }

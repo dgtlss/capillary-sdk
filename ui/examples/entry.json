@@ -1,0 +1,51 @@
+[
+  {
+    "id": "password-input",
+    "name": "Password input",
+    "hint": "Type a sample passphrase and use Show to check it.",
+    "details": "The optional strength estimate uses length and character variety. Use your own password policy for validation.",
+    "options": "{\n  label: \"New password\",\n  name: \"password\",\n  placeholder: \"Try a sample passphrase\",\n  autocomplete: \"new-password\",\n  minLength: 12,\n  strength: true\n}"
+  },
+  {
+    "id": "otp-input",
+    "name": "OTP input",
+    "hint": "Type six digits or paste a code such as 024 581.",
+    "details": "One native field supports one-time-code autofill and keeps leading zeros. The completion callback runs when an edit fills the code.",
+    "options": "{\n  label: \"Verification code\",\n  name: \"code\",\n  length: 6,\n  required: true\n}"
+  },
+  {
+    "id": "multi-select",
+    "name": "Multi-select",
+    "hint": "Search for a reviewer, press Enter to add them and use Escape to close the list.",
+    "details": "Search matches names and keywords. Each selected ID contributes a separate value under the same form name.",
+    "options": "{\n  label: \"Design reviewers\",\n  name: \"reviewer\",\n  placeholder: \"Search team…\",\n  value: [\"mina\"],\n  items: [\n    { id: \"mina\", label: \"Mina Park\", keywords: \"Research\" },\n    { id: \"sami\", label: \"Sami Ali\", keywords: \"Design\" },\n    { id: \"rosa\", label: \"Rosa Chen\", keywords: \"Engineering\" },\n    { id: \"owen\", label: \"Owen Hall\", disabled: true }\n  ]\n}"
+  },
+  {
+    "id": "tags-input",
+    "name": "Tags input",
+    "hint": "Press Enter to add a tag or paste a comma-separated list.",
+    "details": "Tags are trimmed and duplicates are skipped. Press Backspace in the empty field to remove the last tag.",
+    "options": "{\n  label: \"Release notes\",\n  name: \"tag\",\n  value: [\"Desktop\", \"Accessibility\"],\n  placeholder: \"Add a topic…\"\n}"
+  },
+  {
+    "id": "autocomplete",
+    "name": "Autocomplete",
+    "hint": "Type Br and use the arrow keys to choose a station, or enter any other stop.",
+    "details": "Suggestions filter locally as you type. Free text remains valid even when there are no matches.",
+    "options": "{\n  label: \"Departure station\",\n  name: \"origin\",\n  placeholder: \"Station name\",\n  items: [\n    \"Bath Spa\", \"Brighton\", \"Bristol Temple Meads\",\n    \"Bristol Parkway\", \"Cardiff Central\", \"London Paddington\"\n  ]\n}"
+  },
+  {
+    "id": "input-mask",
+    "name": "Input mask",
+    "hint": "Enter two letters and six digits to format a shipment reference.",
+    "details": "Use # for a digit, A for an ASCII letter and * for either. The form submits the formatted value and the control also exposes the raw characters.",
+    "options": "{\n  label: \"Shipment reference\",\n  name: \"reference\",\n  mask: \"AA-###-###\",\n  placeholder: \"GB-125-930\"\n}"
+  },
+  {
+    "id": "tree-select",
+    "name": "Tree select",
+    "hint": "Open the picker and use the left and right arrows to collapse and expand folders.",
+    "details": "Choose a folder with Enter or click its name. Navigation keeps the previous selection until you choose a new folder.",
+    "options": "{\n  label: \"Move to folder\",\n  name: \"folder\",\n  value: \"drafts\",\n  expanded: [\"studio\"],\n  nodes: [\n    { id: \"studio\", label: \"Studio\", children: [\n      { id: \"drafts\", label: \"Drafts\" },\n      { id: \"review\", label: \"For review\" }\n    ] },\n    { id: \"library\", label: \"Library\", children: [\n      { id: \"photos\", label: \"Photography\" },\n      { id: \"icons\", label: \"Icons\" }\n    ] },\n    { id: \"archive\", label: \"Archive\", disabled: true }\n  ]\n}"
+  }
+]

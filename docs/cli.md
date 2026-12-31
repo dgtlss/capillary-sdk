@@ -144,6 +144,10 @@ Use `namespace reading` in the library and call its public functions from `app`.
 | `capillary create my-app` | Scaffold an offline project with managed [development settings](#development-loop) |
 | `capillary new --interactive` | [Choose a project, template, name and app ID](ecosystem.md). Try `--template ledger` for a hybrid app |
 | `capillary ui` | Install [Capillary UI](ui.md) in a new frontend subdirectory |
+| `capillary ui list` | Browse components by group, with optional `--json` output |
+| `capillary ui add forms overlays icon/search` | Install [collections and individual icons](ui.md#collections-and-icons). Add `--unstyled` to omit stylesheets |
+| `capillary ui add theme` | Add the [runtime theme helper](ui.md#theme-editor-and-runtime-themes) |
+| `capillary ui add basics` | Install the twelve [basic controls](ui.md#basic-controls), including fields, buttons, tables and lists |
 | `capillary ui add data-grid command-palette` | Add [desktop components](ui.md#add-individual-components) and the matching framework adapter |
 | `capillary search --registry live` | Fetch the [signed registry](plugin-registry.md#live-registry). Omit the flag for offline search |
 | `capillary add @capillary/csv --registry live` | [Review and install](plugin-manager.md) a plugin with its dependencies. Use `--dry-run` to preview the plan |

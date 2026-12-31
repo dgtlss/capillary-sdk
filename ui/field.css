@@ -1,0 +1,7 @@
+.cui-field { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.cui-field .cui-input { color: var(--cui-fg); }
+.cui-field .cui-input::placeholder { color: var(--cui-muted); opacity: 1; }
+.cui-field .cui-input:disabled { background: var(--cui-panel); color: var(--cui-muted); cursor: not-allowed; }
+.cui-field .cui-input[aria-invalid=true] { border-color: var(--cui-danger); }
+.cui-field-hint, .cui-field .cui-error { font-weight: 400; font-size: .95em; }
+.cui-field-hint { color: var(--cui-muted); }

@@ -1,0 +1,35 @@
+.cui-stepper {
+  display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 0;
+  list-style: none; column-gap: 8px; row-gap: 4px;
+}
+.cui-stepper > li { display: flex; align-items: center; min-width: 0; max-width: 100%; }
+.cui-stepper > li:not(:last-child) { flex: 1 0 auto; }
+.cui-stepper > li:not(:last-child)::after {
+  content: ""; flex: 1; min-width: 12px; margin-inline-start: 8px; border-top: 1px solid var(--cui-border);
+}
+.cui-stepper button {
+  display: flex; align-items: center; gap: 7px; min-width: 0; min-height: var(--cui-height);
+  padding: 4px; border: 0; border-radius: var(--cui-radius); font: inherit; font-weight: 500;
+  background: transparent; color: var(--cui-muted); overflow-wrap: anywhere; text-align: start; cursor: pointer;
+}
+.cui-stepper button:enabled:hover { background: var(--cui-panel); }
+.cui-stepper button:disabled { opacity: .6; cursor: default; }
+.cui-stepper span {
+  box-sizing: border-box; display: grid; place-items: center; min-width: 24px; height: 24px;
+  border-radius: 20px; border: 1px solid var(--cui-outline); font-size: .9em; font-variant-numeric: tabular-nums;
+}
+.cui-stepper [aria-current] { color: var(--cui-fg); font-weight: 650; }
+.cui-stepper [aria-current] span {
+  background: var(--cui-accent); border-color: transparent; color: var(--cui-on-accent);
+}
+.cui-stepper .cui-step-complete span {
+  font-size: 0; border-color: transparent; color: var(--cui-accent); background: var(--cui-selection);
+}
+.cui-step-complete span::before {
+  content: ""; width: 8px; height: 4px; margin-top: -2px;
+  border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(-45deg);
+}
+@media (forced-colors: active) {
+  .cui-stepper [aria-current] span { border: 2px solid Highlight; }
+  .cui-stepper button:disabled { opacity: 1; color: GrayText; }
+}

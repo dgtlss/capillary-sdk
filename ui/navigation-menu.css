@@ -1,0 +1,27 @@
+.cui-navigation-menu, .cui-navigation-menu > [role=group]:not([hidden]) {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+}
+.cui-navigation-menu > [role=group] {
+  order: 1; flex-basis: 100%; min-width: 0; padding: 5px;
+  background: var(--cui-panel); border-radius: calc(var(--cui-radius) + 3px);
+}
+.cui-navigation-menu :is(button, a) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box;
+  min-height: var(--cui-height); min-width: 0; max-width: 100%; padding: 5px 10px;
+  border: 0; border-radius: var(--cui-radius); color: var(--cui-fg); background: transparent;
+  cursor: pointer; text-decoration: none; font: inherit; font-weight: 500; overflow-wrap: anywhere;
+}
+.cui-navigation-menu :is(button, a):hover, .cui-navigation-menu [aria-expanded=true] { background: var(--cui-panel); }
+.cui-navigation-menu [role=group] :is(button, a):hover { background: var(--cui-bg); }
+.cui-navigation-menu [aria-expanded]::after {
+  content: ""; flex: none; width: 5px; height: 5px; margin-bottom: 3px;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+}
+.cui-navigation-menu [aria-expanded=true]::after { margin-block: 3px 0; transform: rotate(225deg); }
+.cui-navigation-menu :is([aria-current], .cui-nav-active) {
+  background: var(--cui-selection); color: var(--cui-accent); font-weight: 600;
+}
+.cui-navigation-menu [aria-current] { text-decoration: underline; text-underline-offset: 3px; }
+@media (forced-colors: active) {
+  .cui-navigation-menu :is([aria-current], .cui-nav-active) { border: 2px solid Highlight; }
+}

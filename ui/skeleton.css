@@ -1,0 +1,15 @@
+.cui-skeleton { display: flex; align-items: flex-start; gap: 12px; padding-block: 4px; }
+.cui-skeleton > div { display: grid; flex: 1; gap: 9px; }
+.cui-skeleton-avatar::before { content: ""; width: min(38px, 22%); aspect-ratio: 1; border-radius: 50%; }
+.cui-skeleton > div > span { height: .8em; border-radius: calc(var(--cui-radius) * .6); }
+.cui-skeleton > div > span:first-child:not(:only-child) { width: 45%; height: 1em; }
+.cui-skeleton > div > span:last-child:not(:only-child) { width: 73%; }
+.cui-skeleton-avatar::before, .cui-skeleton > div > span { background: var(--cui-border); }
+@keyframes cui-skeleton-pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: no-preference) {
+  .cui-skeleton { animation: cui-skeleton-pulse 1.6s ease-in-out infinite; }
+}
+@media (forced-colors: active) {
+  .cui-skeleton { animation: none; }
+  .cui-skeleton-avatar::before, .cui-skeleton > div > span { border: 1px solid GrayText; }
+}

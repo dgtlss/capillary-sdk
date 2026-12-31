@@ -1,0 +1,28 @@
+.cui-alert {
+  --cui-alert-tone: var(--cui-accent);
+  container: cui-alert / inline-size;
+  display: flex; flex-wrap: wrap; gap: 9px; align-items: flex-start; padding: 12px;
+  background: color-mix(in srgb, var(--cui-alert-tone) 6%, var(--cui-bg));
+  border: 1px solid color-mix(in srgb, var(--cui-alert-tone) 32%, var(--cui-bg));
+  border-radius: var(--cui-radius); overflow-wrap: anywhere;
+}
+.cui-alert[hidden], .cui-alert button[hidden] { display: none; }
+.cui-alert[data-tone=success] { --cui-alert-tone: light-dark(#116b44, #9edbb5); }
+.cui-alert[data-tone=warning] { --cui-alert-tone: light-dark(#804600, #ffce82); }
+.cui-alert[data-tone=danger] { --cui-alert-tone: var(--cui-danger); }
+.cui-alert svg {
+  flex: none; width: 1.45em; height: 1.45em; stroke: currentColor; color: var(--cui-alert-tone);
+  fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
+}
+.cui-alert > div { flex: 1; min-width: 0; }
+.cui-alert strong { color: var(--cui-alert-tone); font-weight: 600; }
+.cui-alert strong:not(:empty) + div:not(:empty) { margin-top: 3px; }
+.cui-alert .cui-button { margin-top: 9px; padding: 3px 9px; min-height: 28px; max-width: 100%; overflow-wrap: anywhere; }
+.cui-alert-close {
+  flex: none; margin-inline-start: auto; margin-block-start: -4px; margin-inline-end: -4px; border: 0; border-radius: var(--cui-radius);
+  width: 28px; height: 28px; padding: 0; font: 18px/1 system-ui; color: inherit; background: transparent; cursor: pointer;
+}
+.cui-alert-close:is(:hover, :focus-visible) { background: var(--cui-selection); }
+@container cui-alert (width < 13em) {
+  .cui-alert > div { order: 1; flex-basis: 100%; }
+}

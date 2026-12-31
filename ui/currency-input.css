@@ -1,0 +1,5 @@
+.cui-currency-input { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.cui-currency-input .cui-input { color: var(--cui-fg); font-variant-numeric: tabular-nums; }
+.cui-currency-input input:disabled { background: var(--cui-panel); color: var(--cui-muted); cursor: not-allowed; }
+.cui-currency-input:has(.cui-error:not(:empty)) input { border-color: var(--cui-danger); }
+.cui-currency-input :is(.cui-hint, .cui-error) { font-weight: 400; font-size: .95em; }

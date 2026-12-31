@@ -1,0 +1,23 @@
+.cui-switch { min-width: 0; overflow-wrap: anywhere; }
+.cui-switch label {
+  display: flex; gap: 8px; align-items: center; min-height: var(--cui-height); cursor: pointer;
+}
+.cui-switch input {
+  appearance: none; flex: none; width: 34px; height: 20px; box-sizing: border-box;
+  margin: 0; padding: 2px; border: 1px solid var(--cui-outline); border-radius: 10px;
+  background: var(--cui-panel); color: var(--cui-muted); cursor: inherit;
+}
+.cui-switch input::before {
+  content: ""; display: block; width: 14px; height: 14px; border-radius: 50%; background: currentColor;
+}
+.cui-switch input:checked {
+  background: var(--cui-accent); border-color: var(--cui-accent); color: var(--cui-on-accent);
+}
+.cui-switch input:checked::before { margin-inline-start: auto; }
+.cui-switch label:has(:disabled) { cursor: default; color: var(--cui-muted); }
+.cui-switch input:disabled { opacity: .55; }
+.cui-switch .cui-hint { padding-inline-start: 42px; font-size: .93em; }
+@media (forced-colors: active) {
+  .cui-switch input { appearance: auto; width: 20px; opacity: 1; }
+  .cui-switch input::before { content: none; }
+}

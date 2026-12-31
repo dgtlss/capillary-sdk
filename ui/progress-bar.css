@@ -1,0 +1,26 @@
+.cui-progress-bar {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 12px;
+  align-items: baseline; overflow-wrap: anywhere;
+}
+.cui-progress-bar > span:first-child { font-weight: 500; }
+.cui-progress-bar > span[aria-hidden] { font-variant-numeric: tabular-nums; color: var(--cui-muted); }
+.cui-progress-bar > [role=progressbar] {
+  grid-column: 1 / -1; height: 8px; overflow: hidden; border-radius: 5px; background: var(--cui-border);
+}
+.cui-progress-bar > [role=progressbar] > div { height: 100%; border-radius: inherit; background: var(--cui-accent); }
+.cui-progress-bar > [role=progressbar]:not([aria-valuenow]) > div {
+  width: 36%; margin-inline-start: 32%;
+}
+@keyframes cui-progress-bar-move {
+  from { margin-inline-start: 0; }
+  to { margin-inline-start: 64%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cui-progress-bar > [role=progressbar]:not([aria-valuenow]) > div {
+    animation: cui-progress-bar-move 1.25s ease-in-out alternate infinite;
+  }
+}
+@media (forced-colors: active) {
+  .cui-progress-bar > [role=progressbar] { outline: 1px solid CanvasText; }
+  .cui-progress-bar > [role=progressbar] > div { forced-color-adjust: none; background: Highlight; }
+}

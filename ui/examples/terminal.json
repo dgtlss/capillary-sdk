@@ -1,0 +1,9 @@
+[
+  {
+    "id": "terminal",
+    "name": "Terminal",
+    "hint": "Enter help or status. Use the arrow keys to revisit commands and Ctrl+L to clear the output.",
+    "details": "Experimental line terminal with bounded scrollback and plain text output. Your app supplies the command handler. This example runs entirely in memory and has no shell access.",
+    "options": "{\n  label: \"Build console\",\n  text: \"Workspace ready. Type help for commands.\\n\",\n  onSubmit(command, write) {\n    if (command === \"help\") write(\"Available commands: help, status\\n\");\n    else if (command === \"status\") write(\"3 files saved. No pending builds.\\n\");\n    else write(\"Unknown command. Try help.\\n\");\n  }\n}"
+  }
+]

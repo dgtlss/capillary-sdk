@@ -1,0 +1,23 @@
+.cui-status-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
+  padding: 4px 9px; background: var(--cui-panel); border-block-start: 1px solid var(--cui-border);
+  font-size: .9em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.cui-status-bar [role=status] { display: flex; align-items: center; min-height: 26px; min-width: 0; }
+.cui-status-bar [aria-hidden]:not(:empty) { margin-inline-end: .45em; font-weight: 700; }
+.cui-status-bar [data-tone=success] { color: light-dark(#116b44, #9edbb5); }
+.cui-status-bar [data-tone=warning] { color: light-dark(#804600, #ffce82); }
+.cui-status-bar [data-tone=danger] { color: var(--cui-danger); }
+.cui-status-bar > div:last-child {
+  display: flex; flex-wrap: wrap; gap: 3px 10px; align-items: center; min-width: 0;
+  color: var(--cui-muted); margin-inline-start: auto;
+}
+.cui-status-bar > div:empty { display: none; }
+.cui-status-bar button {
+  min-width: 24px; min-height: 26px; padding: 2px 5px; border: 0; border-radius: var(--cui-radius);
+  cursor: pointer; background: transparent; color: var(--cui-accent); font: inherit; overflow-wrap: anywhere;
+}
+.cui-status-bar button:is(:hover, :focus-visible) { background: var(--cui-selection); color: var(--cui-fg); }
+@media (forced-colors: active) {
+  .cui-status-bar button { border: 1px solid ButtonText; }
+}

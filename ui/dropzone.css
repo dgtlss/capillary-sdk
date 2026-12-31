@@ -1,0 +1,9 @@
+.cui-dropzone {
+  display: grid; justify-items: center; gap: 7px; text-align: center; overflow-wrap: anywhere;
+  padding: 20px 12px; border: 2px dashed var(--cui-outline); border-radius: var(--cui-radius);
+  background: var(--cui-panel);
+}
+.cui-dropzone-active { border-style: solid; border-color: var(--cui-accent); background: var(--cui-selection); }
+.cui-dropzone > span { color: var(--cui-muted); font-size: .95em; }
+.cui-dropzone > span:empty { display: none; }
+.cui-dropzone > div:first-of-type { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
